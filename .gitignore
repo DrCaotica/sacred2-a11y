@@ -1,0 +1,17 @@
+# Build output and vcpkg packages
+out/
+vcpkg_installed/
+# Downloaded RmlUi sources (only the headers in third_party/RmlUi are needed)
+third_party/src_rmlui/
+third_party/*.zip
+# NVDA client: only the x64 DLL, its header and license are needed
+third_party/nvda/*
+!third_party/nvda/x64/
+!third_party/nvda/license.txt
+!third_party/nvda/readme.md
+third_party/nvda/x64/*
+!third_party/nvda/x64/nvdaControllerClient.dll
+!third_party/nvda/x64/nvdaController.h
+__pycache__/
+*.log
+Sacred2A11y-dump-*.txt

@@ -1,0 +1,7 @@
+{
+  "name": "sacred2-a11y",
+  "version-string": "0.1.0",
+  "dependencies": [
+    "detours"
+  ]
+}

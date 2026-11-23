@@ -1,0 +1,1718 @@
+#include "menu.h"
+#include "config.h"
+#include "keys.h"
+#include "lang.h"
+#include "log.h"
+#include "rml.h"
+#include "speech.h"
+#include "util.h"
+
+#include <windows.h>
+#include <algorithm>
+#include <format>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+namespace
+{
+    enum class Kind
+    {
+        Button,
+        Tab,
+        Choice,   // a row with a previous and a next button around a value (options, hero customisation)
+        Input,
+        Checkbox,
+        Range,
+        Select,
+        Binding,  // a key binding in the options (an input the game fills with the next key pressed)
+        Info,     // text to read, not a control (a hero's attributes)
+    };
+
+    struct Item
+    {
+        Rml::Element* el = nullptr;      // focused / clicked
+        Kind kind = Kind::Button;
+        Rml::Element* prev = nullptr;    // Choice: the "previous" button
+        Rml::Element* next = nullptr;    // Choice: the "next" button
+        Rml::Element* value = nullptr;   // Choice: where the value is shown
+    };
+
+    struct State
+    {
+        Rml::Context* context = nullptr;
+        Rml::ElementDocument* doc = nullptr;  // the active menu document
+        std::string docTitle;
+        std::vector<Item> items;
+        Rml::Element* cursor = nullptr;       // Item::el of the control under the cursor
+        Rml::Element* lastGameFocus = nullptr;
+        Rml::Element* lastHover = nullptr;
+        std::string lastTabText;
+        std::unordered_map<std::string, std::string> liveTexts;  // id -> text, for descriptions that change
+        // A value that should change after a click: said once it does (or after a while).
+        Rml::Element* pendingItem = nullptr;
+        std::string pendingBefore;
+        int pendingFrames = 0;
+        bool inGame = false;
+        int frame = 0;
+        int focusChangedFrame = -100;   // when the game last moved its focus
+    };
+
+    State g;
+
+    // ---- What the elements are -------------------------------------------------------------------------------
+
+    bool hasClass(Rml::Element* e, const char* c) { return e->IsClassSet(c); }
+
+    bool isArrowButton(Rml::Element* e)
+    {
+        return e->GetTagName() == "button" &&
+            (hasClass(e, "button-previous") || hasClass(e, "button-next") || hasClass(e, "arrow-left") || hasClass(e, "arrow-right"));
+    }
+
+    bool isPrevButton(Rml::Element* e) { return hasClass(e, "button-previous") || hasClass(e, "arrow-left"); }
+
+    // Documents that are never menus.
+    bool ignoredDocument(const std::string& title)
+    {
+        return title.starts_with("hud_") || title == "fadeScreen" || title == "loadingScreen" || title.empty();
+    }
+
+    // The previous and next buttons among an element's direct children, if it is a choice row.
+    bool findChoice(Rml::Element* e, Item& item)
+    {
+        Rml::Element* prev = nullptr;
+        Rml::Element* next = nullptr;
+        Rml::Element* value = nullptr;
+        const int n = e->GetNumChildren(false);
+        for (int i = 0; i < n; ++i)
+        {
+            Rml::Element* c = e->GetChild(i);
+            if (!c)
+            {
+                continue;
+            }
+            if (isArrowButton(c))
+            {
+                (isPrevButton(c) ? prev : next) = c;
+            }
+            else if (!value && (hasClass(c, "value-label") || hasClass(c, "secondary-list-value") || hasClass(c, "selector-background")))
+            {
+                value = c;
+            }
+        }
+        if (!prev || !next)
+        {
+            return false;
+        }
+        item.kind = Kind::Choice;
+        item.prev = prev;
+        item.next = next;
+        item.value = value;
+        return true;
+    }
+
+    // Lines of text the cursor stops on too, though nothing can be done with them.
+    bool isInfo(Rml::Element* e)
+    {
+        static const char* classes[] = {"attribute-line", "stat-container", "hero-description-text"};
+        for (const char* c : classes)
+        {
+            if (e->IsClassSet(c))
+            {
+                return true;
+            }
+        }
+        const std::string& id = e->GetId();
+        return id == "god-description" || id == "difficulty-description";
+    }
+
+    void collectItems(Rml::Element* e, std::vector<Item>& out)
+    {
+        if (!e->IsVisible(false))
+        {
+            return;
+        }
+        const std::string& tag = e->GetTagName();
+        if (tag == "#text")
+        {
+            return;
+        }
+        Item item;
+        item.el = e;
+        if (findChoice(e, item))
+        {
+            out.push_back(item);
+            return;
+        }
+        if (tag == "button")
+        {
+            // The hero's turn buttons work by hovering only.
+            if (!isArrowButton(e) && !e->IsClassSet("rotate-button"))
+            {
+                // Hardcore and expert touch switch on and off.
+                item.kind = e->IsClassSet("game-mode-toggle") ? Kind::Checkbox : Kind::Button;
+                out.push_back(item);
+            }
+            // Buttons hold icons and labels only: nothing inside is a control of its own.
+            return;
+        }
+        if (tag == "tab")
+        {
+            item.kind = Kind::Tab;
+            out.push_back(item);
+            return;
+        }
+        if (isInfo(e))
+        {
+            item.kind = Kind::Info;
+            if (!Rmlx::text(e).empty())
+            {
+                out.push_back(item);
+            }
+            return;
+        }
+        if (tag == "input")
+        {
+            const std::string type = Rmlx::attr(e, "type");
+            item.kind = type == "checkbox" || type == "radio" ? Kind::Checkbox : type == "range" ? Kind::Range : Kind::Input;
+            if (e->IsClassSet("mapping-input"))
+            {
+                item.kind = Kind::Binding;
+            }
+            if (type != "hidden")
+            {
+                out.push_back(item);
+            }
+            return;
+        }
+        if (tag == "select")
+        {
+            item.kind = Kind::Select;
+            out.push_back(item);
+            return;
+        }
+        if (tag == "textarea")
+        {
+            item.kind = Kind::Input;
+            out.push_back(item);
+            return;
+        }
+        const int n = e->GetNumChildren(false);
+        for (int i = 0; i < n; ++i)
+        {
+            if (Rml::Element* c = e->GetChild(i))
+            {
+                collectItems(c, out);
+            }
+        }
+    }
+
+    // ---- Words -----------------------------------------------------------------------------------------------
+
+    // Names of controls that only show a picture.
+    std::string iconName(const std::string& id)
+    {
+        struct Name { const char* id; const char* de; const char* en; };
+        static const Name names[] = {
+            {"character-seraphim", "Seraphim", "Seraphim"},
+            {"character-dryadin", "Dryadin", "Dryad"},
+            {"character-shadowwarrior", "Schattenkrieger", "Shadow Warrior"},
+            {"character-inquisitor", "Inquisitor", "Inquisitor"},
+            {"character-highelve", "Hochelfe", "High Elf"},
+            {"character-templeguard", "Tempelwächter", "Temple Guardian"},
+            {"character-dragonmage", "Drachenmagier", "Dragon Mage"},
+            {"god-lumen", "Lumen", "Lumen"},
+            {"god-kybele", "Kybele", "Kybele"},
+            {"god-forens", "Forens", "Forens"},
+            {"god-tasta", "Tasta", "Tasta"},
+            {"god-kuan", "Kuan", "Kuan"},
+            {"god-ker", "Ker", "Ker"},
+            {"hero-name", "Name", "Name"},
+        };
+        for (const Name& n : names)
+        {
+            if (id == n.id)
+            {
+                return Lang::tr(n.de, n.en);
+            }
+        }
+        return {};
+    }
+
+    std::string screenName(const std::string& title)
+    {
+        struct Name { const char* title; const char* de; const char* en; };
+        static const Name names[] = {
+            {"mainMenu_main", "Hauptmenü", "Main menu"},
+            {"mainMenu_characterSelection", "Charakterauswahl", "Character selection"},
+            {"mainMenu_newCharacter", "Neuer Charakter", "New character"},
+            {"mainMenu_options", "Optionen", "Options"},
+            {"shared_gameSettings", "Optionen", "Options"},
+            {"mainMenu_credits", "Mitwirkende", "Credits"},
+            {"mainMenu_movies", "Videos", "Videos"},
+            {"mainMenu_platformProfile", "Profil", "Profile"},
+            {"outGameMenu", "Spielmenü", "Game menu"},
+            {"ingame_MenuTopbar", "Spielmenü", "Game menu"},
+            {"messageBox", "Meldung", "Message"},
+            {"messageBox_quest", "Quest", "Quest"},
+            {"ingame_Options", "Optionen", "Options"},
+            {"ingame_Inventory", "Inventar", "Inventory"},
+            {"ingame_Attributes", "Charakterwerte", "Attributes"},
+            {"ingame_CombatArts", "Kampfkünste", "Combat arts"},
+            {"ingame_Logbook", "Logbuch", "Log book"},
+            {"ingame_WorldMap", "Weltkarte", "World map"},
+            {"ingame_PlayerChest", "Truhe", "Chest"},
+            {"trader_items", "Händler", "Trader"},
+            {"trader_blacksmith", "Schmied", "Blacksmith"},
+            {"trader_combomaster", "Kombomeister", "Combo master"},
+            {"trader_horsetrader", "Pferdehändler", "Horse trader"},
+        };
+        for (const Name& n : names)
+        {
+            if (title == n.title)
+            {
+                return Lang::tr(n.de, n.en);
+            }
+        }
+        return title;
+    }
+
+    // Text of `e` without the text inside `skip`.
+    void textWithout(Rml::Element* e, Rml::Element* skip, std::string& out)
+    {
+        if (e == skip || !e->IsVisible(false))
+        {
+            return;
+        }
+        if (Rmlx::isTextNode(e))
+        {
+            const std::string t = Util::squeeze(static_cast<Rml::ElementText*>(e)->GetText());
+            if (!t.empty())
+            {
+                if (!out.empty())
+                {
+                    out += ' ';
+                }
+                out += t;
+            }
+            return;
+        }
+        const int n = e->GetNumChildren(false);
+        for (int i = 0; i < n; ++i)
+        {
+            if (Rml::Element* c = e->GetChild(i))
+            {
+                textWithout(c, skip, out);
+            }
+        }
+    }
+
+    // The first line of text beside a control (a title above its explanation).
+    std::string titleBeside(Rml::Element* parent, Rml::Element* skip)
+    {
+        struct Walk
+        {
+            Rml::Element* skip;
+            std::string found;
+            void run(Rml::Element* e)
+            {
+                if (!found.empty() || e == skip || !e->IsVisible(false))
+                {
+                    return;
+                }
+                if (Rmlx::isTextNode(e))
+                {
+                    found = Util::squeeze(static_cast<Rml::ElementText*>(e)->GetText());
+                    return;
+                }
+                for (int i = 0; i < e->GetNumChildren(false) && found.empty(); ++i)
+                {
+                    if (Rml::Element* c = e->GetChild(i))
+                    {
+                        run(c);
+                    }
+                }
+            }
+        } walk{skip, {}};
+        walk.run(parent);
+        return walk.found;
+    }
+
+    // The explanation beside a control after its title, said after its state.
+    std::string detailOf(const Item& item)
+    {
+        if (item.kind != Kind::Button && item.kind != Kind::Checkbox)
+        {
+            return {};
+        }
+        Rml::Element* e = item.el;
+        if (!Rmlx::text(e).empty() || !iconName(e->GetId()).empty())
+        {
+            return {};
+        }
+        Rml::Element* parent = e->GetParentNode();
+        if (!parent)
+        {
+            return {};
+        }
+        std::string beside;
+        textWithout(parent, e, beside);
+        const std::string title = titleBeside(parent, e);
+        if (beside.size() > 300 || title.empty() || beside.size() <= title.size())
+        {
+            return {};
+        }
+        return Util::squeeze(beside.substr(title.size()));
+    }
+
+    // The words for a control: its own text, else its picture's name, else the text beside it.
+    std::string labelOf(const Item& item)
+    {
+        Rml::Element* e = item.el;
+        if (item.kind == Kind::Choice)
+        {
+            std::string label;
+            const int n = e->GetNumChildren(false);
+            for (int i = 0; i < n; ++i)
+            {
+                Rml::Element* c = e->GetChild(i);
+                if (c && c != item.value && !isArrowButton(c))
+                {
+                    std::string t = Rmlx::text(c);
+                    if (!t.empty())
+                    {
+                        label += (label.empty() ? "" : " ") + t;
+                    }
+                }
+            }
+            if (item.value)
+            {
+                // The hero customisation: the name sits inside the value's box.
+                Rml::Element* name = nullptr;
+                const int m = item.value->GetNumChildren(false);
+                for (int i = 0; i < m && !name; ++i)
+                {
+                    Rml::Element* c = item.value->GetChild(i);
+                    if (c && hasClass(c, "selector-name"))
+                    {
+                        name = c;
+                    }
+                }
+                if (name)
+                {
+                    label += (label.empty() ? "" : " ") + Rmlx::text(name);
+                }
+            }
+            if (label.empty())
+            {
+                // The hero card: "<span>Difficulty</span><div class=difficulty-button>...</div>".
+                if (Rml::Element* parent = e->GetParentNode())
+                {
+                    textWithout(parent, e, label);
+                }
+            }
+            return label;
+        }
+        std::string own = Rmlx::text(e);
+        if (item.kind == Kind::Info)
+        {
+            if (e->IsClassSet("health-stat"))
+            {
+                return std::string(Lang::tr("Leben", "Health")) + " " + own;
+            }
+            if (e->IsClassSet("damage-stat"))
+            {
+                return std::string(Lang::tr("Schaden", "Damage")) + " " + own;
+            }
+            if (e->IsClassSet("defence-stat"))
+            {
+                return std::string(Lang::tr("Rüstung", "Armor")) + " " + own;
+            }
+            return own;
+        }
+        if (!own.empty())
+        {
+            return own;
+        }
+        std::string icon = iconName(e->GetId());
+        if (!icon.empty())
+        {
+            return icon;
+        }
+        // The text next to it: campaign buttons, hardcore toggle (its title; the explanation follows as detail).
+        if (Rml::Element* parent = e->GetParentNode())
+        {
+            std::string beside;
+            textWithout(parent, e, beside);
+            // Only a label, not a whole panel of text.
+            if (!beside.empty() && beside.size() <= 300)
+            {
+                const std::string title = titleBeside(parent, e);
+                return title.empty() ? beside : title;
+            }
+        }
+        return e->GetId();
+    }
+
+    std::string valueOf(const Item& item)
+    {
+        switch (item.kind)
+        {
+        case Kind::Choice:
+        {
+            if (!item.value)
+            {
+                return {};
+            }
+            // Without the name that sits in the same box (hero customisation).
+            std::string out;
+            const int n = item.value->GetNumChildren(false);
+            const std::string flag = Rmlx::attr(item.value, "value");
+            if (Rmlx::text(item.value).empty() && (flag == "true" || flag == "false"))
+            {
+                // A check box drawn as a picture (V-Sync).
+                return flag == "true" ? Lang::tr("an", "on") : Lang::tr("aus", "off");
+            }
+            if (n == 0)
+            {
+                return Rmlx::text(item.value);
+            }
+            for (int i = 0; i < n; ++i)
+            {
+                Rml::Element* c = item.value->GetChild(i);
+                if (c && hasClass(c, "selector-dots"))
+                {
+                    // A row of dots, one of them selected (the hair style).
+                    int count = 0;
+                    int selected = 0;
+                    for (int j = 0; j < c->GetNumChildren(false); ++j)
+                    {
+                        Rml::Element* dot = c->GetChild(j);
+                        if (dot && hasClass(dot, "selector-dot"))
+                        {
+                            ++count;
+                            if (hasClass(dot, "selected"))
+                            {
+                                selected = count;
+                            }
+                        }
+                    }
+                    if (count > 0)
+                    {
+                        out += (out.empty() ? "" : " ") + std::format("{} {} {}", selected, Lang::tr("von", "of"), count);
+                    }
+                    continue;
+                }
+                if (c && !hasClass(c, "selector-name"))
+                {
+                    std::string t = Rmlx::text(c);
+                    if (!t.empty())
+                    {
+                        out += (out.empty() ? "" : " ") + t;
+                    }
+                }
+            }
+            return out;
+        }
+        case Kind::Binding:
+        {
+            const std::string v = static_cast<Rml::ElementFormControl*>(item.el)->GetValue();
+            return v.empty() ? Lang::tr("nicht belegt", "not bound") : v;
+        }
+        case Kind::Input:
+        case Kind::Range:
+        case Kind::Select:
+            return static_cast<Rml::ElementFormControl*>(item.el)->GetValue();
+        default:
+            return {};
+        }
+    }
+
+    bool isSelected(Rml::Element* e)
+    {
+        return e->IsPseudoClassSet("selected") || e->IsPseudoClassSet("checked") || e->IsClassSet("selected") ||
+            e->IsClassSet("active") || e->IsClassSet("checked") || e->IsClassSet("selected-button");
+    }
+
+    const char* roleOf(Kind k)
+    {
+        switch (k)
+        {
+        case Kind::Button: return Lang::tr("Schaltfläche", "button");
+        case Kind::Tab: return Lang::tr("Registerkarte", "tab");
+        case Kind::Choice: return Lang::tr("Auswahl", "choice");
+        case Kind::Input: return Lang::tr("Eingabefeld", "edit");
+        case Kind::Checkbox: return Lang::tr("Kontrollkästchen", "check box");
+        case Kind::Range: return Lang::tr("Schieberegler", "slider");
+        case Kind::Select: return Lang::tr("Auswahlliste", "combo box");
+        case Kind::Binding: return Lang::tr("Tastenbelegung", "key binding");
+        case Kind::Info: return "";
+        }
+        return "";
+    }
+
+    // Position among the controls of the same group ("3 von 7").
+    std::pair<int, int> positionOf(size_t index)
+    {
+        Rml::Element* el = g.items[index].el;
+        for (Rml::Element* group = el->GetParentNode(); group; group = group->GetParentNode())
+        {
+            int count = 0;
+            int pos = 0;
+            for (size_t i = 0; i < g.items.size(); ++i)
+            {
+                bool inside = false;
+                for (Rml::Element* p = g.items[i].el->GetParentNode(); p; p = p->GetParentNode())
+                {
+                    if (p == group)
+                    {
+                        inside = true;
+                        break;
+                    }
+                }
+                if (inside)
+                {
+                    ++count;
+                    if (i == index)
+                    {
+                        pos = count;
+                    }
+                }
+            }
+            if (count > 1)
+            {
+                return {pos, count};
+            }
+        }
+        return {1, 1};
+    }
+
+    int indexOf(Rml::Element* el)
+    {
+        for (size_t i = 0; i < g.items.size(); ++i)
+        {
+            if (g.items[i].el == el)
+            {
+                return static_cast<int>(i);
+            }
+        }
+        return -1;
+    }
+
+    // The item that is or holds `el` (a click lands on an icon inside a button).
+    int itemContaining(Rml::Element* el)
+    {
+        for (Rml::Element* p = el; p; p = p->GetParentNode())
+        {
+            const int i = indexOf(p);
+            if (i >= 0)
+            {
+                return i;
+            }
+            for (size_t j = 0; j < g.items.size(); ++j)
+            {
+                if (g.items[j].prev == p || g.items[j].next == p)
+                {
+                    return static_cast<int>(j);
+                }
+            }
+        }
+        return -1;
+    }
+
+    std::string describe(size_t index)
+    {
+        const Item& item = g.items[index];
+        std::string s = labelOf(item);
+        const std::string value = valueOf(item);
+        if (!value.empty() && item.kind != Kind::Input)
+        {
+            s += s.ends_with(':') ? " " + value : ": " + value;
+        }
+        if (item.kind == Kind::Info)
+        {
+            return s;
+        }
+        s += std::string(", ") + roleOf(item.kind);
+        if (item.kind == Kind::Input)
+        {
+            s += value.empty() ? std::string(", ") + Lang::tr("leer", "blank") : ", " + value;
+        }
+        if (item.kind == Kind::Checkbox)
+        {
+            s += std::string(", ") + (isSelected(item.el) ? Lang::tr("aktiviert", "checked") : Lang::tr("nicht aktiviert", "not checked"));
+        }
+        else if (isSelected(item.el))
+        {
+            s += std::string(", ") + Lang::tr("ausgewählt", "selected");
+        }
+        if (item.el->IsPseudoClassSet("disabled") || item.el->IsClassSet("disabled"))
+        {
+            s += std::string(", ") + Lang::tr("nicht verfügbar", "unavailable");
+        }
+        const auto [pos, count] = positionOf(index);
+        if (count > 1)
+        {
+            s += std::format(", {} {} {}", pos, Lang::tr("von", "of"), count);
+        }
+        const std::string detail = detailOf(item);
+        if (!detail.empty())
+        {
+            s += ". " + detail;
+        }
+        return s;
+    }
+
+    // Text of a card or panel the cursor entered, said before the control (the hero cards).
+    Rml::Element* cardOf(Rml::Element* e)
+    {
+        for (Rml::Element* p = e; p; p = p->GetParentNode())
+        {
+            if (p->GetTagName() == "card")
+            {
+                return p;
+            }
+        }
+        return nullptr;
+    }
+
+    Rml::Element* g_lastCard = nullptr;
+
+    std::string cardText(Rml::Element* card)
+    {
+        // Everything but the controls' own words.
+        std::string out;
+        std::vector<Rml::Element*> skip;
+        for (const Item& it : g.items)
+        {
+            if (cardOf(it.el) == card && it.kind == Kind::Button)
+            {
+                skip.push_back(it.el);
+            }
+        }
+        struct Walk
+        {
+            const std::vector<Rml::Element*>& skip;
+            std::string& out;
+            void add(const std::string& t)
+            {
+                if (!t.empty())
+                {
+                    out += (out.empty() ? "" : ", ") + t;
+                }
+            }
+            void run(Rml::Element* e)
+            {
+                if (!e->IsVisible(false) || std::find(skip.begin(), skip.end(), e) != skip.end() || isArrowButton(e))
+                {
+                    return;
+                }
+                // A placeholder the game draws in transparent ink.
+                if (Rmlx::attr(e, "style").find("transparent") != std::string::npos)
+                {
+                    return;
+                }
+                if (Rmlx::isTextNode(e))
+                {
+                    add(Util::squeeze(static_cast<Rml::ElementText*>(e)->GetText()));
+                    return;
+                }
+                if (e->IsClassSet("char-level"))
+                {
+                    add(std::string(Lang::tr("Stufe", "Level")) + " " + Rmlx::text(e));
+                    return;
+                }
+                const int n = e->GetNumChildren(false);
+                for (int i = 0; i < n; ++i)
+                {
+                    Rml::Element* c = e->GetChild(i);
+                    if (!c)
+                    {
+                        continue;
+                    }
+                    // "Label" and "value" side by side: "Klasse: Seraphim".
+                    Rml::Element* next = i + 1 < n ? e->GetChild(i + 1) : nullptr;
+                    if (c->IsClassSet("secondary-list-label") && next && next->IsClassSet("secondary-list-value") &&
+                        Rmlx::attr(c, "style").find("transparent") == std::string::npos)
+                    {
+                        add(Rmlx::text(c) + ": " + Rmlx::text(next));
+                        ++i;
+                        continue;
+                    }
+                    run(c);
+                }
+            }
+        } walk{skip, out};
+        walk.run(card);
+        return out;
+    }
+
+    bool isHeading(Rml::Element* e)
+    {
+        static const char* classes[] = {"category-caption", "sub-category-caption", "section-title", "customisations-section-text",
+            "difficulty-title", "bindings-category"};
+        for (const char* c : classes)
+        {
+            if (e->IsClassSet(c))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // The nearest heading before a control: a previous sibling of it or of one of its ancestors.
+    Rml::Element* headingOf(Rml::Element* e)
+    {
+        for (Rml::Element* node = e; node; node = node->GetParentNode())
+        {
+            Rml::Element* parent = node->GetParentNode();
+            if (!parent)
+            {
+                break;
+            }
+            int index = -1;
+            const int n = parent->GetNumChildren(false);
+            for (int i = 0; i < n; ++i)
+            {
+                if (parent->GetChild(i) == node)
+                {
+                    index = i;
+                    break;
+                }
+            }
+            for (int i = index - 1; i >= 0; --i)
+            {
+                Rml::Element* sib = parent->GetChild(i);
+                if (sib && sib->IsVisible(false) && isHeading(sib))
+                {
+                    return sib;
+                }
+            }
+        }
+        return nullptr;
+    }
+
+    Rml::Element* g_lastHeading = nullptr;
+    std::string g_prefix;   // said before the next control (a new tab's name)
+
+    void announce(size_t index, bool interrupt, const char* reason)
+    {
+        std::string s = describe(index);
+        Rml::Element* heading = headingOf(g.items[index].el);
+        if (heading && heading != g_lastHeading)
+        {
+            const std::string h = Rmlx::text(heading);
+            if (!h.empty())
+            {
+                s = h + ". " + s;
+            }
+        }
+        g_lastHeading = heading;
+        Rml::Element* card = cardOf(g.items[index].el);
+        if (card && card != g_lastCard)
+        {
+            const std::string info = cardText(card);
+            if (!info.empty())
+            {
+                s = info + ". " + s;
+            }
+        }
+        g_lastCard = card;
+        if (!g_prefix.empty())
+        {
+            // The tab's name, unless the heading just said it ("Anpassung. Anpassung.").
+            if (!s.starts_with(g_prefix + "."))
+            {
+                s = g_prefix + ". " + s;
+            }
+            g_prefix.clear();
+        }
+        Speech::say(s, interrupt, reason);
+    }
+
+    // ---- The active document -----------------------------------------------------------------------------
+
+    // Topmost visible menu document: the root's children are in drawing order.
+    Rml::ElementDocument* findActive(Rml::Context* ctx, std::vector<Item>& items)
+    {
+        Rml::Element* root = ctx->GetRootElement();
+        if (!root)
+        {
+            return nullptr;
+        }
+        bool hud = false;
+        for (int i = root->GetNumChildren(false) - 1; i >= 0; --i)
+        {
+            Rml::Element* child = root->GetChild(i);
+            if (!child || !child->IsVisible(false))
+            {
+                continue;
+            }
+            Rml::ElementDocument* doc = child->GetOwnerDocument();
+            if (!doc || doc != child)
+            {
+                continue;
+            }
+            const std::string& title = doc->GetTitle();
+            if (title.starts_with("hud_") && title != "hud_FadingText")
+            {
+                hud = true;
+            }
+        }
+        g.inGame = hud;
+        // From the top down: the topmost menu document is the screen; menus below it that are still shown (the
+        // main menu's category buttons beside the options) belong to it, unless the top one is a question.
+        std::vector<Rml::ElementDocument*> docs;
+        for (int i = root->GetNumChildren(false) - 1; i >= 0; --i)
+        {
+            Rml::Element* child = root->GetChild(i);
+            if (!child || !child->IsVisible(false))
+            {
+                continue;
+            }
+            Rml::ElementDocument* doc = child->GetOwnerDocument();
+            if (!doc || doc != child || ignoredDocument(doc->GetTitle()))
+            {
+                continue;
+            }
+            std::vector<Item> own;
+            collectItems(doc, own);
+            if (own.empty())
+            {
+                continue;
+            }
+            docs.push_back(doc);
+            if (doc->IsModal() || doc->GetTitle().starts_with("messageBox"))
+            {
+                break;
+            }
+        }
+        items.clear();
+        if (docs.empty())
+        {
+            return nullptr;
+        }
+        // Reading order: the lower documents (left side panels) first. The screen is named after the document with
+        // the most controls (the options, not the category buttons beside them), whichever the game draws on top.
+        // A tab bar on top (the game menu's, a trader's) names no screen: its tab does.
+        Rml::ElementDocument* primary = docs.front();
+        size_t most = 0;
+        for (auto it = docs.rbegin(); it != docs.rend(); ++it)
+        {
+            const size_t before = items.size();
+            collectItems(*it, items);
+            const bool topbar = (*it)->GetTitle().ends_with("Topbar") && docs.size() > 1;
+            if (items.size() - before > most && !topbar)
+            {
+                most = items.size() - before;
+                primary = *it;
+            }
+        }
+        return primary;
+    }
+
+    void moveTo(int index, const char* reason)
+    {
+        if (index < 0 || index >= static_cast<int>(g.items.size()))
+        {
+            return;
+        }
+        const Item& item = g.items[static_cast<size_t>(index)];
+        g.cursor = item.el;
+        // The game shows (and its gamepad navigation starts from) RmlUi's focus.
+        if (item.el->Focus(true))
+        {
+            item.el->ScrollIntoView(false);
+            // A text field: all of it selected, so typing replaces what the game put there.
+            if (item.kind == Kind::Input && item.el->GetTagName() == "input")
+            {
+                static_cast<Rml::ElementFormControlInput*>(item.el)->Select();
+            }
+        }
+        g.lastGameFocus = g.context->GetFocusElement();
+        announce(static_cast<size_t>(index), true, reason);
+    }
+
+    int initialIndex()
+    {
+        if (Rml::Element* f = g.context->GetFocusElement())
+        {
+            const int i = itemContaining(f);
+            if (i >= 0)
+            {
+                return i;
+            }
+        }
+        for (size_t i = 0; i < g.items.size(); ++i)
+        {
+            if (g.items[i].el->GetId() == "first-focus")
+            {
+                return static_cast<int>(i);
+            }
+        }
+        // A selected tab is not where one starts: the first control after the tabs, on the screen's main document.
+        for (size_t i = 0; i < g.items.size(); ++i)
+        {
+            if (g.items[i].kind != Kind::Tab && g.items[i].el->GetOwnerDocument() == g.doc)
+            {
+                return static_cast<int>(i);
+            }
+        }
+        return 0;
+    }
+
+    // ---- Texts that change (descriptions) ------------------------------------------------------------------
+
+    void collectLive(Rml::Element* e, std::vector<Rml::Element*>& out)
+    {
+        if (!e->IsVisible(false) || Rmlx::isTextNode(e))
+        {
+            return;
+        }
+        const std::string& id = e->GetId();
+        if (id.find("description") != std::string::npos)
+        {
+            out.push_back(e);
+            return;
+        }
+        const int n = e->GetNumChildren(false);
+        for (int i = 0; i < n; ++i)
+        {
+            if (Rml::Element* c = e->GetChild(i))
+            {
+                collectLive(c, out);
+            }
+        }
+    }
+
+    void watchLive(bool announceChanges)
+    {
+        std::vector<Rml::Element*> live;
+        collectLive(g.doc, live);
+        for (Rml::Element* e : live)
+        {
+            std::string t = Rmlx::text(e);
+            std::string& before = g.liveTexts[e->GetId()];
+            if (t != before)
+            {
+                before = t;
+                if (announceChanges && !t.empty())
+                {
+                    Speech::say(t, false, "description");
+                }
+            }
+        }
+    }
+
+    void watchTabs()
+    {
+        for (const Item& it : g.items)
+        {
+            if (it.kind == Kind::Tab && isSelected(it.el))
+            {
+                std::string t = Rmlx::text(it.el);
+                if (t != g.lastTabText)
+                {
+                    const bool first = g.lastTabText.empty();
+                    g.lastTabText = t;
+                    if (!first)
+                    {
+                        // Said with the control the cursor lands on in the new tab.
+                        g_prefix = t;
+                    }
+                }
+                return;
+            }
+        }
+    }
+
+    // ---- Keys ----------------------------------------------------------------------------------------------
+
+    void step(int delta)
+    {
+        if (g.items.empty())
+        {
+            return;
+        }
+        int i = indexOf(g.cursor);
+        const int n = static_cast<int>(g.items.size());
+        i = i < 0 ? 0 : (i + delta + n) % n;
+        moveTo(i, "nav");
+    }
+
+    void click(Rml::Element* e)
+    {
+        LOG("Menu: click {}", Rmlx::path(e));
+        e->Click();
+    }
+
+    void adjust(const Item& item, bool forward)
+    {
+        g.pendingItem = item.el;
+        g.pendingBefore = valueOf(item);
+        g.pendingFrames = 30;
+        click(forward ? item.next : item.prev);
+    }
+
+    // The controls before a tab switch; the first one not among them is where the cursor goes.
+    std::vector<Rml::Element*> g_tabJump;
+    int g_tabJumpFrames = 0;
+
+    void tabJump()
+    {
+        if (g_tabJump.empty())
+        {
+            return;
+        }
+        for (size_t i = 0; i < g.items.size(); ++i)
+        {
+            const Item& it = g.items[i];
+            if (it.kind != Kind::Tab && std::find(g_tabJump.begin(), g_tabJump.end(), it.el) == g_tabJump.end())
+            {
+                g_tabJump.clear();
+                g.cursor = it.el;
+                if (it.el->Focus(true))
+                {
+                    it.el->ScrollIntoView(false);
+                }
+                g.lastGameFocus = g.context->GetFocusElement();
+                g_lastHeading = nullptr;
+                announce(i, true, "tab");
+                return;
+            }
+        }
+        if (--g_tabJumpFrames <= 0)
+        {
+            g_tabJump.clear();
+        }
+    }
+
+    // The tab set's tabs, in order, and the selected one.
+    void switchTab(int delta)
+    {
+        std::vector<size_t> tabs;
+        int selected = -1;
+        for (size_t i = 0; i < g.items.size(); ++i)
+        {
+            if (g.items[i].kind == Kind::Tab)
+            {
+                if (isSelected(g.items[i].el))
+                {
+                    selected = static_cast<int>(tabs.size());
+                }
+                tabs.push_back(i);
+            }
+        }
+        if (tabs.empty())
+        {
+            return;
+        }
+        const int n = static_cast<int>(tabs.size());
+        const int next = selected < 0 ? 0 : (selected + delta + n) % n;
+        // Unless the cursor is on the tabs, it goes to the first control the new tab shows.
+        const int cur = indexOf(g.cursor);
+        g_tabJump.clear();
+        if (cur < 0 || g.items[static_cast<size_t>(cur)].kind != Kind::Tab)
+        {
+            for (const Item& it : g.items)
+            {
+                g_tabJump.push_back(it.el);
+            }
+            g_tabJumpFrames = 30;
+        }
+        click(g.items[tabs[static_cast<size_t>(next)]].el);
+    }
+
+    // Tab between the documents that make up the screen (the options' categories and their settings), back to
+    // where the cursor was in each.
+    std::unordered_map<Rml::Element*, Rml::Element*> g_panelCursor;
+
+    bool switchPanel(int delta)
+    {
+        std::vector<Rml::Element*> docs;
+        for (const Item& it : g.items)
+        {
+            Rml::Element* d = it.el->GetOwnerDocument();
+            if (docs.empty() || docs.back() != d)
+            {
+                docs.push_back(d);
+            }
+        }
+        if (docs.size() < 2)
+        {
+            return false;
+        }
+        Rml::Element* curDoc = g.cursor ? g.cursor->GetOwnerDocument() : nullptr;
+        int at = 0;
+        for (size_t i = 0; i < docs.size(); ++i)
+        {
+            if (docs[i] == curDoc)
+            {
+                at = static_cast<int>(i);
+            }
+        }
+        if (curDoc)
+        {
+            g_panelCursor[curDoc] = g.cursor;
+        }
+        const int n = static_cast<int>(docs.size());
+        Rml::Element* target = docs[static_cast<size_t>((at + delta + n) % n)];
+        int index = -1;
+        auto remembered = g_panelCursor.find(target);
+        if (remembered != g_panelCursor.end())
+        {
+            index = indexOf(remembered->second);
+        }
+        if (index < 0)
+        {
+            for (size_t i = 0; i < g.items.size(); ++i)
+            {
+                if (g.items[i].el->GetOwnerDocument() == target)
+                {
+                    index = static_cast<int>(i);
+                    break;
+                }
+            }
+        }
+        g_lastHeading = nullptr;
+        moveTo(index, "panel");
+        return true;
+    }
+
+    bool editing()
+    {
+        const int i = indexOf(g.cursor);
+        return i >= 0 && g.items[static_cast<size_t>(i)].kind == Kind::Input && g.context->GetFocusElement() == g.cursor;
+    }
+
+    bool g_waitingBinding = false;
+    int g_escapeFrames = 0;
+    Rml::Element* g_escapeDoc = nullptr;
+
+    // Directions (1 up, 2 down, 3 left, 4 right). The game passes the arrow keys (and, it seems, the pad's
+    // directions) to RmlUi, whose own navigation follows each document's nav-* links and stays inside groups (the
+    // seven hero classes): the mod takes them instead and goes through every control in reading order. A pressed
+    // arrow the game does not pass on within a few frames is taken from the keyboard directly.
+    std::vector<int> g_dirQueue;
+    struct PhysicalArrow
+    {
+        int dir = 0;
+        int frames = 0;
+    };
+    PhysicalArrow g_arrow;
+    int g_gameDirFrame[5] = {-100, -100, -100, -100, -100};   // when the game last passed each direction
+
+    void navigate(int dir)
+    {
+        const int cur = indexOf(g.cursor);
+        if ((dir == 3 || dir == 4) && cur >= 0)
+        {
+            const Item& item = g.items[static_cast<size_t>(cur)];
+            if (item.kind == Kind::Choice)
+            {
+                adjust(item, dir == 4);
+                return;
+            }
+            if (item.kind == Kind::Tab)
+            {
+                switchTab(dir == 4 ? 1 : -1);
+                return;
+            }
+        }
+        step(dir == 1 || dir == 3 ? -1 : 1);
+    }
+
+    // ---- Typing in a text field ----------------------------------------------------------------------------
+
+    Rml::Element* g_editEl = nullptr;
+    std::wstring g_editValue;
+    int g_caretCheck = 0;   // frames until the caret's character is said (after a caret key)
+
+    std::string spell(std::wstring_view text)
+    {
+        if (text == L" ")
+        {
+            return Lang::tr("Leerzeichen", "space");
+        }
+        return Util::utf8(text);
+    }
+
+    void echoTyping()
+    {
+        if (!editing())
+        {
+            g_editEl = nullptr;
+            return;
+        }
+        auto* input = static_cast<Rml::ElementFormControl*>(g.cursor);
+        const std::wstring value = Util::wide(input->GetValue());
+        if (g_editEl != g.cursor)
+        {
+            g_editEl = g.cursor;
+            g_editValue = value;
+            return;
+        }
+        if (value != g_editValue)
+        {
+            size_t pre = 0;
+            while (pre < value.size() && pre < g_editValue.size() && value[pre] == g_editValue[pre])
+            {
+                ++pre;
+            }
+            size_t post = 0;
+            while (post < value.size() - pre && post < g_editValue.size() - pre &&
+                value[value.size() - 1 - post] == g_editValue[g_editValue.size() - 1 - post])
+            {
+                ++post;
+            }
+            // Typing over a selection ("Seraphim" selected, "m" typed): the match at the end is the typed letter.
+            bool typed = false;
+            for (int vk = 0x30; vk <= 0x5A && !typed; ++vk)
+            {
+                typed = Keys::down(vk);
+            }
+            for (int vk = 0xBA; vk <= 0xE2 && !typed; ++vk)
+            {
+                typed = Keys::down(vk);
+            }
+            typed |= Keys::down(VK_SPACE);
+            if (typed && post > 0 && value.size() - pre - post == 0 && g_editValue.size() - pre - post > 0)
+            {
+                --post;
+            }
+            const std::wstring added = value.substr(pre, value.size() - pre - post);
+            const std::wstring removed = g_editValue.substr(pre, g_editValue.size() - pre - post);
+            g_editValue = value;
+            if (!added.empty())
+            {
+                Speech::say(spell(added), true, "typed");
+            }
+            else if (!removed.empty())
+            {
+                Speech::say(spell(removed) + " " + Lang::tr("gelöscht", "deleted"), true, "typed");
+            }
+            if (value.empty())
+            {
+                Speech::say(Lang::tr("leer", "blank"), false, "typed");
+            }
+        }
+        if (Keys::pressed(VK_LEFT) || Keys::pressed(VK_RIGHT) || Keys::pressed(VK_HOME) || Keys::pressed(VK_END) ||
+            Keys::repeated(VK_LEFT) || Keys::repeated(VK_RIGHT))
+        {
+            g_caretCheck = 2;
+        }
+        if (g_caretCheck > 0 && --g_caretCheck == 0 && g.cursor->GetTagName() == "input")
+        {
+            int start = 0;
+            int end = 0;
+            static_cast<Rml::ElementFormControlInput*>(g.cursor)->GetSelection(&start, &end, nullptr);
+            // RmlUi counts in UTF-8 bytes.
+            const std::string utf8 = Util::utf8(value);
+            if (start >= static_cast<int>(utf8.size()))
+            {
+                Speech::say(Lang::tr("Ende", "end"), true, "caret");
+            }
+            else
+            {
+                const std::wstring rest = Util::wide(utf8.substr(static_cast<size_t>(start)));
+                Speech::say(spell(rest.substr(0, 1)), true, "caret");
+            }
+        }
+    }
+
+    void handleKeys()
+    {
+        // The game waits for the key to bind: every key is its.
+        if (g_waitingBinding)
+        {
+            if (!g.pendingItem || Keys::pressed(VK_ESCAPE))
+            {
+                g_waitingBinding = false;
+            }
+            return;
+        }
+        const bool edit = editing();
+        // Keys the game does not pass to a text field.
+        if (edit)
+        {
+            if (Keys::pressed(VK_HOME))
+            {
+                g.context->ProcessKeyDown(Rml::Input::KI_HOME, 0);
+            }
+            if (Keys::pressed(VK_END))
+            {
+                g.context->ProcessKeyDown(Rml::Input::KI_END, 0);
+            }
+            if (Keys::repeated(VK_DELETE))
+            {
+                g.context->ProcessKeyDown(Rml::Input::KI_DELETE, 0);
+            }
+        }
+        // Directions the game passed on (keyboard arrows, the pad).
+        for (int dir : g_dirQueue)
+        {
+            if (g_arrow.dir == dir)
+            {
+                g_arrow.dir = 0;
+            }
+            navigate(dir);
+        }
+        g_dirQueue.clear();
+        // An arrow pressed that the game did not pass on.
+        if (g_arrow.dir && --g_arrow.frames <= 0)
+        {
+            const int dir = g_arrow.dir;
+            g_arrow.dir = 0;
+            LOG("Menu: arrow {} not passed on by the game", dir);
+            navigate(dir);
+        }
+        // W/A/S/D only outside the game world (there they walk) and not while typing a name.
+        const bool wasd = !g.inGame && !edit && !Keys::ctrl() && !Keys::alt() && !Keys::shift();
+        struct Dir { int vk; int letter; int dir; };
+        static const Dir dirs[] = {{VK_UP, 'W', 1}, {VK_DOWN, 'S', 2}, {VK_LEFT, 'A', 3}, {VK_RIGHT, 'D', 4}};
+        for (const Dir& d : dirs)
+        {
+            if (edit && (d.dir == 3 || d.dir == 4))
+            {
+                continue;   // the caret in a text field
+            }
+            if (wasd && Keys::repeated(d.letter))
+            {
+                navigate(d.dir);
+                return;
+            }
+            if (Keys::repeated(d.vk) && g.frame - g_gameDirFrame[d.dir] > 2)
+            {
+                g_arrow.dir = d.dir;
+                g_arrow.frames = 4;
+            }
+        }
+        // Escape: when the game does not go back by itself (the credits), the screen's "Back" button.
+        if (Keys::pressed(VK_ESCAPE) && !g.inGame)
+        {
+            g_escapeFrames = 8;
+            g_escapeDoc = g.doc;
+        }
+        else if (g_escapeFrames > 0 && --g_escapeFrames == 0 && g.doc == g_escapeDoc)
+        {
+            for (const Item& it : g.items)
+            {
+                const std::string t = Rmlx::text(it.el);
+                if (it.kind == Kind::Button && (t == "Zurück" || t == "Back"))
+                {
+                    LOG("Menu: Escape -> {}", Rmlx::path(it.el));
+                    click(it.el);
+                    break;
+                }
+            }
+        }
+        const int cur = indexOf(g.cursor);
+        if (Keys::pressed(VK_HOME) && !edit)
+        {
+            moveTo(0, "nav");
+            return;
+        }
+        if (Keys::pressed(VK_END) && !edit)
+        {
+            moveTo(static_cast<int>(g.items.size()) - 1, "nav");
+            return;
+        }
+        if (Keys::pressed(VK_TAB) || Keys::pressed(VK_PRIOR) || Keys::pressed(VK_NEXT))
+        {
+            const bool back = Keys::pressed(VK_PRIOR) || (Keys::pressed(VK_TAB) && Keys::shift());
+            bool hasTabs = false;
+            for (const Item& it : g.items)
+            {
+                hasTabs |= it.kind == Kind::Tab;
+            }
+            if (hasTabs && (!Keys::pressed(VK_TAB) || Keys::ctrl()))
+            {
+                switchTab(back ? -1 : 1);
+            }
+            else if (Keys::pressed(VK_TAB))
+            {
+                if (!switchPanel(back ? -1 : 1))
+                {
+                    if (hasTabs)
+                    {
+                        switchTab(back ? -1 : 1);
+                    }
+                    else
+                    {
+                        step(back ? -1 : 1);
+                    }
+                }
+            }
+            return;
+        }
+        const bool enter = Keys::pressed(VK_RETURN) && !Keys::alt();
+        const bool space = Keys::pressed(VK_SPACE) && !edit;
+        if ((enter || space) && cur >= 0)
+        {
+            const Item& item = g.items[static_cast<size_t>(cur)];
+            if (item.kind == Kind::Choice)
+            {
+                adjust(item, true);
+            }
+            else if (item.kind == Kind::Binding)
+            {
+                g.pendingItem = item.el;
+                g.pendingBefore = valueOf(item);
+                g.pendingFrames = 60 * 30;
+                g_waitingBinding = true;
+                click(item.el);
+                Speech::say(Lang::tr("Neue Taste drücken", "Press the new key"), true, "binding");
+            }
+            else if (item.kind == Kind::Input)
+            {
+                if (!edit)
+                {
+                    item.el->Focus(true);
+                    Speech::say(Lang::tr("Bearbeiten", "Editing"), true, "edit");
+                }
+            }
+            else
+            {
+                g.pendingItem = item.el;
+                g.pendingBefore = describe(static_cast<size_t>(cur));
+                g.pendingFrames = 20;
+                click(item.el);
+            }
+        }
+    }
+
+    void sayPending()
+    {
+        if (!g.pendingItem || --g.pendingFrames < 0)
+        {
+            g.pendingItem = nullptr;
+            return;
+        }
+        const int i = indexOf(g.pendingItem);
+        if (i < 0)
+        {
+            g.pendingItem = nullptr;
+            return;
+        }
+        const Item& item = g.items[static_cast<size_t>(i)];
+        const bool valued = item.kind == Kind::Choice || item.kind == Kind::Binding;
+        const std::string now = valued ? valueOf(item) : describe(static_cast<size_t>(i));
+        if (now != g.pendingBefore)
+        {
+            g.pendingItem = nullptr;
+            if (valued)
+            {
+                Speech::say(now, true, "value");
+            }
+            else if (item.kind == Kind::Checkbox)
+            {
+                Speech::say(isSelected(item.el) ? Lang::tr("aktiviert", "checked") : Lang::tr("nicht aktiviert", "not checked"), true, "state");
+            }
+            else if (isSelected(item.el))
+            {
+                Speech::say(Lang::tr("ausgewählt", "selected"), true, "state");
+            }
+        }
+    }
+
+    bool g_active = false;
+}
+
+bool Menu::active()
+{
+    return g_active;
+}
+
+bool Menu::takeGameKey(int key)
+{
+    int dir = 0;
+    switch (key)
+    {
+    case Rml::Input::KI_UP: dir = 1; break;
+    case Rml::Input::KI_DOWN: dir = 2; break;
+    case Rml::Input::KI_LEFT: dir = 3; break;
+    case Rml::Input::KI_RIGHT: dir = 4; break;
+    default: return false;
+    }
+    if (!g_active || g_waitingBinding || g.items.empty() || (editing() && (dir == 3 || dir == 4)))
+    {
+        return false;
+    }
+    g_dirQueue.push_back(dir);
+    g_gameDirFrame[dir] = g.frame;
+    return true;
+}
+
+void Menu::sayCurrent()
+{
+    const int i = indexOf(g.cursor);
+    if (i >= 0)
+    {
+        g_lastCard = nullptr;
+        g_lastHeading = nullptr;
+        announce(static_cast<size_t>(i), true, "repeat");
+    }
+}
+
+void Menu::sayScreen()
+{
+    if (!g.doc)
+    {
+        Speech::say(Lang::tr("Kein Menü", "No menu"), true, "screen");
+        return;
+    }
+    Speech::say(screenName(g.docTitle) + ". " + Rmlx::text(g.doc), true, "screen");
+}
+
+void Menu::frame()
+{
+    Rml::Context* ctx = Rml::GetContext(0);
+    if (!ctx)
+    {
+        g_active = false;
+        return;
+    }
+    g.context = ctx;
+    ++g.frame;
+    std::vector<Item> items;
+    Rml::ElementDocument* doc = findActive(ctx, items);
+    g.items = std::move(items);
+    g_active = doc != nullptr;
+    if (!doc)
+    {
+        if (g.doc)
+        {
+            LOG("Menu: no menu document");
+        }
+        g.doc = nullptr;
+        g.docTitle.clear();
+        g.cursor = nullptr;
+        return;
+    }
+
+    bool newScreen = false;
+    if (doc != g.doc || doc->GetTitle() != g.docTitle)
+    {
+        g.doc = doc;
+        g.docTitle = doc->GetTitle();
+        g.cursor = nullptr;
+        g.liveTexts.clear();
+        g.lastTabText.clear();
+        g_lastCard = nullptr;
+        g_lastHeading = nullptr;
+        newScreen = true;
+        LOG("Menu: screen '{}' ({}, {}) with {} controls", g.docTitle, doc->GetSourceURL(), static_cast<void*>(doc), g.items.size());
+    }
+
+    // The game moved its focus (gamepad, mouse click, its own code).
+    Rml::Element* focus = ctx->GetFocusElement();
+    if (focus != g.lastGameFocus)
+    {
+        g.lastGameFocus = focus;
+        g.focusChangedFrame = g.frame;
+        const int i = focus ? itemContaining(focus) : -1;
+        if (i >= 0 && g.items[static_cast<size_t>(i)].el != g.cursor && !newScreen)
+        {
+            g.cursor = g.items[static_cast<size_t>(i)].el;
+            LOG("Menu: game focus -> {}", Rmlx::path(focus));
+            announce(static_cast<size_t>(i), true, "focus");
+        }
+    }
+
+    if (Config::settings.hover)
+    {
+        Rml::Element* hover = ctx->GetHoverElement();
+        if (hover != g.lastHover)
+        {
+            g.lastHover = hover;
+            const int i = hover ? itemContaining(hover) : -1;
+            if (i >= 0 && g.items[static_cast<size_t>(i)].el != g.cursor)
+            {
+                g.cursor = g.items[static_cast<size_t>(i)].el;
+                announce(static_cast<size_t>(i), true, "hover");
+            }
+        }
+    }
+
+    if (!newScreen)
+    {
+        watchTabs();
+        tabJump();
+    }
+    // The control under the cursor went away (a panel switched): start over on this screen.
+    if (newScreen || indexOf(g.cursor) < 0)
+    {
+        const int i = initialIndex();
+        if (newScreen)
+        {
+            g.cursor = g.items[static_cast<size_t>(i)].el;
+            if (g.cursor->Focus(true))
+            {
+                g.cursor->ScrollIntoView(false);
+            }
+            g.lastGameFocus = ctx->GetFocusElement();
+            std::string s = screenName(g.docTitle);
+            watchTabs();
+            if (!g.lastTabText.empty() && g.lastTabText != s)
+            {
+                s += ", " + g.lastTabText;
+            }
+            Speech::say(s, true, "screen");
+            if (g.docTitle.starts_with("messageBox"))
+            {
+                // A question: its text before the buttons.
+                std::string text;
+                Rml::Element* title = doc->GetElementById("message-box-title");
+                Rml::Element* body = doc->GetElementById("message-box-text");
+                if (title || body)
+                {
+                    const std::string t = title ? Rmlx::text(title) : std::string();
+                    const std::string b = body ? Rmlx::text(body) : std::string();
+                    text = t.empty() ? b : b.empty() ? t : t + ". " + b;
+                }
+                else
+                {
+                    textWithout(doc, nullptr, text);
+                }
+                for (const Item& it : g.items)
+                {
+                    // Without the buttons' words, which follow as controls.
+                    const std::string b = Rmlx::text(it.el);
+                    const size_t at = b.empty() ? std::string::npos : text.rfind(b);
+                    if (at != std::string::npos)
+                    {
+                        text.erase(at, b.size());
+                    }
+                }
+                Speech::say(Util::squeeze(text), false, "message");
+            }
+            announce(static_cast<size_t>(i), false, "screen");
+        }
+        else
+        {
+            moveTo(i, "reset");
+        }
+    }
+
+    watchLive(!newScreen);
+    sayPending();
+    echoTyping();
+    handleKeys();
+    if (!g_prefix.empty())
+    {
+        // A tab changed and the cursor stayed (on the tab itself).
+        const int i = indexOf(g.cursor);
+        if (i >= 0)
+        {
+            if (g.items[static_cast<size_t>(i)].kind == Kind::Tab)
+            {
+                g_prefix.clear();   // the tab says its own name
+            }
+            g_lastHeading = nullptr;
+            announce(static_cast<size_t>(i), true, "tab");
+        }
+        g_prefix.clear();
+    }
+}

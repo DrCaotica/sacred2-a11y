@@ -1,0 +1,20 @@
+#pragma once
+#include <string>
+
+// Sacred2A11y.ini next to the game's exe. Every setting is documented in the ini written on first start.
+namespace Config
+{
+    enum class Backend { Auto, Nvda, Sapi, Log };
+    enum class Language { Auto, German, English };
+
+    struct Settings
+    {
+        Backend backend = Backend::Auto;   // [Speech] Backend = auto | nvda | sapi | log
+        Language language = Language::Auto; // [Speech] Language = auto | de | en
+        int logLevel = 1;                   // [Debug] Log = 0 (quiet) | 1 (speech) | 2 (verbose)
+        bool hover = false;                 // [Menu] SpeakHover = 1: what the mouse points at is said too
+    };
+
+    extern Settings settings;
+    void load();
+}

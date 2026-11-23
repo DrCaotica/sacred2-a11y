@@ -1,0 +1,102 @@
+#include "a11y.h"
+#include "config.h"
+#include "hud.h"
+#include "keys.h"
+#include "lang.h"
+#include "log.h"
+#include "menu.h"
+#include "rml.h"
+#include "speech.h"
+#include "util.h"
+#include "world.h"
+
+#include <windows.h>
+
+namespace
+{
+    bool g_started = false;
+    int g_frames = 0;
+
+    void writeDump()
+    {
+        std::string out;
+        World::dump(out);
+        Rmlx::dumpAll(out);
+        SYSTEMTIME t;
+        GetLocalTime(&t);
+        const std::wstring name = std::format(L"{}\\Sacred2A11y-dump-{:04}{:02}{:02}-{:02}{:02}{:02}.txt", Util::gameDir(),
+            t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+        if (FILE* f = _wfopen(name.c_str(), L"wb"))
+        {
+            fwrite(out.data(), 1, out.size(), f);
+            fclose(f);
+        }
+        LOG("Dump written: {} ({} bytes)", Util::utf8(name), out.size());
+        Speech::say(Lang::tr("Dump geschrieben", "Dump written"), true, "dump");
+    }
+
+    void frame()
+    {
+        ++g_frames;
+        // Steam answers once the game started it; a few frames in, it has.
+        if (g_frames == 30)
+        {
+            Lang::detect();
+            World::init();
+        }
+        // Keys only count while the game has the focus (Keys reports none otherwise); what the game shows is said
+        // either way.
+        Keys::poll();
+        // F6 (free in the game; F12 is the game's fourth orb and Steam's screenshot key) or F12 where it arrives.
+        if (Keys::pressed(VK_F6) || Keys::pressed(VK_F12))
+        {
+            if (Keys::ctrl() && Keys::shift())
+            {
+                writeDump();
+            }
+            else if (Keys::shift())
+            {
+                Menu::sayScreen();
+            }
+            else if (Keys::ctrl())
+            {
+                Hud::sayLastMessage();
+            }
+            else
+            {
+                Menu::sayCurrent();
+            }
+        }
+        // Ctrl alone stops speech, like in a screen reader.
+        if (Keys::pressed(VK_CONTROL))
+        {
+            Speech::silence();
+        }
+        Menu::frame();
+        Hud::frame();
+    }
+}
+
+void A11y::onContextUpdated(Rml::Context* context)
+{
+    if (!g_started)
+    {
+        g_started = true;
+        Speech::start();
+        Speech::say("Sacred 2 Barrierefreiheit geladen", false, "start");
+    }
+    if (context == Rml::GetContext(0))
+    {
+        frame();
+    }
+}
+
+bool A11y::takeKeyDown(Rml::Context* context, int key, int modifiers)
+{
+    const bool taken = context == Rml::GetContext(0) && Menu::takeGameKey(key);
+    if (Config::settings.logLevel >= 2)
+    {
+        LOG("RmlUi key down [{}]: key={} mods={} {}", context->GetName(), key, modifiers, taken ? "taken by the mod" : "to RmlUi");
+    }
+    return taken;
+}
