@@ -27,6 +27,10 @@ namespace GameCode
     uintptr_t nthCall(uintptr_t code, int n, size_t maxBytes = 256);
     // The class name of a polymorphic object from its RTTI ("cEntityCreature"); empty if not readable.
     std::string className(const void* object);
+    // The vtable of a class by its RTTI name ("cCameraController"); 0 if not found.
+    uintptr_t vtableOf(std::string_view className);
+    // A global (in .data) that points to an object with the given vtable: the address of the global, 0 if none.
+    uintptr_t findGlobalObject(uintptr_t vtable);
     // Reading memory that might not be there.
     bool readable(const void* p, size_t size);
 }

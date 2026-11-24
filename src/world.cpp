@@ -1,10 +1,17 @@
 #include "world.h"
 #include "gamecode.h"
 #include "log.h"
+#include "rml.h"
+#include "util.h"
 
 #include <windows.h>
 #include <cmath>
+#include <algorithm>
 #include <format>
+#include <fstream>
+#include <set>
+#include <sstream>
+#include <unordered_map>
 
 namespace
 {
@@ -234,6 +241,218 @@ std::vector<World::Entity> World::entities()
     return out;
 }
 
+namespace
+{
+    // ---- Creature fields (cEntityCreature) ------------------------------------------------------------------
+    constexpr uint32_t kCreatureId = 0x140;   // creatures.txt id
+    constexpr uint32_t kFaction = 0x15C;      // the faction now (quests change it)
+    constexpr uint32_t kHealth = 0x1B0;       // float
+    constexpr uint32_t kTaskId = 0x1D8;       // quest.txt task creature id, 0 if none
+
+    float readF32(const void* p, uint32_t offset)
+    {
+        __try
+        {
+            return *reinterpret_cast<const float*>(static_cast<const char*>(p) + offset);
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return 0;
+        }
+    }
+
+    // ---- Names --------------------------------------------------------------------------------------------
+    // The game's text keys are a hash (h = h * 113 + byte) over a prefix and a decimal number. The prefixes' hashes
+    // were found by matching global.res against creatures.txt and quest.txt (5149 of 5210 task creatures, 1599 of
+    // 1886 creatures have a text).
+    constexpr uint32_t kTaskNamePrefix = 2669135773u;
+    constexpr uint32_t kCreatureNamePrefix = 3380293674u;
+
+    uint32_t textKey(uint32_t prefix, uint32_t number)
+    {
+        uint32_t h = prefix;
+        for (char c : std::to_string(number))
+        {
+            h = h * 113u + static_cast<uint8_t>(c);
+        }
+        return h;
+    }
+
+    std::unordered_map<uint32_t, std::string> g_names;
+
+    const std::string& text(uint32_t key)
+    {
+        auto it = g_names.find(key);
+        if (it == g_names.end())
+        {
+            it = g_names.emplace(key, Rmlx::translate(std::to_string(key))).first;
+        }
+        return it->second;
+    }
+
+    std::string creatureName(uint32_t taskId, uint32_t creatureId)
+    {
+        if (taskId)
+        {
+            const std::string& t = text(textKey(kTaskNamePrefix, taskId));
+            if (!t.empty())
+            {
+                return t;
+            }
+        }
+        return text(textKey(kCreatureNamePrefix, creatureId));
+    }
+
+    // ---- Factions (scripts\server\faction.txt) -------------------------------------------------------------
+    std::set<std::pair<uint32_t, uint32_t>> g_enemies;
+    bool g_factionsRead = false;
+
+    void readFactions()
+    {
+        g_factionsRead = true;
+        std::ifstream f(Util::gameDir() + L"\\scripts\\server\\faction.txt");
+        if (!f)
+        {
+            LOG("World: scripts\\server\\faction.txt not readable");
+            return;
+        }
+        std::stringstream ss;
+        ss << f.rdbuf();
+        const std::string all = ss.str();
+        // mgr.addFactionRelation { id1 = 41, id2 = 72, ... relation = "FRT_ENEMY", }
+        size_t at = 0;
+        while ((at = all.find("addFactionRelation", at)) != std::string::npos)
+        {
+            const size_t end = all.find('}', at);
+            if (end == std::string::npos)
+            {
+                break;
+            }
+            const std::string block = all.substr(at, end - at);
+            at = end;
+            auto number = [&](const char* name) -> uint32_t {
+                const size_t p = block.find(name);
+                if (p == std::string::npos)
+                {
+                    return 0;
+                }
+                const size_t eq = block.find('=', p);
+                return eq == std::string::npos ? 0 : static_cast<uint32_t>(std::strtoul(block.c_str() + eq + 1, nullptr, 10));
+            };
+            if (block.find("FRT_ENEMY") != std::string::npos)
+            {
+                const uint32_t a = number("id1");
+                const uint32_t b = number("id2");
+                g_enemies.insert({a, b});
+                g_enemies.insert({b, a});
+            }
+        }
+        LOG("World: {} hostile faction pairs", g_enemies.size() / 2);
+    }
+
+    // ---- The camera (cCameraController: +8 cos, +0xC sin of the turn) ------------------------------------------
+    uintptr_t g_cameraVtable = 0;
+    uintptr_t g_cameraGlobal = 0;
+    int g_cameraTries = 0;
+
+    bool readCamera(uintptr_t global, double& c, double& s)
+    {
+        __try
+        {
+            const uintptr_t obj = *reinterpret_cast<const uintptr_t*>(global);
+            if (!obj || *reinterpret_cast<const uintptr_t*>(obj) != g_cameraVtable)
+            {
+                return false;
+            }
+            c = *reinterpret_cast<const float*>(obj + 8);
+            s = *reinterpret_cast<const float*>(obj + 12);
+            return true;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return false;
+        }
+    }
+}
+
+bool World::camera(double& cosYaw, double& sinYaw)
+{
+    if (!g_ready)
+    {
+        return false;
+    }
+    if (!g_cameraVtable)
+    {
+        g_cameraVtable = GameCode::vtableOf("cCameraController");
+        if (g_cameraVtable)
+        {
+            LOG("World: cCameraController vtable +{:x}", g_cameraVtable - GameCode::base());
+        }
+        else
+        {
+            LOG("World: cCameraController vtable NOT FOUND");
+            g_cameraVtable = 1;   // don't search again
+        }
+    }
+    if (g_cameraVtable == 1)
+    {
+        return false;
+    }
+    if (g_cameraGlobal && readCamera(g_cameraGlobal, cosYaw, sinYaw))
+    {
+        return true;
+    }
+    // The controller exists once a world is loaded; look again now and then.
+    if (g_cameraTries++ % 60 != 0)
+    {
+        return false;
+    }
+    g_cameraGlobal = GameCode::findGlobalObject(g_cameraVtable);
+    if (g_cameraGlobal)
+    {
+        LOG("World: camera controller through global +{:x}", g_cameraGlobal - GameCode::base());
+    }
+    return g_cameraGlobal && readCamera(g_cameraGlobal, cosYaw, sinYaw);
+}
+
+std::vector<World::Creature> World::creatures()
+{
+    std::vector<Creature> out;
+    const void* h = hero();
+    if (!h)
+    {
+        return out;
+    }
+    if (!g_factionsRead)
+    {
+        readFactions();
+    }
+    const uint32_t heroFaction = readU32(h, kFaction);
+    for (const Entity& e : entities())
+    {
+        if (e.ptr == h || e.cls != "cEntityCreature" || (e.pos.sx == 0 && e.pos.sy == 0))
+        {
+            continue;
+        }
+        Creature c;
+        c.ptr = e.ptr;
+        c.ref = e.ref;
+        c.at = global(e.pos);
+        c.health = readF32(e.ptr, kHealth);
+        if (!(c.health > 0))
+        {
+            continue;
+        }
+        c.creatureId = readU32(e.ptr, kCreatureId);
+        c.taskId = readU32(e.ptr, kTaskId);
+        c.faction = readU32(e.ptr, kFaction);
+        c.hostile = g_enemies.contains({heroFaction, c.faction});
+        c.name = creatureName(c.taskId, c.creatureId);
+        out.push_back(std::move(c));
+    }
+    return out;
+}
+
 void World::dump(std::string& out)
 {
     Pos hp;
@@ -243,17 +462,35 @@ void World::dump(std::string& out)
         out += "=== World: no hero\n";
         return;
     }
-    out += std::format("=== World: hero {} ref {} class {} sector ({}, {}, {}) pos ({:.2f}, {:.2f}, {:.2f})\n", h,
-        readU32(h, g_refOffset), GameCode::className(h), hp.sx, hp.sy, hp.sz, hp.px, hp.py, hp.pz);
+    const Vec3 hg = global(hp);
+    double c = 0;
+    double s = 0;
+    const bool cam = camera(c, s);
+    out += std::format("=== World: hero {} ref {} faction {} at ({:.0f}, {:.0f}, {:.0f}) sector ({}, {}, {}) camera {}\n", h,
+        readU32(h, g_refOffset), readU32(h, kFaction), hg.x, hg.y, hg.z, hp.sx, hp.sy, hp.sz,
+        cam ? std::format("cos {:.3f} sin {:.3f}", c, s) : std::string("unknown"));
+    std::vector<Creature> cs = creatures();
+    std::sort(cs.begin(), cs.end(), [&](const Creature& a, const Creature& b) {
+        return std::hypot(a.at.x - hg.x, a.at.y - hg.y) < std::hypot(b.at.x - hg.x, b.at.y - hg.y);
+    });
+    out += std::format("=== Creatures: {}\n", cs.size());
+    for (const Creature& cr : cs)
+    {
+        const double dx = cr.at.x - hg.x;
+        const double dy = cr.at.y - hg.y;
+        out += std::format("{:6} {:<30} {} id {} task {} faction {} hp {:.0f} d {:.0f} dz {:.0f}\n", cr.ref,
+            cr.name.empty() ? std::string("?") : cr.name, cr.hostile ? "enemy " : "friend", cr.creatureId, cr.taskId, cr.faction,
+            cr.health, std::hypot(dx, dy), cr.at.z - hg.z);
+    }
     const std::vector<Entity> all = entities();
-    out += std::format("=== Entities: {}\n", all.size());
+    out += std::format("=== Other entities: {}\n", all.size());
     for (const Entity& e : all)
     {
-        const bool sameSector = e.pos.sx == hp.sx && e.pos.sy == hp.sy;
-        const float dx = e.pos.px - hp.px;
-        const float dy = e.pos.py - hp.py;
-        const float d = std::sqrt(dx * dx + dy * dy);
-        out += std::format("{:6} {:<32} sector ({}, {}, {}) pos ({:.1f}, {:.1f}, {:.1f}){}\n", e.ref, e.cls, e.pos.sx, e.pos.sy,
-            e.pos.sz, e.pos.px, e.pos.py, e.pos.pz, sameSector ? std::format(" d={:.1f}", d) : std::string());
+        if (e.cls == "cEntityCreature")
+        {
+            continue;
+        }
+        const Vec3 g = global(e.pos);
+        out += std::format("{:6} {:<20} at ({:.0f}, {:.0f}, {:.0f}) type {}\n", e.ref, e.cls, g.x, g.y, g.z, readU32(e.ptr, 0xb0));
     }
 }

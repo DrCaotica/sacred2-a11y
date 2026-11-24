@@ -21,6 +21,9 @@ namespace Rmlx
     // The path from the document down to the element, for logs.
     std::string path(Rml::Element* e);
     bool isTextNode(Rml::Element* e);
+    // The game's text for a key as the UI uses it ("2559934480"), through its SystemInterface::TranslateString;
+    // empty when the game has no text for it (the key comes back unchanged).
+    std::string translate(const std::string& key);
     // Writes the whole tree of every context into `out`.
     void dumpAll(std::string& out);
 }

@@ -269,3 +269,81 @@ std::string GameCode::className(const void* object)
     const char* e = std::strstr(s, "@@");
     return e ? std::string(s, static_cast<size_t>(e - s)) : std::string(s);
 }
+
+uintptr_t GameCode::vtableOf(std::string_view className)
+{
+    init();
+    // The type descriptor: {vftable ptr, spare, ".?AV<name>@@"} in .data.
+    const std::string decorated = std::string(".?AV") + std::string(className) + "@@";
+    const Section data = section(".data");
+    uintptr_t td = 0;
+    for (const char* p = reinterpret_cast<const char*>(data.start); p + decorated.size() + 1 < reinterpret_cast<const char*>(data.start + data.size); ++p)
+    {
+        if (*p == '.' && std::memcmp(p, decorated.c_str(), decorated.size() + 1) == 0)
+        {
+            td = reinterpret_cast<uintptr_t>(p) - 16;
+            break;
+        }
+    }
+    if (!td)
+    {
+        return 0;
+    }
+    const uint32_t tdRva = static_cast<uint32_t>(td - g_base);
+    // The complete object locator of the most derived class: {signature 1, offset 0, cdOffset, tdRva, ...} in .rdata,
+    // and the vtable right after a pointer to it.
+    const Section rd = section(".rdata");
+    for (uintptr_t a = rd.start; a + 24 <= rd.start + rd.size; a += 4)
+    {
+        const auto* col = reinterpret_cast<const uint32_t*>(a);
+        if (col[0] == 1 && col[1] == 0 && col[3] == tdRva)
+        {
+            for (uintptr_t v = rd.start; v + 8 <= rd.start + rd.size; v += 8)
+            {
+                if (*reinterpret_cast<const uintptr_t*>(v) == a)
+                {
+                    return v + 8;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+namespace
+{
+    uintptr_t readQ(uintptr_t a)
+    {
+        __try
+        {
+            return *reinterpret_cast<const uintptr_t*>(a);
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return 0;
+        }
+    }
+}
+
+uintptr_t GameCode::findGlobalObject(uintptr_t vtable)
+{
+    if (!vtable)
+    {
+        return 0;
+    }
+    const Section data = section(".data");
+    for (uintptr_t a = data.start; a + 8 <= data.start + data.size; a += 8)
+    {
+        const uintptr_t obj = *reinterpret_cast<const uintptr_t*>(a);
+        // Heap objects only (not the image itself), 8-aligned.
+        if (obj < 0x10000 || (obj & 7) || (obj >= g_base && obj < g_base + 0x4000000) || obj > 0x7FFFFFFFFFFF)
+        {
+            continue;
+        }
+        if (readQ(obj) == vtable)
+        {
+            return a;
+        }
+    }
+    return 0;
+}

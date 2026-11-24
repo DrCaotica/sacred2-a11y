@@ -202,3 +202,15 @@ void Rmlx::dumpAll(std::string& out)
         }
     }
 }
+
+std::string Rmlx::translate(const std::string& key)
+{
+    Rml::SystemInterface* sys = Rml::GetSystemInterface();
+    if (!sys)
+    {
+        return {};
+    }
+    Rml::String out;
+    sys->TranslateString(out, key);
+    return out == key ? std::string() : out;
+}

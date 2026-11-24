@@ -5,6 +5,7 @@
 #include "lang.h"
 #include "log.h"
 #include "menu.h"
+#include "nearby.h"
 #include "rml.h"
 #include "speech.h"
 #include "util.h"
@@ -74,6 +75,7 @@ namespace
         }
         Menu::frame();
         Hud::frame();
+        Nearby::frame();
     }
 }
 

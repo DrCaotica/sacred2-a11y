@@ -1,4 +1,4 @@
-# Sacred 2 Remaster: Barrierefreiheits-Mod (Stand: Menüs)
+# Sacred 2 Remaster: Barrierefreiheits-Mod (Stand: Menüs, erste Schritte in der Spielwelt)
 
 Die Mod macht Sacred 2 Remaster mit einem Screenreader (NVDA) oder mit den Windows-Stimmen spielbar. Dieser Stand
 umfasst **alle Menüs**: Hauptmenü, Charakterauswahl, Charaktererstellung, Optionen mit Tastenbelegung, Videos,
@@ -45,6 +45,22 @@ beim Betreten eines Abschnitts, der Name eines neuen Bildschirms, Rückfragen mi
 Charaktererstellung: Bei den Göttern wählt der Cursor den Gott gleich aus, danach folgt seine Beschreibung. In der
 Anpassung sagt die Mod zu den Zahlen des Spiels einen Farbnamen (Haar, Haut, Kistenträger = der Kobold, der die Kiste
 trägt) und beschreibt die Frisuren (Seraphim, Dryadin, Hochelfe; die anderen Klassen haben keine).
+
+## In der Spielwelt: Umgebung
+
+Das Spiel: W/S laufen vor/zurück in Blickrichtung, U/O seitwärts, A/D drehen die Kamera. Die Mod nennt Richtungen
+deshalb **relativ zur Kamera**: „vorn“ heißt „mit W erreichbar“.
+
+| Taste | Wirkung |
+|---|---|
+| Pfeil runter / hoch | nächste / vorige Figur in der Nähe (die nächste zuerst) |
+| Pfeil rechts / links | Gruppe wechseln: Alles, Gegner, Figuren |
+| Ende | aktuelle Figur noch einmal, mit neuer Richtung und Entfernung |
+
+Angesagt wird: Name (so wie das Spiel ihn nennt), „Gegner“ bei Feinden, Richtung (vorn, rechts vorn, rechts, rechts
+hinten, hinten, links hinten, links, links vorn), Entfernung in Metern, „oben“/„unten“ bei deutlichem Höhenunterschied,
+Position in der Liste. Die Liste reicht etwa 30 Meter weit. Noch nicht dabei: Gegenstände am Boden, Türen, Truhen,
+Teleporter, Töne.
 
 ## Namensfeld
 

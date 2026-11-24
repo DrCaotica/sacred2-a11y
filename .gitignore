@@ -15,3 +15,5 @@ third_party/nvda/x64/*
 __pycache__/
 *.log
 Sacred2A11y-dump-*.txt
+tools/cam.txt
+research/
