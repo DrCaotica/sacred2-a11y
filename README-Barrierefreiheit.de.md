@@ -42,6 +42,10 @@ Tastenbelegung), Zustand (ausgewählt, aktiviert, nicht verfügbar), Wert und Po
 beim Betreten eines Abschnitts, der Name eines neuen Bildschirms, Rückfragen mit ihrem Text, Beschreibungen, die sich
 ändern (Klassen, Götter, Schwierigkeit), Ladebildschirm, Zwischensequenzen, eingeblendete Meldungen und Ortsnamen.
 
+Charaktererstellung: Bei den Göttern wählt der Cursor den Gott gleich aus, danach folgt seine Beschreibung. In der
+Anpassung sagt die Mod zu den Zahlen des Spiels einen Farbnamen (Haar, Haut, Kistenträger = der Kobold, der die Kiste
+trägt) und beschreibt die Frisuren (Seraphim, Dryadin, Hochelfe; die anderen Klassen haben keine).
+
 ## Namensfeld
 
 Wer auf dem Namensfeld steht, tippt direkt. Der vorgegebene Name ist markiert und wird beim ersten Buchstaben ersetzt.

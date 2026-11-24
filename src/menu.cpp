@@ -1,4 +1,5 @@
 #include "menu.h"
+#include "colors.h"
 #include "config.h"
 #include "keys.h"
 #include "lang.h"
@@ -386,6 +387,11 @@ namespace
                     }
                 }
             }
+            if (e->GetId() == "imp-skin-tone-section")
+            {
+                // The game writes only "Kistenträger" (the imp that carries the chest).
+                return Lang::tr("Hautfarbe des Kistenträgers", "Skin colour of the chest carrier");
+            }
             if (item.value)
             {
                 // The hero customisation: the name sits inside the value's box.
@@ -455,6 +461,103 @@ namespace
         return e->GetId();
     }
 
+    // "17 / 32" -> 17.
+    int leadingNumber(const std::string& t)
+    {
+        int n = 0;
+        size_t i = 0;
+        while (i < t.size() && t[i] >= '0' && t[i] <= '9')
+        {
+            n = n * 10 + (t[i++] - '0');
+        }
+        return i == 0 ? -1 : n;
+    }
+
+    // The hero class chosen on the first tab, in the order of the class buttons (0 = Seraphim).
+    int selectedClass(Rml::Element* any)
+    {
+        static const char* ids[] = {"character-seraphim", "character-dryadin", "character-shadowwarrior",
+            "character-inquisitor", "character-highelve", "character-templeguard", "character-dragonmage"};
+        Rml::ElementDocument* doc = any->GetOwnerDocument();
+        for (int i = 0; i < 7; ++i)
+        {
+            Rml::Element* e = doc->GetElementById(ids[i]);
+            if (e && e->IsPseudoClassSet("selected"))
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    // What a hair style looks like (the game shows a row of dots only). Seen in the game from the front; only the
+    // Seraphim, the Dryad and the High Elf have hair styles.
+    std::string hairStyleOf(int heroClass, int style)
+    {
+        struct Style { const char* de; const char* en; };
+        static const Style seraphim[6] = {
+            {"kurz und zerzaust, Strähnen fallen ins Gesicht", "short and tousled, strands falling into the face"},
+            {"zwei hohe Zöpfe", "two high pigtails"},
+            {"lang und offen, glatt bis auf die Schultern", "long and loose, straight to the shoulders"},
+            {"kurz, eng nach hinten gekämmt", "short, combed back tightly"},
+            {"nach hinten gekämmt, lange Strähnen seitlich bis zum Hals", "combed back, long strands at the sides down to the neck"},
+            {"Mittelscheitel, kinnlange Strähnen an beiden Seiten", "centre parting, chin-length strands on both sides"},
+        };
+        static const Style dryad[6] = {
+            {"kurze, eng am Kopf geflochtene Zöpfe", "short braids woven close to the head"},
+            {"kurz und glatt am Kopf anliegend, Seitenscheitel", "short and sleek against the head, side parting"},
+            {"kurz, mit rotem Stirnband", "short, with a red headband"},
+            {"rotes Stirnband, lange geflochtene Strähnen an den Seiten", "red headband, long braided strands at the sides"},
+            {"kurze krause Locken, die Haarfarbe wirkt hier kaum", "short frizzy curls, the hair colour hardly shows"},
+            {"kurz, nach hinten gekämmt, oben etwas hochstehend", "short, combed back, a little raised on top"},
+        };
+        static const Style highElf[6] = {
+            {"hoher, langer Pferdeschwanz", "high, long ponytail"},
+            {"kurz und fransig", "short and choppy"},
+            {"zwei Haarknoten oben auf dem Kopf", "two buns on top of the head"},
+            {"zwei seitliche Zöpfe", "two pigtails at the sides"},
+            {"kurz, langer Pony schräg über einem Auge", "short, a long fringe slanting over one eye"},
+            {"schulterlang mit Pony", "shoulder length with a fringe"},
+        };
+        const Style* table = heroClass == 0 ? seraphim : heroClass == 1 ? dryad : heroClass == 4 ? highElf : nullptr;
+        if (!table || style < 1 || style > 6)
+        {
+            return {};
+        }
+        return Lang::tr(table[style - 1].de, table[style - 1].en);
+    }
+
+    // The colour a customisation row stands for (the game shows numbers only).
+    std::string colourOf(const Item& item, const std::string& value)
+    {
+        const std::string& id = item.el->GetId();
+        if (id == "hair-style-section")
+        {
+            return hairStyleOf(selectedClass(item.el), leadingNumber(value));
+        }
+        if (id == "skin-tone-section" || id == "imp-skin-tone-section")
+        {
+            const int row = id == "skin-tone-section" ? selectedClass(item.el) : Colors::kChestCarrierRow;
+            return Colors::skin(row, leadingNumber(value));
+        }
+        if (id.starts_with("hair-color-section-"))
+        {
+            Rml::ElementDocument* doc = item.el->GetOwnerDocument();
+            int channel[3] = {};
+            for (int i = 0; i < 3; ++i)
+            {
+                Rml::Element* t = doc->GetElementById(std::format("hair-color-selector-text-{}", i + 1));
+                channel[i] = t ? leadingNumber(Rmlx::text(t)) : -1;
+                if (channel[i] < 1)
+                {
+                    return {};
+                }
+            }
+            return std::string(Lang::tr("Haar ", "hair ")) + Colors::hair(channel[0], channel[1], channel[2]);
+        }
+        return {};
+    }
+
     std::string valueOf(const Item& item)
     {
         switch (item.kind)
@@ -513,6 +616,11 @@ namespace
                     }
                 }
             }
+            const std::string colour = colourOf(item, out);
+            if (!colour.empty())
+            {
+                out += ", " + colour;
+            }
             return out;
         }
         case Kind::Binding:
@@ -528,6 +636,15 @@ namespace
             return {};
         }
     }
+
+    // Set while the cursor's move selects a god: its new description follows on its own (watchLive).
+    bool g_godJustClicked = false;
+
+    void click(Rml::Element* e);
+
+    bool isGod(Rml::Element* e) { return e->GetTagName() == "button" && e->GetId().starts_with("god-"); }
+
+    bool isDisabled(Rml::Element* e) { return e->IsPseudoClassSet("disabled") || e->IsClassSet("disabled"); }
 
     bool isSelected(Rml::Element* e)
     {
@@ -552,10 +669,13 @@ namespace
         return "";
     }
 
-    // Position among the controls of the same group ("3 von 7").
+    Rml::Element* headingOf(Rml::Element* e);
+
+    // Position among the controls of the same group and under the same heading ("3 von 7").
     std::pair<int, int> positionOf(size_t index)
     {
         Rml::Element* el = g.items[index].el;
+        Rml::Element* heading = headingOf(el);
         for (Rml::Element* group = el->GetParentNode(); group; group = group->GetParentNode())
         {
             int count = 0;
@@ -571,7 +691,7 @@ namespace
                         break;
                     }
                 }
-                if (inside)
+                if (inside && headingOf(g.items[i].el) == heading)
                 {
                     ++count;
                     if (i == index)
@@ -660,6 +780,18 @@ namespace
         if (!detail.empty())
         {
             s += ". " + detail;
+        }
+        if (isGod(item.el) && isSelected(item.el) && !g_godJustClicked)
+        {
+            // The game shows the description of the selected god only.
+            if (Rml::Element* d = item.el->GetOwnerDocument()->GetElementById("god-description"))
+            {
+                const std::string t = Rmlx::text(d);
+                if (!t.empty())
+                {
+                    s += ". " + t;
+                }
+            }
         }
         return s;
     }
@@ -932,7 +1064,15 @@ namespace
             }
         }
         g.lastGameFocus = g.context->GetFocusElement();
+        if (isGod(item.el) && !isSelected(item.el) && !isDisabled(item.el))
+        {
+            // Selection follows the cursor: the game describes the selected god only. The name now, the new
+            // description once the game has shown it (watchLive).
+            click(item.el);
+            g_godJustClicked = true;
+        }
         announce(static_cast<size_t>(index), true, reason);
+        g_godJustClicked = false;
     }
 
     int initialIndex()
@@ -994,11 +1134,12 @@ namespace
         for (Rml::Element* e : live)
         {
             std::string t = Rmlx::text(e);
+            const bool known = g.liveTexts.contains(e->GetId());
             std::string& before = g.liveTexts[e->GetId()];
             if (t != before)
             {
                 before = t;
-                if (announceChanges && !t.empty())
+                if (announceChanges && known && !t.empty())
                 {
                     Speech::say(t, false, "description");
                 }
@@ -1696,8 +1837,9 @@ void Menu::frame()
         }
     }
 
-    watchLive(!newScreen);
+    // "ausgewählt" first (it interrupts), then the description the choice brought (queued behind it).
     sayPending();
+    watchLive(!newScreen);
     echoTyping();
     handleKeys();
     if (!g_prefix.empty())
