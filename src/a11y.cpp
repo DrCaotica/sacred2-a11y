@@ -1,4 +1,5 @@
 #include "a11y.h"
+#include "clicks.h"
 #include "config.h"
 #include "hud.h"
 #include "keys.h"
@@ -10,8 +11,15 @@
 #include "speech.h"
 #include "util.h"
 #include "world.h"
+#include "worldmap.h"
+#include "inventory.h"
+#include "logbook.h"
+#include "combatarts.h"
+#include "mouse.h"
+#include "guide.h"
 
 #include <windows.h>
+#include <vector>
 
 namespace
 {
@@ -48,6 +56,7 @@ namespace
         // Keys only count while the game has the focus (Keys reports none otherwise); what the game shows is said
         // either way.
         Keys::poll();
+        Mouse::frame();
         // F6 (free in the game; F12 is the game's fourth orb and Steam's screenshot key) or F12 where it arrives.
         if (Keys::pressed(VK_F6) || Keys::pressed(VK_F12))
         {
@@ -63,7 +72,7 @@ namespace
             {
                 Hud::sayLastMessage();
             }
-            else
+            else if (!Inventory::sayCurrent() && !Logbook::sayCurrent() && !CombatArts::sayCurrent())
             {
                 Menu::sayCurrent();
             }
@@ -76,6 +85,12 @@ namespace
         Menu::frame();
         Hud::frame();
         Nearby::frame();
+        WorldMap::frame();
+        Inventory::frame();
+        Logbook::frame();
+        CombatArts::frame();
+        Clicks::frame();
+        Guide::frame();
     }
 }
 

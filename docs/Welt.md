@@ -14,6 +14,16 @@ Kloster des Lichts). Werkzeuge: `tools/s2mem.py` (liest den Speicher des laufend
 - Größe: Eine Wache ist laut `logicBox` 73 Einheiten hoch → etwa **40 Einheiten pro Meter**. Der Held rennt rund
   134 Einheiten pro Sekunde.
 
+## Wegenetz (`pak\navidata.zip`)
+
+- Je Sektor und Ebene eine Datei `SSS_TTT_B0_navi.obj` (B0 = Oberfläche; D1/D2 vermutlich Höhlen-Ebenen, Zuordnung
+  zu `Pos.sz` noch ungeprüft). Abschnitte mit 4-Zeichen-Kennung, Version, Größe: `Sect`, `Graf`, `GrNd`, `GrEd`, `Mesh`.
+- `GrNd`: Anzahl, dann je Knoten `uint32 id, float x, Höhe, y` (Weltkoordinaten, ~230 Knoten je Sektor, ~5 m Abstand).
+- `GrEd`: Anzahl, dann je Kante `uint32 von, nach, Kosten` (Kosten = Länge × 16). Bit 31 einer ID markiert einen
+  Knoten im Nachbarsektor und gehört nicht zur ID (auch bei den Knoten selbst maskieren).
+- `Mesh`: das begehbare Netz (noch nicht gelesen; Grundlage für Wände/Radar).
+- Geprüft: A* vom Start im Kloster zum Tor, 17 Knoten, 43 m, durch den Hof; im Spiel geführt bis „Angekommen“.
+
 ## Kamera
 
 - Tasten des Spiels: A/D drehen die Kamera, W/S laufen vor/zurück in Blickrichtung, U/O seitwärts. F7 = Speichern
@@ -21,7 +31,30 @@ Kloster des Lichts). Werkzeuge: `tools/s2mem.py` (liest den Speicher des laufend
 - `cCameraController` (gefunden über seine RTTI-vtable und einen Zeiger in `.data`, zurzeit `exe+160ae28`):
   `+8` = cos(Winkel), `+0xC` = sin(Winkel). Blickrichtung am Boden = (−sin, cos), rechts = (cos, sin).
   Geprüft: W läuft entlang (−sin, cos), O entlang (cos, sin).
-- `cCameraIngame2 + 0x7C` ist der Winkel selbst (Bogenmaß).
+- `cCameraIngame2 + 0x7C` ist der Winkel selbst (Bogenmaß). `+0x10` Blickziel (Position = Held + 8 Höhe), `+0x28`
+  Auge, `+0x78` Abstand (Zoom, 591,5), `+8` Zeiger auf den `cCameraController`.
+- **Welt → Bildschirm** (`cCameraController`): `+0x8`, `+0x18`, `+0x28` rechte, obere und hintere Achse der Kamera
+  (Zeilen zu 4 float), `+0x38` Auge in Sektor-Koordinaten, `+0x48` die View-Matrix, `+0x108` / `+0x11C` x- und
+  y-Faktor der Projektion (1,732 = 60° waagerecht; 3,079 = ×16/9), `+0x188` das Auge als Position (Sektor + Ort; die
+  Render-Koordinaten gelten im Sektor des Auges). x = d·rechts, y = d·oben, Tiefe = −d·hinten; ndc = x·Px/Tiefe,
+  y·Py/Tiefe. Geprüft: Held → Bildmitte; Klick auf den Punkt 200 Einheiten neben dem Helden lief dorthin (±3).
+
+## Eingabe
+
+- Das Spiel importiert `DirectInput8Create` (über die Mod), ruft es aber nie auf: Maus und Tastatur kommen über
+  Windows. Mausklicks der Mod sind deshalb `SendInput`. Die Welt nimmt den Zeiger aus `GetCursorPos` (SetCursorPos
+  genügt zum Zielen); die Oberfläche (RmlUi) hovert nur bei echten Mausereignissen. Ein Klick, dessen Drücken und
+  Loslassen im selben Bild ankommen, geht im Inventar verloren.
+- Die gültige Tastenbelegung steht in `scripts\keybindings.txt` (`binding_x = KEYBOARD_BUTTON_K | GAMEPAD_…`), die
+  das Optionsmenü schreibt; die `key_bindings`-Tabelle in `options.txt` gilt nicht (dort Kampfkünste = E, im Spiel K).
+  Frei sind u. a. B, E, J, N, V.
+
+## Weltkarte
+
+- `ingame_WorldMap.rml`: Symbole in `#worldmap-static-icons` und `#worldmap-dynamic-icons`, Art als Klasse
+  `icon-<art>`, der Held `icon-self`. Der Layout-Versatz eines Symbols ist in Kartenpunkten (Zoom/Verschieben per
+  Transform ändern ihn nicht): Kartenpunkt x = Welt x / 100, y = 2048 − Welt y / 100 (an zwei Orten geprüft).
+- Quest-Namen zeigt die Karte nur beim Durchschalten mit dem Gamepad (`#worldmap-controller-label`).
 
 ### Kameraoptionen (Optionen → Gameplay → Kamera)
 
@@ -59,9 +92,16 @@ gegen die Fraktion des Helden.
 
 ## Namen
 
-- `locale\<sprache>\global.res`: Kopf `L10C`, Version, Anzahl (160 336), dann eine nach Schlüssel sortierte Tabelle
-  `{uint32 Schlüssel, uint32 Bit-Versatz, uint32 Länge}`, danach Huffman-kodierter Text. Die Mod dekodiert nicht
-  selbst: `Rml::GetSystemInterface()->TranslateString("<Schlüssel>")` liefert den Text in der Spielsprache.
+- `locale\<sprache>\global.res` (vollständig entschlüsselt, `tools/s2texts.py`): `L10C`, Version 0x102, n (160 336),
+  m (65 454); `uint32[n]` (sortiert, Zweck unklar); m Einträge `{uint32 Schlüssel, uint32 Bit-Versatz, uint32 Länge
+  in Zeichen}`; Huffman-Baum (Anzahl, Knoten `{uint16 Kind0, uint16 Kind1, uint32 Zeichen}`, Wurzel = Knoten 0, Blatt
+  ohne Kinder); dann der Bitstrom, je Byte vom niedrigsten Bit an, Bit 0 = Kind0. Der Schlüssel ist die zehnstellige
+  Zahl der Oberfläche („0798219183“ = „Quests“).
+- Die Mod nimmt Texte über `Rml::GetSystemInterface()->TranslateString("<Schlüssel>")`; das liefert aber nur einen
+  Teil (27 000 der Texte) – für alles andere den Entschlüsseler.
+- Spielbegriffe aus der Tabelle: Wiederbelebungspunkt auf der Karte (`icon-respawnstone`) = **Seelenstein** (98 Steine
+  mit diesem Namen; „Du bist gestorben und am zuletzt aktivierten Seelenstein auferstanden.“, englisch „resurrection
+  monolith“). „Du kannst dich über die Weltkarte jederzeit zu einem aktiven Teleporter … teleportieren.“
 - Schlüssel sind ein Hash `h = h * 113 + Byte` über ein Präfix und eine Dezimalzahl. Präfix-Hashes (durch Abgleich
   gefunden, nicht das Präfix selbst):
   - Aufgaben-Figuren: **2669135773** + Aufgaben-Nummer (5149 von 5210 vierstelligen Nummern haben Text)

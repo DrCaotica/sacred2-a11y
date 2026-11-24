@@ -21,6 +21,10 @@ namespace
         L"; 1 = what the mouse points at in menus is said as well\r\n"
         L"SpeakHover=0\r\n"
         L"\r\n"
+        L"[World]\r\n"
+        L"; Directions in lists and announcements: compass (Norden, Osten ...) or camera (vorn, links ...)\r\n"
+        L"Directions=compass\r\n"
+        L"\r\n"
         L"[Debug]\r\n"
         L"; 0 = quiet, 1 = everything said, 2 = verbose\r\n"
         L"Log=1\r\n";
@@ -52,6 +56,7 @@ void Config::load()
     const std::wstring lang = readString(ini, L"Speech", L"Language", L"auto");
     settings.language = lang == L"de" ? Language::German : lang == L"en" ? Language::English : Language::Auto;
     settings.hover = GetPrivateProfileIntW(L"Menu", L"SpeakHover", 0, ini.c_str()) != 0;
+    settings.compass = readString(ini, L"World", L"Directions", L"compass") != L"camera";
     settings.logLevel = static_cast<int>(GetPrivateProfileIntW(L"Debug", L"Log", 1, ini.c_str()));
     LOG("Config: backend={} language={} hover={} log={}", Util::utf8(backend), Util::utf8(lang), settings.hover,
         settings.logLevel);

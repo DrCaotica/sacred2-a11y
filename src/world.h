@@ -62,6 +62,9 @@ namespace World
     bool heroPos(Pos& out);
     // The camera's turn: forward on the ground is (-sin, cos), right is (cos, sin). False while unknown.
     bool camera(double& cosYaw, double& sinYaw);
+    // Where a point of the world is on the screen, in the projection's terms: x from -1 (left) to 1 (right), y from
+    // -1 (bottom) to 1 (top). False while the camera is unknown or the point is behind it.
+    bool toScreen(const Vec3& p, double& nx, double& ny);
     // Living creatures but the hero, with names and hostility.
     std::vector<Creature> creatures();
     // Every entity of the object manager (with class names), for the dump.

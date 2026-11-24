@@ -415,6 +415,45 @@ bool World::camera(double& cosYaw, double& sinYaw)
     return g_cameraGlobal && readCamera(g_cameraGlobal, cosYaw, sinYaw);
 }
 
+bool World::toScreen(const Vec3& p, double& nx, double& ny)
+{
+    double c = 0;
+    double s = 0;
+    if (!camera(c, s))
+    {
+        return false;
+    }
+    // cCameraController: +8, +0x18, +0x28 the camera's right, up and back axes (rows of 4 floats); +0x108 and
+    // +0x11C the projection's x and y scale; +0x188 the eye as a position (sector + place: the render origin is the
+    // eye's sector). Checked in the game: a click on the point projected 200 units beside the hero walked there.
+    __try
+    {
+        const uintptr_t obj = *reinterpret_cast<const uintptr_t*>(g_cameraGlobal);
+        const auto* f = reinterpret_cast<const float*>(obj);
+        const Pos& eyePos = *reinterpret_cast<const Pos*>(obj + 0x188);
+        const Vec3 eye = global(eyePos);
+        const double dx = p.x - eye.x;
+        const double dy = p.y - eye.y;
+        const double dz = p.z - eye.z;
+        const double x = dx * f[2] + dy * f[3] + dz * f[4];
+        const double y = dx * f[6] + dy * f[7] + dz * f[8];
+        const double depth = -(dx * f[10] + dy * f[11] + dz * f[12]);
+        const double sx = f[0x108 / 4];
+        const double sy = f[0x11C / 4];
+        if (depth < 1 || sx <= 0 || sy <= 0)
+        {
+            return false;
+        }
+        nx = x * sx / depth;
+        ny = y * sy / depth;
+        return std::isfinite(nx) && std::isfinite(ny);
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return false;
+    }
+}
+
 std::vector<World::Creature> World::creatures()
 {
     std::vector<Creature> out;

@@ -1,4 +1,8 @@
 #include "menu.h"
+#include "worldmap.h"
+#include "inventory.h"
+#include "logbook.h"
+#include "combatarts.h"
 #include "colors.h"
 #include "config.h"
 #include "keys.h"
@@ -13,6 +17,7 @@
 #include <format>
 #include <string>
 #include <unordered_map>
+#include <span>
 #include <vector>
 
 namespace
@@ -230,6 +235,27 @@ namespace
             {"god-kuan", "Kuan", "Kuan"},
             {"god-ker", "Ker", "Ker"},
             {"hero-name", "Name", "Name"},
+            // Inventory: filters and buttons
+            {"all-tab", "Alle Gegenstände", "All items"},
+            {"weapons-tab", "Waffen", "Weapons"},
+            {"armor-tab", "Rüstung", "Armour"},
+            {"potions-tab", "Verbrauchsgüter", "Consumables"},
+            {"jewels-tab", "Edelsteine und Runen", "Gems and runes"},
+            {"mounts-button", "Reittiere", "Mounts"},
+            {"statistics-button", "Statistik", "Statistics"},
+            {"smithy-button", "Schmieden", "Smithing"},
+            {"scrap-button", "Zerlegen", "Scrap"},
+            {"normal-mount-icon", "Reittier", "Mount"},
+            // Combat arts
+            {"combo-button-1", "Kombo 1", "Combo 1"},
+            {"combo-button-2", "Kombo 2", "Combo 2"},
+            {"combo-button-3", "Kombo 3", "Combo 3"},
+            {"combo-button-4", "Kombo 4", "Combo 4"},
+            // Log book
+            {"quests-tab", "Quests", "Quests"},
+            {"books-tab", "Bücher", "Books"},
+            {"stats-tab", "Statistik", "Statistics"},
+            {"special-mount-icon", "Besonderes Reittier", "Special mount"},
         };
         for (const Name& n : names)
         {
@@ -1491,6 +1517,14 @@ namespace
                 g.context->ProcessKeyDown(Rml::Input::KI_DELETE, 0);
             }
         }
+        // A window with its own reading (the world map) has the arrows, Home, End and Enter; the tab bar above it
+        // keeps Page Up / Page Down.
+        const bool windowKeys = WorldMap::active() || Inventory::ownsArrows() || Logbook::active() || CombatArts::active();
+        if (windowKeys)
+        {
+            g_dirQueue.clear();
+            g_arrow.dir = 0;
+        }
         // Directions the game passed on (keyboard arrows, the pad).
         for (int dir : g_dirQueue)
         {
@@ -1513,7 +1547,7 @@ namespace
         const bool wasd = !g.inGame && !edit && !Keys::ctrl() && !Keys::alt() && !Keys::shift();
         struct Dir { int vk; int letter; int dir; };
         static const Dir dirs[] = {{VK_UP, 'W', 1}, {VK_DOWN, 'S', 2}, {VK_LEFT, 'A', 3}, {VK_RIGHT, 'D', 4}};
-        for (const Dir& d : dirs)
+        for (const Dir& d : windowKeys ? std::span<const Dir>() : std::span<const Dir>(dirs))
         {
             if (edit && (d.dir == 3 || d.dir == 4))
             {
@@ -1550,6 +1584,14 @@ namespace
             }
         }
         const int cur = indexOf(g.cursor);
+        if (windowKeys)
+        {
+            if (Keys::pressed(VK_PRIOR) || Keys::pressed(VK_NEXT) || (Keys::pressed(VK_TAB) && Keys::ctrl()))
+            {
+                switchTab(Keys::pressed(VK_PRIOR) || Keys::shift() ? -1 : 1);
+            }
+            return;
+        }
         if (Keys::pressed(VK_HOME) && !edit)
         {
             moveTo(0, "nav");
@@ -1559,6 +1601,10 @@ namespace
         {
             moveTo(static_cast<int>(g.items.size()) - 1, "nav");
             return;
+        }
+        if (Keys::pressed(VK_TAB) && !Keys::ctrl() && Inventory::active())
+        {
+            return;   // the inventory's areas
         }
         if (Keys::pressed(VK_TAB) || Keys::pressed(VK_PRIOR) || Keys::pressed(VK_NEXT))
         {
@@ -1666,6 +1712,11 @@ bool Menu::active()
     return g_active;
 }
 
+bool Menu::typing()
+{
+    return g_active && (g_waitingBinding || editing());
+}
+
 bool Menu::takeGameKey(int key)
 {
     int dir = 0;
@@ -1676,6 +1727,10 @@ bool Menu::takeGameKey(int key)
     case Rml::Input::KI_LEFT: dir = 3; break;
     case Rml::Input::KI_RIGHT: dir = 4; break;
     default: return false;
+    }
+    if (WorldMap::active() || Inventory::ownsArrows() || Logbook::active() || CombatArts::active())
+    {
+        return true;   // the window's own reading has the arrows (its module reads them from the keyboard)
     }
     if (!g_active || g_waitingBinding || g.items.empty() || (editing() && (dir == 3 || dir == 4)))
     {

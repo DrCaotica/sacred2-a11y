@@ -13,6 +13,8 @@ namespace Menu
     void sayScreen();
     // True when a menu document is active (the mod's keys belong to it).
     bool active();
+    // True while letters belong to the game: typing in a text field, or a key binding waiting for its new key.
+    bool typing();
     // A key the game passes to RmlUi: the mod takes the directions while a menu is shown (true: not RmlUi's).
     bool takeGameKey(int key);
 }

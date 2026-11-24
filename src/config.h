@@ -13,6 +13,7 @@ namespace Config
         Language language = Language::Auto; // [Speech] Language = auto | de | en
         int logLevel = 1;                   // [Debug] Log = 0 (quiet) | 1 (speech) | 2 (verbose)
         bool hover = false;                 // [Menu] SpeakHover = 1: what the mouse points at is said too
+        bool compass = true;                // [World] Directions = compass (Norden ...) | camera (vorn, links ...)
     };
 
     extern Settings settings;

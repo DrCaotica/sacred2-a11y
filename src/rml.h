@@ -8,6 +8,8 @@
 
 namespace Rmlx
 {
+    // The game's visible document with this title (in the first context), null when none is shown.
+    Rml::ElementDocument* visibleDocument(const std::string& title);
     // All contexts of the game's RmlUi.
     std::vector<Rml::Context*> contexts();
     // An attribute as text ("" when missing or not convertible).

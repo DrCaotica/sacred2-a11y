@@ -1,0 +1,259 @@
+#include "clicks.h"
+#include "bindings.h"
+#include "keys.h"
+#include "lang.h"
+#include "log.h"
+#include "menu.h"
+#include "nearby.h"
+#include "speech.h"
+#include "world.h"
+
+#include <windows.h>
+#include <cmath>
+#include <format>
+#include <optional>
+
+// The game takes the mouse from Windows (its DirectInput import is never called): the mod's buttons are real mouse
+// events, and the game acts on whatever is under the mouse pointer (a click on the ground walks there). In the world
+// the mod therefore first puts the pointer on the target, as a seeing player would point at it:
+//   1. the creature chosen in the nearby list (arrow keys), while it is on the screen;
+//   2. else the nearest enemy on the screen.
+// Without a target, J says so and does nothing (a click anywhere would walk off); N clicks on the hero, which casts
+// combat arts that need no target (buffs). In the game's windows (inventory and so on) J/N click where the pointer is.
+namespace
+{
+    struct Button
+    {
+        int vk;
+        const char* key;    // the game's name in keybindings.txt
+        DWORD downFlag;
+        DWORD upFlag;
+        const char* name;
+        bool free = true;
+        bool down = false;
+    };
+    Button g_buttons[] = {
+        {'J', "J", MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, "left"},
+        {'N', "N", MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, "right"},
+    };
+    bool g_inWorld = false;
+    uint32_t g_lastTarget = 0;   // the creature last aimed at (said when it changes)
+    bool g_hadTarget = false;
+
+    // The nearest enemy counts within the nearby list's reach (about 30 m, 10 m up or down).
+    constexpr double kRange = 1200.0;
+    constexpr double kHeightRange = 400.0;
+    // About the middle of a body above its feet.
+    constexpr double kBodyHeight = 35.0;
+    // The edge of the picture is left out: the HUD covers the bottom, and a point right at the edge misses.
+    constexpr double kEdgeX = 0.95;
+    constexpr double kTop = 0.92;
+    constexpr double kBottom = -0.70;
+
+    void send(DWORD flag)
+    {
+        INPUT in{};
+        in.type = INPUT_MOUSE;
+        in.mi.dwFlags = flag;
+        SendInput(1, &in, sizeof(in));
+    }
+
+    bool onScreen(double nx, double ny)
+    {
+        return std::abs(nx) <= kEdgeX && ny <= kTop && ny >= kBottom;
+    }
+
+    // The game window's client area on the screen.
+    bool clientRect(RECT& r)
+    {
+        HWND w = GetForegroundWindow();
+        if (!w || !GetClientRect(w, &r))
+        {
+            return false;
+        }
+        POINT tl{r.left, r.top};
+        ClientToScreen(w, &tl);
+        OffsetRect(&r, tl.x, tl.y);
+        return r.right > r.left && r.bottom > r.top;
+    }
+
+    bool pointAt(const World::Vec3& p)
+    {
+        double nx = 0;
+        double ny = 0;
+        RECT r;
+        if (!World::toScreen(p, nx, ny) || !onScreen(nx, ny) || !clientRect(r))
+        {
+            return false;
+        }
+        const int x = r.left + static_cast<int>((nx + 1) / 2 * (r.right - r.left));
+        const int y = r.top + static_cast<int>((1 - ny) / 2 * (r.bottom - r.top));
+        SetCursorPos(x, y);
+        return true;
+    }
+
+    bool visible(const World::Creature& c)
+    {
+        double nx = 0;
+        double ny = 0;
+        return World::toScreen({c.at.x, c.at.y, c.at.z + kBodyHeight}, nx, ny) && onScreen(nx, ny);
+    }
+
+    // `only`: the creature held on to while the key stays down (0: choose anew).
+    std::optional<World::Creature> findTarget(uint32_t only)
+    {
+        World::Pos hp;
+        if (!World::heroPos(hp))
+        {
+            return std::nullopt;
+        }
+        const World::Vec3 h = World::global(hp);
+        std::vector<World::Creature> all = World::creatures();
+        uint32_t chosen = only;
+        if (only || Nearby::selected(chosen))
+        {
+            for (const World::Creature& c : all)
+            {
+                if (c.ref == chosen && visible(c))
+                {
+                    return c;
+                }
+            }
+        }
+        if (only)
+        {
+            return std::nullopt;   // gone (dead) or off the screen: the next press chooses again
+        }
+        std::optional<World::Creature> best;
+        double bestD = 0;
+        for (const World::Creature& c : all)
+        {
+            const double d = std::hypot(c.at.x - h.x, c.at.y - h.y);
+            if (!c.hostile || d > kRange || std::abs(c.at.z - h.z) > kHeightRange || !visible(c))
+            {
+                continue;
+            }
+            if (!best || d < bestD)
+            {
+                best = c;
+                bestD = d;
+            }
+        }
+        return best;
+    }
+
+    // Puts the pointer on the target (again each frame while the key is held: the target moves). False when
+    // there is nothing to point at.
+    bool aim(const Button& b, bool held)
+    {
+        if (held && !g_hadTarget)
+        {
+            return false;
+        }
+        if (const std::optional<World::Creature> t = findTarget(held ? g_lastTarget : 0))
+        {
+            if (!pointAt({t->at.x, t->at.y, t->at.z + kBodyHeight}))
+            {
+                return false;
+            }
+            if (!g_hadTarget || t->ref != g_lastTarget)
+            {
+                Speech::say(t->name.empty() ? Lang::tr("Gegner", "Enemy") : t->name, true, "target");
+            }
+            g_lastTarget = t->ref;
+            g_hadTarget = true;
+            return true;
+        }
+        if (held)
+        {
+            return false;
+        }
+        g_hadTarget = false;
+        if (b.vk == 'N')
+        {
+            // Combat arts without a target (buffs): on the hero.
+            World::Pos hp;
+            if (World::heroPos(hp))
+            {
+                const World::Vec3 h = World::global(hp);
+                return pointAt({h.x, h.y, h.z + kBodyHeight});
+            }
+        }
+        return false;
+    }
+
+    void press(Button& b)
+    {
+        if (!Menu::active())
+        {
+            if (!aim(b, false))
+            {
+                if (b.vk == 'J')
+                {
+                    Speech::say(Lang::tr("Kein Ziel", "No target"), true, "target");
+                    LOG("Clicks: {} without a target", b.key);
+                    return;
+                }
+            }
+        }
+        b.down = true;
+        send(b.downFlag);
+        POINT p{};
+        GetCursorPos(&p);
+        LOG("Clicks: {} {} button down at {},{}", b.key, b.name, p.x, p.y);
+    }
+
+    void release(Button& b)
+    {
+        if (b.down)
+        {
+            b.down = false;
+            send(b.upFlag);
+        }
+    }
+
+    // On entering the game world: which of J/N the game already uses (the options may have changed).
+    void checkBindings()
+    {
+        Bindings::load();
+        for (Button& b : g_buttons)
+        {
+            const std::string action = Bindings::actionOf(b.key);
+            const bool wasFree = b.free;
+            b.free = action.empty();
+            if (!b.free && wasFree)
+            {
+                LOG("Clicks: {} is bound by the game ({}), the mod leaves it alone", b.key, action);
+                Speech::say(std::format("{} {} {}", b.key, Lang::tr("ist im Spiel belegt:", "is bound in the game:"),
+                    Bindings::spoken(action)), false, "clicks");
+            }
+        }
+    }
+}
+
+void Clicks::frame()
+{
+    const bool inWorld = World::hero() != nullptr;
+    if (inWorld && !g_inWorld)
+    {
+        checkBindings();
+    }
+    g_inWorld = inWorld;
+    const bool allowed = inWorld && Keys::gameHasFocus() && !Menu::typing() && !Keys::ctrl() && !Keys::alt();
+    for (Button& b : g_buttons)
+    {
+        const bool held = allowed && b.free && Keys::down(b.vk);
+        if (!held)
+        {
+            release(b);
+        }
+        else if (Keys::pressed(b.vk))
+        {
+            press(b);
+        }
+        else if (b.down && !Menu::active())
+        {
+            aim(b, true);   // follow the target while the key is held
+        }
+    }
+}

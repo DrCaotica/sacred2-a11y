@@ -1,4 +1,6 @@
 #include "nearby.h"
+#include "directions.h"
+#include "guide.h"
 #include "keys.h"
 #include "lang.h"
 #include "log.h"
@@ -43,32 +45,12 @@ namespace
     {
         World::Creature c;
         double distance = 0;
+        double dx = 0;        // from the hero, world units
+        double dy = 0;
         double forward = 0;   // along the camera's view on the ground
         double right = 0;
         double dz = 0;
     };
-
-    // Direction relative to the camera, in eight words.
-    std::string direction(double forward, double right)
-    {
-        static const char* de[] = {"vorn", "rechts vorn", "rechts", "rechts hinten", "hinten", "links hinten", "links", "links vorn"};
-        static const char* en[] = {"ahead", "ahead right", "right", "behind right", "behind", "behind left", "left", "ahead left"};
-        const double deg = std::atan2(right, forward) * 180.0 / 3.14159265358979;
-        const int sector = (static_cast<int>(std::floor((deg + 22.5) / 45.0)) % 8 + 8) % 8;
-        return Lang::german() ? de[sector] : en[sector];
-    }
-
-    std::string distanceText(double units)
-    {
-        const double m = units / World::kUnitsPerMetre;
-        if (m < 2)
-        {
-            return Lang::tr("hier", "here");
-        }
-        // Exact below 20 m, then in steps of 5.
-        const int rounded = m < 20 ? static_cast<int>(std::lround(m)) : static_cast<int>(std::lround(m / 5) * 5);
-        return std::format("{} {}", rounded, Lang::tr("Meter", "metres"));
-    }
 
     bool snapshot(std::vector<Entry>& out)
     {
@@ -79,15 +61,6 @@ namespace
             return false;
         }
         const World::Vec3 h = World::global(hp);
-        double c = 0;
-        double s = 0;
-        const bool cam = World::camera(c, s);
-        if (!cam)
-        {
-            // Without the camera: the map's own axes (y up).
-            c = 1;
-            s = 0;
-        }
         for (World::Creature& cr : World::creatures())
         {
             const double dx = cr.at.x - h.x;
@@ -114,8 +87,9 @@ namespace
             }
             Entry e;
             e.distance = d;
-            e.forward = dx * -s + dy * c;
-            e.right = dx * c + dy * s;
+            Directions::relative(dx, dy, e.forward, e.right);
+            e.dx = dx;
+            e.dy = dy;
             e.dz = dz;
             e.c = std::move(cr);
             out.push_back(std::move(e));
@@ -133,9 +107,9 @@ namespace
         }
         if (e.distance / World::kUnitsPerMetre >= 2)
         {
-            s += ", " + direction(e.forward, e.right);
+            s += ", " + Directions::of(e.dx, e.dy);
         }
-        s += ", " + distanceText(e.distance);
+        s += ", " + Directions::distance(e.distance);
         if (e.dz > kHeightSaid)
         {
             s += std::string(", ") + Lang::tr("oben", "above");
@@ -237,6 +211,41 @@ void Nearby::frame()
     {
         return;
     }
+    // The camera's view as a compass word: said when it turned and has stood still for a moment in another
+    // direction (A/D, the pad), and on Home.
+    {
+        static double lastC = 2;
+        static double lastS = 2;
+        static ULONGLONG stillSince = 0;
+        static std::string said;
+        double c = 0;
+        double s = 0;
+        if (World::camera(c, s))
+        {
+            const ULONGLONG now = GetTickCount64();
+            if (std::abs(c - lastC) > 1e-4 || std::abs(s - lastS) > 1e-4)
+            {
+                lastC = c;
+                lastS = s;
+                stillSince = now;
+            }
+            const std::string f = Directions::facing();
+            if (said.empty())
+            {
+                said = f;   // the first view after loading is not news
+            }
+            else if (now - stillSince > 350 && f != said)
+            {
+                said = f;
+                Speech::say(std::format("{} {}", Lang::tr("Blick nach", "Facing"), f), true, "facing");
+            }
+            if (Keys::pressed(VK_HOME) && !Keys::ctrl() && !Keys::alt())
+            {
+                said = f;
+                Speech::say(std::format("{} {}", Lang::tr("Blick nach", "Facing"), f), true, "facing");
+            }
+        }
+    }
     if (Keys::ctrl() || Keys::alt())
     {
         return;
@@ -257,8 +266,27 @@ void Nearby::frame()
     {
         switchGroup(-1);
     }
-    else if (Keys::pressed(VK_END))
+    else if (Keys::pressed(VK_END) && !Keys::shift())
     {
         repeat();
     }
+    else if (Keys::pressed(VK_RETURN))
+    {
+        // The chosen creature becomes the guide's target.
+        std::vector<Entry> list;
+        const int i = snapshot(list) ? indexOfCursor(list) : -1;
+        if (i < 0)
+        {
+            Speech::say(Lang::tr("Erst mit den Pfeilen eine Figur wählen", "First choose a creature with the arrows"), true, "nearby");
+            return;
+        }
+        const World::Creature& c = list[static_cast<size_t>(i)].c;
+        Guide::setCreature(c.ref, c.at, c.name);
+    }
+}
+
+bool Nearby::selected(uint32_t& ref)
+{
+    ref = g_cursorRef;
+    return g_hasCursor;
 }

@@ -1,0 +1,16 @@
+#pragma once
+// The world map (M): a list of the markers the map shows (quests, traders, teleporters, enemies ...), with direction
+// and distance from the hero, relative to the camera like the nearby list.
+//
+// Down / Up: next / previous (nearest first). Right / Left: group. Home: the nearest. End: the current one again.
+// The tab bar keeps Page Up / Page Down (and Tab with Ctrl).
+//
+// The map's markers are elements of ingame_WorldMap.rml whose layout offset is in map points: one point is 100 world
+// units (2.5 m), x east, y south (map x = world x / 100, map y = 2048 - world y / 100; checked at two places).
+namespace WorldMap
+{
+    // Once per frame on the game's thread.
+    void frame();
+    // True while the map is shown: the arrows, Home, End and Enter are its.
+    bool active();
+}

@@ -1,5 +1,7 @@
 // dinput8.dll stand-in: the game's platform plugin imports dinput8.dll, so Windows loads this DLL from the game
 // folder. Every export forwards to the system's dinput8.dll, loaded on first use (not in DllMain).
+#include "log.h"
+
 #include <windows.h>
 #include <unknwn.h>
 #include <mutex>
@@ -27,7 +29,9 @@ extern "C"
     {
         using Fn = HRESULT(WINAPI*)(HINSTANCE, DWORD, REFIID, LPVOID*, LPUNKNOWN);
         auto fn = reinterpret_cast<Fn>(real("DirectInput8Create"));
-        return fn ? fn(inst, version, riid, out, outer) : E_FAIL;
+        const HRESULT hr = fn ? fn(inst, version, riid, out, outer) : E_FAIL;
+        LOG("DirectInput8Create version {:#x} hr={:#x} outer={}", version, static_cast<uint32_t>(hr), outer != nullptr);
+        return hr;
     }
 
     HRESULT WINAPI Proxy_DllCanUnloadNow()
