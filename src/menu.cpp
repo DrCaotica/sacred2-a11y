@@ -3,6 +3,7 @@
 #include "inventory.h"
 #include "logbook.h"
 #include "combatarts.h"
+#include "attributes.h"
 #include "colors.h"
 #include "config.h"
 #include "keys.h"
@@ -289,10 +290,10 @@ namespace
             {"ingame_CombatArts", "Kampfkünste", "Combat arts"},
             {"ingame_Logbook", "Logbuch", "Log book"},
             {"ingame_WorldMap", "Weltkarte", "World map"},
-            {"ingame_PlayerChest", "Truhe", "Chest"},
+            {"ingame_PlayerChest", "Spielertruhe", "Player chest"},
             {"trader_items", "Händler", "Trader"},
             {"trader_blacksmith", "Schmied", "Blacksmith"},
-            {"trader_combomaster", "Kombomeister", "Combo master"},
+            {"trader_combomaster", "Runentausch", "Rune exchange"},
             {"trader_horsetrader", "Pferdehändler", "Horse trader"},
         };
         for (const Name& n : names)
@@ -415,8 +416,8 @@ namespace
             }
             if (e->GetId() == "imp-skin-tone-section")
             {
-                // The game writes only "Kistenträger" (the imp that carries the chest).
-                return Lang::tr("Hautfarbe des Kistenträgers", "Skin colour of the chest carrier");
+                // The game writes only "Kistenträger" here; in the world it is the "Trägersklave" (he carries the player chest).
+                return Lang::tr("Hautfarbe des Trägersklaven", "Skin colour of the carrier slave");
             }
             if (item.value)
             {
@@ -1519,7 +1520,7 @@ namespace
         }
         // A window with its own reading (the world map) has the arrows, Home, End and Enter; the tab bar above it
         // keeps Page Up / Page Down.
-        const bool windowKeys = WorldMap::active() || Inventory::ownsArrows() || Logbook::active() || CombatArts::active();
+        const bool windowKeys = WorldMap::active() || Inventory::ownsArrows() || Logbook::active() || CombatArts::active() || Attributes::active();
         if (windowKeys)
         {
             g_dirQueue.clear();
@@ -1728,7 +1729,7 @@ bool Menu::takeGameKey(int key)
     case Rml::Input::KI_RIGHT: dir = 4; break;
     default: return false;
     }
-    if (WorldMap::active() || Inventory::ownsArrows() || Logbook::active() || CombatArts::active())
+    if (WorldMap::active() || Inventory::ownsArrows() || Logbook::active() || CombatArts::active() || Attributes::active())
     {
         return true;   // the window's own reading has the arrows (its module reads them from the keyboard)
     }
@@ -1884,7 +1885,15 @@ void Menu::frame()
                 }
                 Speech::say(Util::squeeze(text), false, "message");
             }
-            announce(static_cast<size_t>(i), false, "screen");
+            // Windows the mod reads itself say their first line on their own.
+            if (g.docTitle != "ingame_Attributes" && g.docTitle != "ingame_CombatArts")
+            {
+                announce(static_cast<size_t>(i), false, "screen");
+            }
+        }
+        else if (g.docTitle == "ingame_Attributes")
+        {
+            g.cursor = g.items[static_cast<size_t>(i)].el;   // the window's own reading says what changed
         }
         else
         {

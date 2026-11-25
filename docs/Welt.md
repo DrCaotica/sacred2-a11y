@@ -71,7 +71,7 @@ Kloster des Lichts). Werkzeuge: `tools/s2mem.py` (liest den Speicher des laufend
 
 Aus `Remaster/ui/Global/Prompts/PlaystationPrompts.rcss` (Symbol je Aktion) und `scripts/keybindings.txt`:
 linker Stick laufen; rechter Stick Kamera/Zoom; Kreuz Angriff/Benutzen (auch R1); Quadrat Kampfkunst; L2 Waffe
-wechseln; R2 Kampfkunst wechseln; Steuerkreuz links Trank, hoch Gottesgabe, rechts Buff; Create (SELECT) Inventar;
+wechseln; R2 Kampfkunst wechseln; Steuerkreuz links Trank, hoch Göttliche Gabe, rechts Buff; Create (SELECT) Inventar;
 Options Spielmenü; R3 vermutlich Kamera nach Norden; L3 Info/Vergleichen. Menüs: Kreuz bestätigen, Kreis zurück,
 L1/R1 Reiter, Dreieck zurücksetzen/ablegen. Der Spieler meldet Kreis = Tränke und Steuerkreuz runter = Pferd rufen
 (nicht in den Symbolen); mit einem Tasten-Log der Mod im Spiel prüfen.
@@ -107,6 +107,75 @@ gegen die Fraktion des Helden.
   - Aufgaben-Figuren: **2669135773** + Aufgaben-Nummer (5149 von 5210 vierstelligen Nummern haben Text)
   - alle Kreaturen: **3380293674** + Kreatur-Nummer (1599 von 1886)
 - Beispiel: Kreatur 132 → „Wolf“, Aufgabe 2981 → „Wache der Inquisition“.
+
+## Navigationsnetz: Ebenen und Hindernisse
+
+- Ebenen: `B0` = Oberfläche (Pos.sz 0), `D1`/`D2` = Höhlen-Ebenen (6385 Dateien: 2417 B0, 632 D1, 140 D2). Die Höhlen
+  liegen in **denselben Weltkoordinaten** wie die Oberfläche darüber (z. B. `017_025_D1`: x 54400–56704, y 79737–83141).
+  Zuordnung Pos.sz = N ↔ `DN` ist angenommen, im Spiel noch nicht in einer Höhle geprüft.
+- `Mesh`: Kopf (Anzahl, Sektor-Kennung, Begrenzungsrahmen), dann je begehbarem Bereich die Unterabschnitte `LMap`,
+  `ILnk`, `OLnk`, `IObs`, `OObs`, `Shps` (je 4 Zeichen, Version 1, Größe, Anzahl).
+- `IObs` / `OObs`: Hindernis-Umrisse. Anzahl, dann je Umriss `uint32 n` und n Punkte `(x, Höhe, y)` in
+  Weltkoordinaten (meist n = 2, also ein Segment). 018_027 hat 1818 Segmente; der Startpunkt des Testhelden liegt
+  4 Einheiten neben dem Rand des Kristallbrunnens. Grundlage für die Wandtöne (`src/walls.cpp`).
+
+## Fenster: weitere Befunde
+
+- Charakterwerte (`ingame_Attributes` + `ingame_damageArmorPanel`): Attribut-Werte mit IDs (`strength` …), Plus-Knöpfe
+  `*-learn-button` (`:disabled` ohne Punkte), Tooltip `atribute_Tooltip` nur bei echtem Darüberfahren. Fertigkeiten
+  dynamisch: `#skill-slots` (`skill-slot-locked` mit Stufe), `#available-skills-container` → `skill-group` →
+  `skill-icon-frame` (`img.skill-icon.not-available`), Tooltip `skill_Tooltip`.
+- Kampfkunst-Schnellplätze: zweites `hud_taskBarActionSlots` (das mit `hudSlotCA`), `slot-0..4`, Kunst als
+  `img.icon-combatart sprite="se_co_schlaghagel"` mit `progress#slot-N-gauge.cooldown-gauge` (Abklingzeit 0..1);
+  Buff-Plätze `slot-r-0..2` in `hud_taskBarCenter`, Göttliche Gabe `#god-spell` mit `progress#god-spell-gauge`.
+- Eine Kampfkunst nimmt ein Linksklick auf (sie hängt dann in `mouse_Inventory` als `img.item-icon` mit `sprite`),
+  ein Klick auf einen Platz legt sie ab; passende Plätze haben die Klasse `usable`. Ziehen (Drücken–Bewegen–Loslassen)
+  geht nicht.
+- Kombos im Kampfkunst-Fenster: `combo-button-1..4`, ein Klick öffnet `#combo-edit-panel` mit `combo-edit-button-1..4`
+  (gesperrte `:disabled`), Tooltip `combo_Tooltip`. Ablegen von Schlaghagel beim Testhelden: nicht angenommen.
+- Händler: `trader_Topbar` (Reiter Inventar / Kaufen), `trader_items` mit demselben Raster wie der Rucksack
+  (`background-grid`, `inventory-container`, scrollbar), `#buy-button` mit `#price-value`. Schmied
+  (`trader_blacksmith`), Pferdehändler, `trader_combomaster` = im Spiel „Runentausch“.
+- Weltkarte: Symbole liegen unter einer Transformation (Zoom/Verschieben); die Bildschirmposition ergibt sich über
+  `Element::Project` (zwei Punkte → Maßstab und Versatz). Quest-Symbole haben `.interactable` und
+  `onclick="QuestIconClick(n)"`. Den Quest-Namen schreibt das Spiel bei **echtem** Darüberfahren der Maus in
+  `#worldmap-controller-label` (ein künstliches `mouseover` reicht nicht); E schaltet durch die Markierungen.
+  Spieltext: „Klicken zum Teleportieren“.
+
+## Objekte, Beute, Questgeber (Stand 25.11.2026)
+
+- `cObjectMgr` hat zwei Listen: **+0x38** (Figuren und Gegenstände, Referenz = Index) und **+0x70** (Weltobjekte,
+  eigene Nummern: `cEntityTree3D`, `cEntityObject`, `cEntityStaticFx`, `cEntityTriggerVol`, `cEntityMultiState`,
+  `cEntityDoor` …). Alle Objekte: Position +0x18, Typ +0xB0 (`scripts\shared\itemtype.txt`, Werkzeug
+  `tools/s2types.py`).
+- Behälter: `cEntityObject` mit `CLF_STATIC_CHEST` / `CLF_STATIC_BARREL`. **+0xBC** = Beuteliste (903 bei der Truhe im
+  Kloster), nach dem Öffnen 0. Die Truhe neben dem Startpunkt liefert Goldbeutel, Wurfsterne und einen Gegenstand.
+- Pferde: `cEntityMount` (`SUBFAM_TRANSPORT_HORSE`). Tiere: Kreatur-Typ mit `SUBFAM_LIFE_ANIMAL`,
+  `SUBFAM_LIFE_ANIMAL_ATMO`, `SUBFAM_LIFE_INSECT`.
+- Trägersklave (X): Kreatur 1854, Fraktion des Helden, Name „Trägersklave“; ein Klick öffnet `ingame_PlayerChest`.
+- Gegenstände: **Blueprint +0x164** (`scripts\server\blueprint.txt`). Namen benannter Blueprints: Text-Schlüssel =
+  Hash(Präfix **549065396** + Blueprint-Nummer), 1144 von 2539 (Tränke, Sets, Unikate); sonst erzeugt das Spiel den
+  Namen (Namensgenerator, `Itemnames.csv`). Seltenheit aus dem Blueprint-Namen (`_normal`, `_magic`, `_rare`,
+  `unique_`, `set_`, `tset`, `miniset`, `legendary_`); im Spiel geprüft nur `_normal` (weiß).
+- Namensschilder `hud_AltText` (bei gedrückter Alt-Taste und kurz bei neuer Beute): `OnShowAltTextButtonDetails(Ref)`
+  und der Name. Eine an das Fenster geschickte Alt-Nachricht schaltet sie nicht ein.
+- Questgeber: `quest.txt` `questgiver = { taskcreature = N }` (838 Figuren). Ob die Quest noch offen ist, liest die
+  Mod nicht (das „!“ über dem Kopf zeichnet das Spiel selbst).
+- Abklingen: `progress#slot-N-gauge` (Kampfkunst-Schnellplätze, Ruhe bei 0), `progress#god-spell-gauge` (Göttliche
+  Gabe, Ruhe bei 1, nach dem Wirken von 0 aufwärts, gut 4 Minuten).
+
+## Logbuch und Quests
+
+- Quest-Einträge: `li.active-quest-list-item onclick="OnQuestClick(1287, 1061)"`: Logbuch-Eintrag (Kettenanfang) und
+  aktueller Questschritt (`quest.createQuest(1061)`, `continues_quest_id = 1287`).
+- Zielangaben in `quest.txt`: `questKill { killN = { taskcreature } }`, `questRescue { victims { victim0 = {id,0} } }`,
+  `questCollect { dropN { taskitem, dropperN { taskcreature } } }`, `questReach { stationsN { p1, p2 } }`, `target_area
+  { p1, p2 }` (Weltkoordinaten, ohne Höhe), `reportcompletion_to`, `questgiver { taskcreature }`.
+  `createTaskCreature(N, { position = { sx, sy, Ebene , x, Höhe, y, Drehung } })`, `createTaskItem(N, { position =
+  { x, y, z, layer } })`.
+- Geprüft: 1061 → Aufgaben-Figur 2981 „Wache der Inquisition“, Südosten 35 m (wie das Hauptquest-Ziel der Karte).
+- Zwischensequenzen: `fadeScreen` `#blackbars` / `#overlay`; im Spiel sind `hud_characterDetails` und
+  `hud_taskBarCenter` sichtbar (bei offenen Fenstern nicht).
 
 ## Noch offen
 

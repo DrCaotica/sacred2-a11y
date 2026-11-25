@@ -1,10 +1,13 @@
 #include "navgraph.h"
 #include "log.h"
+#include "obstacles.h"
 #include "util.h"
 
 #include <miniz.h>
 
+#include <algorithm>
 #include <atomic>
+#include <map>
 #include <cmath>
 #include <condition_variable>
 #include <cstring>
@@ -35,6 +38,8 @@ namespace
     bool g_zipFailed = false;
     std::unordered_map<uint32_t, Node> g_nodes;
     std::set<std::tuple<int, int, int>> g_loaded;
+    // The obstacle outlines per sector and layer (Mesh IObs / OObs), for straight lines off the graph.
+    std::map<std::tuple<int, int, int>, std::vector<Obstacles::Seg>> g_obstacles;
 
     constexpr uint32_t kIdMask = 0x7fffffff;
 
@@ -115,6 +120,7 @@ namespace
                 ++edges;
             }
         }
+        Obstacles::read(data, size, g_obstacles[{sx, sy, layer}]);
         mz_free(data);
         (void)nodes;
         (void)edges;
@@ -142,26 +148,63 @@ namespace
         return std::hypot(a.x - b.x, a.y - b.y);
     }
 
-    // The nearest node, preferring one at about the same height (a cellar or a bridge lies over other ground).
-    uint32_t nearest(const World::Vec3& p, double& distance)
+    // True when an obstacle lies on the straight line between two points (both near each other).
+    bool blocked(const World::Vec3& a, const World::Vec3& b, int layer)
     {
-        uint32_t best = 0;
-        double bestScore = 1e300;
+        const int x0 = static_cast<int>(std::floor(std::min(a.x, b.x) / World::kSector));
+        const int x1 = static_cast<int>(std::floor(std::max(a.x, b.x) / World::kSector));
+        const int y0 = static_cast<int>(std::floor(std::min(a.y, b.y) / World::kSector));
+        const int y1 = static_cast<int>(std::floor(std::max(a.y, b.y) / World::kSector));
+        for (int sx = x0; sx <= x1 && sx - x0 < 3; ++sx)
+        {
+            for (int sy = y0; sy <= y1 && sy - y0 < 3; ++sy)
+            {
+                const auto it = g_obstacles.find({sx, sy, layer});
+                if (it != g_obstacles.end() && Obstacles::crosses(it->second, a.x, a.y, b.x, b.y, (a.z + b.z) / 2))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // The node to join the graph at: of the nearest few (preferring about the same height: a cellar or a bridge lies
+    // over other ground) the first one reached in a straight line without an obstacle between; else the nearest.
+    uint32_t nearest(const World::Vec3& p, int layer, double& distance)
+    {
+        constexpr size_t kCandidates = 12;
+        constexpr double kReach = 1600.0;   // 40 m
+        std::vector<std::pair<double, uint32_t>> near;
         for (const auto& [id, n] : g_nodes)
         {
             if (n.p.x == 0 && n.p.y == 0)
             {
                 continue;   // only known as an edge's end so far
             }
-            const double score = flat(n.p, p) + std::abs(n.p.z - p.z) * 2;
-            if (score < bestScore)
+            const double d = flat(n.p, p);
+            if (d < kReach || near.empty())
             {
-                bestScore = score;
-                best = id;
-                distance = flat(n.p, p);
+                near.push_back({d + std::abs(n.p.z - p.z) * 2, id});
             }
         }
-        return best;
+        if (near.empty())
+        {
+            return 0;
+        }
+        const size_t n = std::min(kCandidates, near.size());
+        std::partial_sort(near.begin(), near.begin() + static_cast<ptrdiff_t>(n), near.end());
+        for (size_t i = 0; i < n; ++i)
+        {
+            const World::Vec3& q = g_nodes[near[i].second].p;
+            if (!blocked(p, q, layer))
+            {
+                distance = flat(q, p);
+                return near[i].second;
+            }
+        }
+        distance = flat(g_nodes[near.front().second].p, p);
+        return near.front().second;
     }
 
     NavGraph::Result search(const World::Vec3& from, const World::Vec3& to, int layer)
@@ -171,8 +214,8 @@ namespace
         loadAround(to, layer);
         double ds = 0;
         double dg = 0;
-        const uint32_t start = nearest(from, ds);
-        const uint32_t goal = nearest(to, dg);
+        const uint32_t start = nearest(from, layer, ds);
+        const uint32_t goal = nearest(to, layer, dg);
         if (!start || !goal)
         {
             return r;

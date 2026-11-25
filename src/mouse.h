@@ -16,4 +16,9 @@ namespace Mouse
     void frame();
     // The button alone (for dragging: down, move, up).
     void button(int button, bool down);
+    // Drags with the left button from the middle of `from` to the middle of `to`, slowly over some frames (press,
+    // move in steps so the interface sees the motion, let go). A new drag or click replaces one under way.
+    void drag(Rml::Element* from, Rml::Element* to);
+    // True while a drag is under way.
+    bool dragging();
 }

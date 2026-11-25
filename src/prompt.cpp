@@ -1,0 +1,125 @@
+#include "prompt.h"
+#include "hud.h"
+#include "lang.h"
+#include "log.h"
+#include "menu.h"
+#include "nearby.h"
+#include "rml.h"
+#include "speech.h"
+#include "util.h"
+#include "world.h"
+
+#include <RmlUi/Core.h>
+
+#include <cmath>
+#include <format>
+#include <string>
+
+namespace
+{
+    // What the hint is about: within this reach of the hero (world units, about 40 to the metre).
+    constexpr double kReach = 250.0;
+    // The hint must stay a few frames before it is said, and be gone a while before the same word is said again.
+    constexpr int kShowFrames = 4;
+    constexpr int kGoneFrames = 30;
+
+    std::string g_said;
+    bool g_shownNow = false;     // the hint is on the screen this frame
+    std::string g_pending;
+    int g_shown = 0;
+    int g_gone = 0;
+
+    std::string hintText()
+    {
+        Rml::ElementDocument* d = Rmlx::visibleDocument("ingame_InteractPrompt");
+        if (!d)
+        {
+            return {};
+        }
+        Rml::Element* panel = d->GetElementById("prompt");
+        Rml::Element* text = d->GetElementById("prompt-text");
+        if (!panel || !text || !panel->IsVisible(true))
+        {
+            return {};
+        }
+        return Util::squeeze(Rmlx::text(text));
+    }
+
+    // The nearest thing (chest, item) or friendly creature close to the hero; `creature` set when it is a creature.
+    std::string whatIsNear(uint32_t* creature = nullptr)
+    {
+        World::Pos hp;
+        if (!World::heroPos(hp))
+        {
+            return {};
+        }
+        const World::Vec3 h = World::global(hp);
+        std::string best;
+        double bestD = kReach;
+        for (const World::Creature& c : World::creatures())
+        {
+            const double d = std::hypot(c.at.x - h.x, c.at.y - h.y);
+            if (!c.hostile && !c.name.empty() && c.layer == hp.sz && d < bestD)
+            {
+                bestD = d;
+                best = c.name;
+                if (creature)
+                {
+                    *creature = c.ref;
+                }
+            }
+        }
+        World::Vec3 at;
+        std::string name;
+        uint32_t key = 0;
+        if (Nearby::nearestThing(bestD, at, name, key) && std::hypot(at.x - h.x, at.y - h.y) < bestD)
+        {
+            best = name;
+            if (creature)
+            {
+                *creature = 0;   // a thing is nearer
+            }
+        }
+        return best;
+    }
+}
+
+void Prompt::frame()
+{
+    const std::string t = (World::hero() && !Menu::active() && !Hud::quiet()) ? hintText() : std::string();
+    g_shownNow = !t.empty();
+    if (t.empty())
+    {
+        g_shown = 0;
+        if (++g_gone > kGoneFrames)
+        {
+            g_said.clear();
+        }
+        return;
+    }
+    g_gone = 0;
+    if (t != g_pending)
+    {
+        g_pending = t;
+        g_shown = 0;
+    }
+    if (++g_shown != kShowFrames || t == g_said)
+    {
+        return;
+    }
+    g_said = t;
+    const std::string what = whatIsNear();
+    LOG("Prompt: '{}' ({})", t, what);
+    Speech::say(what.empty() ? t : std::format("{}: {}", t, what), false, "prompt");
+}
+
+bool Prompt::subject(uint32_t& creatureRef)
+{
+    if (!g_shownNow)
+    {
+        return false;
+    }
+    creatureRef = 0;
+    whatIsNear(&creatureRef);
+    return creatureRef != 0;
+}

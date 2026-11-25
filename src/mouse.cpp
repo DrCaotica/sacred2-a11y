@@ -67,6 +67,68 @@ namespace
 {
     int g_releaseIn = 0;
     int g_releaseButton = 0;
+
+    // A drag: the frame count since it began and the two points (context pixels).
+    int g_dragFrame = -1;
+    float g_fromX = 0, g_fromY = 0, g_toX = 0, g_toY = 0;
+    constexpr int kDragDown = 3;      // press after the pointer arrived
+    constexpr int kDragSteps = 8;     // then one step a frame
+    constexpr int kDragUp = kDragDown + kDragSteps + 4;
+
+    bool middle(Rml::Element* e, float& x, float& y)
+    {
+        if (!e)
+        {
+            return false;
+        }
+        const Rml::Vector2f at = e->GetAbsoluteOffset(Rml::BoxArea::Border);
+        x = at.x + e->GetOffsetWidth() / 2;
+        y = at.y + e->GetOffsetHeight() / 2;
+        return true;
+    }
+
+    void dragFrame()
+    {
+        if (g_dragFrame < 0)
+        {
+            return;
+        }
+        const int f = ++g_dragFrame;
+        if (f == kDragDown)
+        {
+            Mouse::button(0, true);
+        }
+        else if (f > kDragDown && f <= kDragDown + kDragSteps)
+        {
+            const float t = static_cast<float>(f - kDragDown) / kDragSteps;
+            Mouse::moveToUi(g_fromX + (g_toX - g_fromX) * t, g_fromY + (g_toY - g_fromY) * t);
+        }
+        else if (f >= kDragUp)
+        {
+            Mouse::button(0, false);
+            g_dragFrame = -1;
+        }
+    }
+}
+
+void Mouse::drag(Rml::Element* from, Rml::Element* to)
+{
+    if (g_dragFrame >= kDragDown)
+    {
+        Mouse::button(0, false);
+    }
+    g_dragFrame = -1;
+    if (!middle(from, g_fromX, g_fromY) || !middle(to, g_toX, g_toY))
+    {
+        return;
+    }
+    Mouse::moveToUi(g_fromX, g_fromY);
+    g_dragFrame = 0;
+}
+
+bool Mouse::dragging()
+{
+    return g_dragFrame >= 0;
 }
 
 void Mouse::click(int button)
@@ -82,6 +144,7 @@ void Mouse::click(int button)
 
 void Mouse::frame()
 {
+    dragFrame();
     if (g_releaseIn > 0 && --g_releaseIn == 0)
     {
         Mouse::button(g_releaseButton, false);

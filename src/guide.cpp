@@ -1,4 +1,6 @@
 #include "guide.h"
+#include "hud.h"
+#include "walls.h"
 #include "audio.h"
 #include "directions.h"
 #include "keys.h"
@@ -287,6 +289,25 @@ void Guide::frame()
     {
         double off = 0;
         aim = lookAhead(hero, rest, off);
+        // An obstacle between the hero and the point ahead (a corner of a wall): aim at the farthest corner of the
+        // way still seen in a straight line, so the tone leads round it instead of through it.
+        if (Walls::blocked(hero, aim, layer))
+        {
+            World::Vec3 seen = g_segment + 1 < g_way.size() ? g_way[g_segment + 1] : aim;
+            for (size_t i = g_segment + 1; i < g_way.size() && i < g_segment + 6; ++i)
+            {
+                if (Walls::blocked(hero, g_way[i], layer))
+                {
+                    break;
+                }
+                seen = g_way[i];
+                if (flat(hero, g_way[i]) > kLookAhead)
+                {
+                    break;
+                }
+            }
+            aim = seen;
+        }
         const bool moved = g_target.creature && flat(g_plannedTo, g_target.at) > kTargetMoved;
         if ((off > kOffWay || moved) && !g_waitingFor && now - g_lastPlan > kMinReplan)
         {
@@ -316,5 +337,8 @@ void Guide::frame()
     const float pan = static_cast<float>(right / len);
     // Ahead as made; behind up to a fourth lower (clearly, even in plain stereo).
     const float ratio = static_cast<float>(0.875 + 0.125 * (forward / len));
-    Audio::ping(pan, ratio, 0.7f);
+    if (!Hud::quiet())
+    {
+        Audio::ping(pan, ratio, 0.7f);   // not during cut scenes
+    }
 }

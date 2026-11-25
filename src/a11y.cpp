@@ -15,8 +15,16 @@
 #include "inventory.h"
 #include "logbook.h"
 #include "combatarts.h"
+#include "attributes.h"
 #include "mouse.h"
 #include "guide.h"
+#include "cues.h"
+#include "walls.h"
+#include "worldsounds.h"
+#include "gamedata.h"
+#include "timers.h"
+#include "weapons.h"
+#include "prompt.h"
 
 #include <windows.h>
 #include <vector>
@@ -52,6 +60,8 @@ namespace
         {
             Lang::detect();
             World::init();
+            GameData::start();
+            Cues::start(Util::gameDir() + L"\\Sacred2A11y\\Sounds", Config::settings.soundVolume);
         }
         // Keys only count while the game has the focus (Keys reports none otherwise); what the game shows is said
         // either way.
@@ -72,7 +82,7 @@ namespace
             {
                 Hud::sayLastMessage();
             }
-            else if (!Inventory::sayCurrent() && !Logbook::sayCurrent() && !CombatArts::sayCurrent())
+            else if (!Inventory::sayCurrent() && !Logbook::sayCurrent() && !CombatArts::sayCurrent() && !Attributes::sayCurrent())
             {
                 Menu::sayCurrent();
             }
@@ -89,8 +99,14 @@ namespace
         Inventory::frame();
         Logbook::frame();
         CombatArts::frame();
+        Attributes::frame();
         Clicks::frame();
         Guide::frame();
+        Walls::frame();
+        WorldSounds::frame();
+        Timers::frame();
+        Weapons::frame();
+        Prompt::frame();
     }
 }
 

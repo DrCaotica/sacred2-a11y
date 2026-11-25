@@ -1,4 +1,5 @@
 #include "world.h"
+#include "gamedata.h"
 #include "gamecode.h"
 #include "log.h"
 #include "rml.h"
@@ -86,18 +87,23 @@ namespace
         }
     }
 
-    bool readVector(void* mgr, const void* const*& begin, const void* const*& end)
+    bool readVectorAt(void* mgr, uint32_t offset, const void* const*& begin, const void* const*& end)
     {
         __try
         {
-            begin = *reinterpret_cast<const void* const**>(static_cast<char*>(mgr) + g_vectorOffset);
-            end = *reinterpret_cast<const void* const**>(static_cast<char*>(mgr) + g_vectorOffset + 8);
+            begin = *reinterpret_cast<const void* const**>(static_cast<char*>(mgr) + offset);
+            end = *reinterpret_cast<const void* const**>(static_cast<char*>(mgr) + offset + 8);
             return begin && end >= begin && end - begin < 1'000'000;
         }
         __except (EXCEPTION_EXECUTE_HANDLER)
         {
             return false;
         }
+    }
+
+    bool readVector(void* mgr, const void* const*& begin, const void* const*& end)
+    {
+        return readVectorAt(mgr, g_vectorOffset, begin, end);
     }
 
     const void* readSlot(const void* const* slot)
@@ -236,7 +242,76 @@ std::vector<World::Entity> World::entities()
         ent.ref = static_cast<uint32_t>(slot - begin);
         ent.cls = GameCode::className(e);
         readOwnPos(e, ent.pos);
+        ent.type = readU32(e, 0xb0);
         out.push_back(std::move(ent));
+    }
+    return out;
+}
+
+std::vector<World::GroundItem> World::groundItems()
+{
+    std::vector<GroundItem> out;
+    for (const Entity& e : entities())
+    {
+        const bool item = e.cls == "cItemBase" || e.cls == "cEntityWeapon" || e.cls == "cEntityArmor" || e.cls == "cEntityShield";
+        if (!item || (e.pos.sx == 0 && e.pos.sy == 0))
+        {
+            continue;   // in an inventory
+        }
+        GroundItem g;
+        g.ptr = e.ptr;
+        g.ref = e.ref;
+        g.at = global(e.pos);
+        g.layer = e.pos.sz;
+        g.type = e.type;
+        g.blueprint = readU32(e.ptr, 0x164);
+        out.push_back(g);
+    }
+    return out;
+}
+
+std::vector<World::WorldObject> World::worldObjects()
+{
+    std::vector<WorldObject> out;
+    if (!g_ready)
+    {
+        return out;
+    }
+    void* mgr = callMgr();
+    const void* const* begin = nullptr;
+    const void* const* end = nullptr;
+    // The world list lies right after the entity list's own fields: cObjectMgr + 0x70 (+0x38 + 0x38).
+    if (!mgr || !readVectorAt(mgr, g_vectorOffset + 0x38, begin, end))
+    {
+        return out;
+    }
+    for (const void* const* slot = begin; slot < end; ++slot)
+    {
+        const void* e = readSlot(slot);
+        if (!e)
+        {
+            continue;
+        }
+        const std::string cls = GameCode::className(e);
+        if (cls != "cEntityObject" && cls != "cEntityMount" && cls != "cEntityDoor" && cls != "cEntityMultiState")
+        {
+            continue;
+        }
+        Pos p;
+        if (!readOwnPos(e, p) || (p.sx == 0 && p.sy == 0))
+        {
+            continue;
+        }
+        WorldObject o;
+        o.ptr = e;
+        o.ref = static_cast<uint32_t>(slot - begin);
+        o.cls = cls;
+        o.at = global(p);
+        o.layer = p.sz;
+        o.type = readU32(e, 0xb0);
+        o.loot = readU32(e, 0xbc);
+        o.closed = readU32(e, 0x138);
+        out.push_back(std::move(o));
     }
     return out;
 }
@@ -285,7 +360,19 @@ namespace
         auto it = g_names.find(key);
         if (it == g_names.end())
         {
-            it = g_names.emplace(key, Rmlx::translate(std::to_string(key))).first;
+            // The UI knows part of the texts; the whole table (GameData) once it is read. Not kept while neither knows
+            // it and the table is still loading.
+            std::string t = Rmlx::translate(std::to_string(key));
+            if (t.empty())
+            {
+                t = GameData::text(key);
+            }
+            if (t.empty() && !GameData::ready())
+            {
+                static const std::string none;
+                return none;
+            }
+            it = g_names.emplace(key, std::move(t)).first;
         }
         return it->second;
     }
@@ -477,12 +564,14 @@ std::vector<World::Creature> World::creatures()
         c.ptr = e.ptr;
         c.ref = e.ref;
         c.at = global(e.pos);
+        c.layer = e.pos.sz;
         c.health = readF32(e.ptr, kHealth);
         if (!(c.health > 0))
         {
             continue;
         }
         c.creatureId = readU32(e.ptr, kCreatureId);
+        c.type = e.type;
         c.taskId = readU32(e.ptr, kTaskId);
         c.faction = readU32(e.ptr, kFaction);
         c.hostile = g_enemies.contains({heroFaction, c.faction});

@@ -43,7 +43,7 @@ beim Betreten eines Abschnitts, der Name eines neuen Bildschirms, Rückfragen mi
 ändern (Klassen, Götter, Schwierigkeit), Ladebildschirm, Zwischensequenzen, eingeblendete Meldungen und Ortsnamen.
 
 Charaktererstellung: Bei den Göttern wählt der Cursor den Gott gleich aus, danach folgt seine Beschreibung. In der
-Anpassung sagt die Mod zu den Zahlen des Spiels einen Farbnamen (Haar, Haut, Kistenträger = der Kobold, der die Kiste
+Anpassung sagt die Mod zu den Zahlen des Spiels einen Farbnamen (Haar, Haut, Trägersklave = der Kobold, der die Spielertruhe
 trägt) und beschreibt die Frisuren (Seraphim, Dryadin, Hochelfe; die anderen Klassen haben keine).
 
 ## In der Spielwelt: Umgebung
@@ -57,16 +57,20 @@ kurz still steht. Wer lieber „vorn, links, hinten“ bezogen auf die Kamera h�
 | Taste | Wirkung |
 |---|---|
 | Pfeil runter / hoch | nächste / vorige Figur in der Nähe (die nächste zuerst) |
-| Pfeil rechts / links | Gruppe wechseln: Alles, Gegner, Figuren |
+| Pfeil rechts / links | Gruppe wechseln: Alles, Gegner, Figuren, Truhen und Gegenstände |
 | Ende | aktuelle Figur noch einmal, mit neuer Richtung und Entfernung |
 | Pos1 | Blickrichtung der Kamera |
-| J | Linksklick auf das Ziel: angreifen, ansprechen (gedrückt halten = weiter angreifen) |
+| J | Linksklick auf das Ziel: angreifen, ansprechen, Truhe öffnen (gedrückt halten = weiter angreifen); liegt ein Gegenstand direkt beim Helden, sammelt J ihn auf |
 | N | Rechtsklick auf das Ziel: die gewählte Kampfkunst |
 
-**Ziel von J und N:** die in der Liste gewählte Figur, solange sie auf dem Bildschirm ist; sonst der nächste Gegner
-auf dem Bildschirm (in Reichweite der Liste). Ein neues Ziel wird mit Namen angesagt. Die Mod setzt dafür den
+**Ziel von J und N:** der in der Liste gewählte Eintrag (Figur, Truhe oder Gegenstand), solange er auf dem Bildschirm
+ist; ist nichts gewählt und zeigt das Spiel gerade einen Interaktionshinweis („Aktivieren: Absolvent der
+Magierschule“), die Figur, um die es geht; sonst der nächste Gegner auf dem Bildschirm (in Reichweite der Liste); gibt es keinen, die nächste ungeöffnete
+Truhe oder der nächste Gegenstand im Umkreis von 10 Metern. So öffnet J die Truhe am Startpunkt gleich nach dem Laden,
+ein zweites J sammelt die Beute auf. Gegenstände direkt beim Helden kann man nicht anklicken (der Klick trifft den
+Helden); dann drückt J die Aufsammeln-Taste des Spiels (Q), die alles in der Nähe aufhebt. Ein neues Ziel wird mit Namen angesagt. Die Mod setzt dafür den
 Mauszeiger auf die Figur und klickt, wie ein Sehender es täte. Ohne Ziel sagt J „Kein Ziel“ und tut nichts; N wirkt
-dann auf den Helden (für Kampfkünste ohne Ziel, z. B. Stärkungen). In Fenstern des Spiels (Inventar usw.) klicken J
+dann auf den Helden (für Kampfkünste ohne Ziel, z. B. Buffs). In Fenstern des Spiels (Inventar usw.) klicken J
 und N dort, wo der Mauszeiger steht. Belegt das Spiel J oder N (Optionen → Tastenbelegung), lässt die Mod die Taste
 dem Spiel und sagt das beim Betreten der Welt. K öffnet im Spiel die Kampfkünste, deshalb liegt der Rechtsklick auf N.
 
@@ -83,13 +87,61 @@ Gespräche: Das Spiel nimmt „Ok“ erst an, wenn die gesprochene Zeile zu Ende
 
 Ein kurzer Ton führt: Er kommt aus der Richtung, in die der Weg weitergeht (einige Meter voraus auf dem Weg, nicht
 in Luftlinie), wird schneller, je kürzer der restliche Weg ist, und klingt tiefer, wenn es nach hinten geht. Den Weg
-sucht die Mod im Wegenetz des Spiels; kommt man vom Weg ab, sucht sie neu. Am Ziel: ein Akkord und „Angekommen“.
+sucht die Mod im Wegenetz des Spiels; kommt man vom Weg ab, sucht sie neu. Hindernisse (Mauern, Felsen, Gebäude aus
+dem Navigationsnetz) berücksichtigt sie zweifach: Start und Ziel werden nur an Wegpunkte angeschlossen, die man in
+gerader Linie ohne Hindernis erreicht, und liegt zwischen dem Helden und dem Punkt voraus eine Wand, kommt der Ton von
+der letzten Ecke des Weges, die man noch frei sieht, er führt also um die Ecke statt durch die Mauer. Bewegliches
+(Figuren, geschlossene Türen) kennt die Mod nicht. Am Ziel: ein Akkord und „Angekommen“.
 Laufen muss man selbst (W/S/U/O, A/D drehen die Kamera). Der Ton bezieht sich immer auf die Kamera (links im Ohr =
 links auf dem Bildschirm), auch wenn die Ansagen Himmelsrichtungen nennen.
 
 Angesagt wird: Name (so wie das Spiel ihn nennt), „Gegner“ bei Feinden, Himmelsrichtung, Entfernung in Metern, „oben“/„unten“ bei deutlichem Höhenunterschied,
-Position in der Liste. Die Liste reicht etwa 30 Meter weit. Noch nicht dabei: Gegenstände am Boden, Türen, Truhen,
-Teleporter, Töne.
+Position in der Liste. Die Liste reicht 30 Meter weit und darüber hinaus so weit, wie der Bildschirm zeigt (also alles, was man hört), und nennt nur, was auf der eigenen Ebene ist (in einer
+Höhle nur die Höhle). In der Gruppe „Truhen und Gegenstände“ (und unter „Alles“) stehen Behälter, die sich öffnen lassen und noch zu sind (Truhe, Fass, Kiste, Sarg, Sarkophag, Korb, Krug; reine Deko-Truhen und -Fässer nicht),
+und die Gegenstände am Boden. Noch nicht in der Liste: Türen, Teleporter.
+
+Geht es in eine Höhle hinab oder wieder hinauf, sagt die Mod „Untergrund, Ebene 1“ bzw. „Oberfläche“. Die Führung zum
+Ziel sucht dann den Weg auf dieser Ebene.
+
+## In der Spielwelt: Klänge
+
+Was auf dem Bildschirm ist (die Sicht des Spielers, auf der eigenen Ebene), klingt von seinem Ort: links/rechts wie
+auf dem Bildschirm, tiefer, wenn es unterhalb des Helden liegt (hinter ihm), leiser und seltener, je weiter weg.
+
+| Klang | Wofür |
+|---|---|
+| `NPC.wav` | Figuren, mit denen man sprechen kann (Aufgaben-Figuren, der Trägersklave), und Pferde. Tiere bleiben still. |
+| `NPC-Quest.wav` | Figuren, die **jetzt** eine Quest für dich haben (im Spiel „!“) oder bei denen du eine erledigte Quest abgeben kannst („?“); die Mod fragt dafür den Quest-Zustand des Spiels ab |
+| `Enemy.wav` | Gegner |
+| `Chest.wav` | Truhen und Fässer, die noch nicht geöffnet sind |
+| `Gold.wav`, `Potion_loop.wav` | Gold und Tränke am Boden (Dauerklang) |
+| `Item_Loop_Normal/Magic/Rare/Legendary.wav` | andere Gegenstände am Boden, nach Seltenheit (Legendär = Unikate, Sets, Legendäres) |
+
+Beim Aufheben sagt die Mod, was es war („Aufgehoben: Wurfsterne“). **Umschalt+V** schaltet alle diese Klänge ein und
+aus (`[Sound] WorldSounds`).
+
+**Trägersklave:** X ruft ihn (Taste des Spiels). Die Mod sagt „Trägersklave da“ mit Richtung und Entfernung und setzt
+ihn in der Umgebungsliste als Ziel: J klickt ihn an und öffnet die Spielertruhe. Die Truhe liest die Mod wie den
+Rucksack (Raster, Tooltips; Reiter oben: Inventar / Kiste). Ist die Truhe auf- und zugemacht, geht er wieder
+(„Trägersklave fort“).
+
+**Interaktionshinweis:** Steht der Held nah genug an etwas, das man benutzen kann, blendet das Spiel einen Hinweis
+ein (Gamepad: „Kreuz / R1: Öffnen“). Die Mod sagt ihn an, mit dem, was dem Helden am nächsten ist: „Öffnen: Truhe“,
+„Sprechen: Händler“. Bei Dingen, die die Mod nicht kennt (z. B. Brunnen), nur das Wort („Benutzen“).
+
+**Zwischensequenzen:** Während Intro, Zwischensequenzen, Überblendungen und Ladebildschirm schweigen alle Klänge der
+Mod (Figuren, Gegenstände, Wände, Leitton, Bereit-Akkord). Die Mod erkennt das an den schwarzen Balken, der
+Überblendung oder daran, dass das Spiel seine Leiste und das Heldenporträt ausblendet, ohne dass ein Fenster offen ist.
+
+**Kampfkünste und Göttliche Gabe:** Ist eine Kampfkunst auf einem Schnellplatz oder die Göttliche Gabe wieder bereit,
+klingt ein Akkord und die Mod sagt „Schlaghagel bereit“. **B** sagt den Stand aller: „Lädt: Göttliche Gabe 258
+Sekunden. Bereit: Schlaghagel“ (die Sekunden schätzt die Mod aus dem Abklingbalken des Spiels).
+
+## In der Spielwelt: Wände
+
+Wände und Hindernisse in etwa 2,5 Metern Umkreis klingen als leiser Wind (`Wall.wav`) aus ihrer Richtung, bezogen auf
+die Kamera wie der Leitton: lauter, je näher, hinter einem eine Oktave tiefer. Wo eine Lücke ist, wird es still. Die
+Hindernisse stammen aus dem Navigationsnetz des Spiels. **V** schaltet die Wände ein und aus.
 
 ## Fenster im Spiel
 
@@ -104,10 +156,12 @@ wiederholt das aktuelle Element.
 | Pfeil runter / hoch | nächste / vorige Markierung (die nächste zuerst) |
 | Pfeil rechts / links | Gruppe: Alles, Quests, Händler und Lehrer, Reisen, Gegner, Gruppe |
 | Pos1 / Ende | nächste Markierung / aktuelle noch einmal |
+| Enter | Markierung wird Ziel der Führung |
+| Umschalt+Enter | Symbol anklicken: auf einem aktiven Teleporter dorthin teleportieren |
 
 Angesagt wird, was das Symbol zeigt (z. B. „Hauptquest, Ziel“, „Fragezeichen, Nebenquest“, „Händler“, „Teleporter,
-nicht aktiviert“), mit Himmelsrichtung und Entfernung. Namen der Quests
-zeigt die Karte nur mit dem Gamepad; sie stehen im Logbuch.
+nicht aktiviert“), mit Himmelsrichtung und Entfernung. Bei Quest-Symbolen folgt der Name der Quest, wenn das Symbol im
+sichtbaren Kartenausschnitt liegt (die Mod fährt dafür mit der Maus darüber; weiter entfernte nennt sie ohne Namen).
 
 ### Inventar (I)
 
@@ -120,8 +174,22 @@ zeigt die Karte nur mit dem Gamepad; sie stehen im Logbuch.
 | N | Rechtsklick: benutzen, ausrüsten |
 | Rücktaste | aufgenommenen Gegenstand an seinen Platz zurücklegen |
 
+In der Ausrüstung stehen am Ende die Waffenplätze 1–5 („Waffenplatz 2, Taste F2, aktiv, Aufspießer …“; gesperrte
+Plätze werden genannt). Ein aufgenommener Gegenstand lässt sich dort mit Enter ablegen.
+
+**Waffenwechsel:** Wechselt man die Waffe (F1–F5 oder die Wechseltaste des Spiels), sagt die Mod „Waffe 2:
+Aufspießer“. Sie fährt dafür kurz mit der Maus über den Waffenplatz und setzt sie danach zurück.
+
 Zu jedem Gegenstand liest die Mod den Tooltip des Spiels: Name, Anzahl, Stufe, Werte, Boni, Set, Preis und was die
 Maustasten tun („N: Benutzen“). Die Mod bewegt dafür den echten Mauszeiger auf das Feld.
+
+### Händler
+
+Beim Händler gibt es oben zwei Reiter: „Inventar“ (der eigene Rucksack, zum Verkaufen) und „Kaufen“ (die Ware des
+Händlers). Die Ware liest die Mod wie den Rucksack: ein Raster, Feld für Feld, mit Tooltip und Preis. Tab wechselt
+zu den Filtern und Knöpfen („Kaufen“ mit Preis, „Auf Wiedersehen.“). Schmied, Pferdehändler und Runentausch liest
+zurzeit das allgemeine Menü (Schaltflächen der Reihe nach). **Noch nicht im Spiel getestet** (der Testheld hat noch
+keinen Händler erreicht).
 
 ### Kampfkünste (K)
 
@@ -132,13 +200,45 @@ Maustasten tun („N: Benutzen“). Die Mod bewegt dafür den echten Mauszeiger 
 | Tab / Umschalt+Tab | Modifikationen der Kampfkunst (Stufe, Pfad, Tooltip) |
 | Enter oder J / N | Links- / Rechtsklick auf Kampfkunst bzw. Modifikation |
 
+Nach den drei Aspekten kommen mit Pfeil rechts zwei weitere Seiten:
+
+- **Kombos**: Kombo 1 bis 4 mit Tooltip. Enter öffnet eine Kombo zum Bearbeiten; ihre Plätze stehen dann vorn in der
+  Liste („Combo I, Platz 1, leer“, „gesperrt“).
+- **Schnellplätze**: die fünf Plätze für Kampfkünste (Tasten 1–5) und die drei Buff-Plätze (Tasten 6–8), mit
+  dem, was darauf liegt, oder „leer“ / „gesperrt“.
+
+Eine Kampfkunst auf einen Platz legen: auf der Kampfkunst Enter (sie hängt am Zeiger: „Aufgenommen: Schlaghagel“),
+mit Pfeil rechts zu „Schnellplätze“ oder „Kombos“, den Platz wählen (passende Plätze sagen „passt“), Enter („Abgelegt“).
+Kombos verlangen im Spiel erst die passende Fertigkeit; beim Testhelden nahm die Kombo noch nichts an.
+
+### Charakterwerte (C)
+
+| Taste | Wirkung |
+|---|---|
+| Pfeil rechts / links | Reiter: Attribute, Fertigkeiten |
+| Pfeil runter / hoch | nächste / vorige Zeile |
+| Tab / Umschalt+Tab | nächste / vorige Gruppe |
+| Pos1 / Ende | erste / letzte Zeile |
+| Enter | Linksklick: Attributpunkt verteilen, Fertigkeit lernen |
+
+Attribute: zu verteilende Punkte, die sechs Attribute mit Wert und Tooltip („steigerbar“, solange Punkte übrig sind),
+dann Schaden und Rüstung (nach Art: Physisch, Feuer, Eis, Magie, Gift), Regenerationsbelastung, Charakterstatistik
+und der letzte Gegner. Fertigkeiten: zu verteilende Punkte, die erlernten Plätze („Gesperrt, ab Stufe 2“) und die
+Fertigkeiten je Gruppe, jede mit ihrem Tooltip (Name, Stufe, Wirkung).
+
 ### Logbuch (L)
 
 | Taste | Wirkung |
 |---|---|
 | Pfeil rechts / links | Quests, Bücher, Statistik |
 | Pfeil runter / hoch | Kapitel und Quests (die Quest wird geöffnet und ganz vorgelesen: Titel, Belohnung, Geschichte, Ziele mit Stand); Bücher; Charakterwerte und Erfolge |
-| Enter | Eintrag öffnen (ein Kapitel zeigt seine Quests) |
+| Enter | Eintrag öffnen (ein Kapitel zeigt seine Quests); auf einer Quest zusätzlich: die Führung verfolgt sie |
+
+Enter auf einer Quest macht ihr Ziel zum Ziel der Führung („Ziel gesetzt: Ende einer Reise – Beginn einer Reise:
+Wache der Inquisition“). Die Mod nimmt dafür, was die Questdaten des Spiels nennen, in dieser Reihenfolge: eine
+lebende Figur der Quest (zu besiegen, zu retten, die etwas fallen lässt; die nächste, sie wird verfolgt, wenn sie
+läuft), einen Questgegenstand, einen Ort, den man erreichen soll, sonst die Figur, bei der man abgibt, oder den
+Questgeber.
 
 ## Namensfeld
 
@@ -162,6 +262,9 @@ des Steuerkreuzes wie die Pfeiltasten (alle Elemente der Reihe nach). **Noch nic
 - `[Speech] Language` = auto | de | en
 - `[Menu] SpeakHover` = 1: auch sagen, worauf die Maus zeigt
 - `[World] Directions` = compass (Himmelsrichtungen, Standard) | camera (vorn, links, hinten …)
+- `[World] WallSounds` = 1 | 0: Wände hörbar (V schaltet um); `[World] WallVolume` = 0–100 (Standard 60)
+- `[Sound] Volume` = 0–100: alle Klänge der Mod (Standard 80)
+- `[Sound] WorldSounds` = 1 | 0: Figuren, Gegner, Truhen, Gegenstände hörbar (Umschalt+V schaltet um)
 - `[Debug] Log` = 0 | 1 | 2 (2 = ausführlich)
 
 ## Bei Problemen

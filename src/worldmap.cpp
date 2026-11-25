@@ -4,8 +4,10 @@
 #include "keys.h"
 #include "lang.h"
 #include "log.h"
+#include "mouse.h"
 #include "rml.h"
 #include "speech.h"
+#include "util.h"
 #include "world.h"
 
 #include <windows.h>
@@ -99,6 +101,7 @@ namespace
     struct Marker
     {
         const Kind* kind = nullptr;
+        Rml::Element* el = nullptr;
         std::string icon;
         double mx = 0;   // map points
         double my = 0;
@@ -182,6 +185,7 @@ namespace
                 continue;
             }
             Marker m;
+            m.el = e;
             m.icon = icon;
             m.kind = kindOf(icon);
             m.mx = at.x;
@@ -239,8 +243,14 @@ namespace
 
     std::string describe(const Marker& m, size_t index, size_t count)
     {
-        return std::format("{}, {}, {} {} {}", Lang::tr(m.kind->de, m.kind->en), Directions::place(m.dx, m.dy),
+        std::string s = std::format("{}, {}, {} {} {}", Lang::tr(m.kind->de, m.kind->en), Directions::place(m.dx, m.dy),
             index + 1, Lang::tr("von", "of"), count);
+        // Shift+Enter clicks the symbol: an active teleporter takes the hero there.
+        if (m.icon == "teleporter_world")
+        {
+            s += Lang::tr(", Umschalt+Enter: teleportieren", ", Shift+Enter: teleport");
+        }
+        return s;
     }
 
     std::string nothing()
@@ -265,6 +275,74 @@ namespace
         return -1;
     }
 
+    // A quest symbol's name: the game writes it into #worldmap-controller-label when the symbol is hovered (the
+    // label is shown only with a gamepad). The mod sends the hover itself and reads the label a few frames later.
+    Rml::Element* g_hovered = nullptr;   // the symbol the pointer was moved onto
+    int g_labelIn = 0;
+    std::string g_labelBefore;
+
+    std::string labelText()
+    {
+        Rml::ElementDocument* d = mapDocument();
+        Rml::Element* l = d ? d->GetElementById("worldmap-controller-label") : nullptr;
+        return l ? Util::squeeze(Rmlx::text(l, false)) : std::string();
+    }
+
+    // Where an element's middle is on screen, through the map's zoom and pan (transforms): Project takes a screen
+    // point to the element's untransformed plane; for a scale and a shift two points give the whole mapping.
+    bool screenOf(Rml::Element* e, float& x, float& y)
+    {
+        const Rml::Vector2f at = e->GetAbsoluteOffset(Rml::BoxArea::Border);
+        const float lx = at.x + e->GetOffsetWidth() / 2;
+        const float ly = at.y + e->GetOffsetHeight() / 2;
+        Rml::Vector2f p0(0, 0), p1(1000, 1000);
+        if (!e->Project(p0) || !e->Project(p1) || std::abs(p1.x - p0.x) < 1e-3f || std::abs(p1.y - p0.y) < 1e-3f)
+        {
+            x = lx;
+            y = ly;
+            return true;
+        }
+        const float ax = (p1.x - p0.x) / 1000.f;
+        const float ay = (p1.y - p0.y) / 1000.f;
+        x = (lx - p0.x) / ax;
+        y = (ly - p0.y) / ay;
+        return true;
+    }
+
+    void hoverForName(Rml::Element* e)
+    {
+        g_labelIn = 0;
+        if (!e || !e->IsClassSet("interactable"))
+        {
+            return;
+        }
+        float x = 0, y = 0;
+        Rml::Context* ctx = Rml::GetContext(0);
+        if (!ctx || !screenOf(e, x, y) || x < 0 || y < 0 || x >= ctx->GetDimensions().x || y >= ctx->GetDimensions().y)
+        {
+            LOG("WorldMap: symbol off screen ({:.0f}, {:.0f})", x, y);
+            return;
+        }
+        g_labelBefore = labelText();
+        Mouse::moveToUi(x, y);
+        g_hovered = e;
+        g_labelIn = 4;
+    }
+
+    void watchLabel()
+    {
+        if (g_labelIn <= 0 || --g_labelIn > 0)
+        {
+            return;
+        }
+        const std::string t = labelText();
+        LOG("WorldMap: label '{}' (before '{}')", t, g_labelBefore);
+        if (!t.empty() && t != g_labelBefore)
+        {
+            Speech::say(t, false, "map");
+        }
+    }
+
     void sayAt(const std::vector<Marker>& list, int i, const std::string& prefix)
     {
         if (list.empty())
@@ -282,6 +360,7 @@ namespace
         g_hasCursor = true;
         const std::string text = describe(m, at, list.size());
         Speech::say(prefix.empty() ? text : prefix + ". " + text, true, "map");
+        hoverForName(m.el);
     }
 
     void step(int delta)
@@ -336,7 +415,14 @@ void WorldMap::frame()
         opened();
     }
     g_open = open;
-    if (!open || !Keys::gameHasFocus() || Keys::ctrl() || Keys::alt())
+    if (!open)
+    {
+        g_hovered = nullptr;
+        g_labelIn = 0;
+        return;
+    }
+    watchLabel();
+    if (!Keys::gameHasFocus() || Keys::ctrl() || Keys::alt())
     {
         return;
     }
@@ -364,6 +450,43 @@ void WorldMap::frame()
         if (snapshot(list))
         {
             sayAt(list, 0, {});
+        }
+    }
+    else if (Keys::pressed(VK_RETURN) && Keys::shift())
+    {
+        // The symbol's own click, as a mouse click on it would do (a teleporter: travel there; a quest: its entry).
+        std::vector<Marker> list;
+        if (!snapshot(list))
+        {
+            return;
+        }
+        const int i = indexOfCursor(list);
+        if (i < 0)
+        {
+            Speech::say(Lang::tr("Erst mit den Pfeilen eine Markierung wählen", "First choose a marker with the arrows"), true, "map");
+            return;
+        }
+        const Marker& m = list[static_cast<size_t>(i)];
+        const std::string onclick = Rmlx::attr(m.el, "onclick");
+        float x = 0, y = 0;
+        Rml::Context* ctx = Rml::GetContext(0);
+        const bool onScreen = ctx && screenOf(m.el, x, y) && x >= 0 && y >= 0 && x < ctx->GetDimensions().x &&
+                              y < ctx->GetDimensions().y;
+        LOG("WorldMap: click on {} ({}) at {:.0f},{:.0f}{}", m.icon, onclick, x, y, onScreen ? "" : " (off screen)");
+        if (onclick.empty() && !m.el->IsClassSet("interactable") && m.icon != "teleporter_world")
+        {
+            Speech::say(Lang::tr("Nicht anklickbar", "Not clickable"), true, "map");
+            return;
+        }
+        // The game takes the click where the real pointer is; off the shown part of the map only the event is left.
+        if (onScreen)
+        {
+            Mouse::moveToUi(x, y);
+            Mouse::click(0);
+        }
+        else
+        {
+            m.el->Click();
         }
     }
     else if (Keys::pressed(VK_RETURN))

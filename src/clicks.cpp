@@ -5,6 +5,7 @@
 #include "log.h"
 #include "menu.h"
 #include "nearby.h"
+#include "prompt.h"
 #include "speech.h"
 #include "world.h"
 
@@ -92,6 +93,43 @@ namespace
         return true;
     }
 
+    // A chest or an item as a target (World::Creature::creatureId), aimed lower than a body.
+    constexpr uint32_t kThing = 0xFFFFFFFFu;
+    constexpr double kThingHeight = 15.0;
+    constexpr double kThingReach = 400.0;   // 10 m
+    // An item this close lies at the hero's feet: a click there hits the hero, so J collects instead (the game's
+    // "Aufsammeln" key, Q by default).
+    constexpr double kCollectReach = 120.0;
+    bool g_collect = false;   // set by findTarget: the target is such an item
+
+    // Presses the game's collect key (keybindings.txt binding_autocollect).
+    bool collect()
+    {
+        const std::string k = Bindings::keyOf("binding_autocollect");
+        if (k.size() != 1)
+        {
+            return false;
+        }
+        const WORD vk = static_cast<WORD>(static_cast<unsigned char>(k[0]));
+        INPUT in[2]{};
+        for (int i = 0; i < 2; ++i)
+        {
+            in[i].type = INPUT_KEYBOARD;
+            in[i].ki.wVk = vk;
+            in[i].ki.wScan = static_cast<WORD>(MapVirtualKeyW(vk, MAPVK_VK_TO_VSC));
+            in[i].ki.dwFlags = KEYEVENTF_SCANCODE | (i ? KEYEVENTF_KEYUP : 0);
+        }
+        SendInput(2, in, sizeof(INPUT));
+        return true;
+    }
+
+    bool visibleAt(const World::Vec3& p, double up)
+    {
+        double nx = 0;
+        double ny = 0;
+        return World::toScreen({p.x, p.y, p.z + up}, nx, ny) && onScreen(nx, ny);
+    }
+
     bool visible(const World::Creature& c)
     {
         double nx = 0;
@@ -124,6 +162,34 @@ namespace
         {
             return std::nullopt;   // gone (dead) or off the screen: the next press chooses again
         }
+        // Nothing chosen, but the game's interaction hint is shown ("Aktivieren", "Sprechen"): the person it is about.
+        if (uint32_t hinted = 0; !Nearby::selected(chosen) && Prompt::subject(hinted))
+        {
+            for (const World::Creature& c : all)
+            {
+                if (c.ref == hinted && visible(c))
+                {
+                    return c;
+                }
+            }
+        }
+        // A chest or an item chosen in the list.
+        World::Vec3 at;
+        std::string name;
+        const auto thing = [&]() {
+            // An item (not a chest: those carry the list's container bit) at the hero's feet.
+            g_collect = (chosen & 0x40000000u) == 0 && std::hypot(at.x - h.x, at.y - h.y) < kCollectReach;
+            World::Creature t;
+            t.ref = chosen;
+            t.at = at;
+            t.name = name;
+            t.creatureId = kThing;
+            return t;
+        };
+        if (Nearby::selected(chosen) && Nearby::selectedThing(at, name) && visibleAt(at, kThingHeight))
+        {
+            return thing();
+        }
         std::optional<World::Creature> best;
         double bestD = 0;
         for (const World::Creature& c : all)
@@ -139,6 +205,11 @@ namespace
                 bestD = d;
             }
         }
+        // No enemy: the nearest chest or item close by (a chest at the start, loot on the ground).
+        if (!best && Nearby::nearestThing(kThingReach, at, name, chosen) && visibleAt(at, kThingHeight))
+        {
+            return thing();
+        }
         return best;
     }
 
@@ -152,7 +223,8 @@ namespace
         }
         if (const std::optional<World::Creature> t = findTarget(held ? g_lastTarget : 0))
         {
-            if (!pointAt({t->at.x, t->at.y, t->at.z + kBodyHeight}))
+            const double up = t->creatureId == kThing ? kThingHeight : kBodyHeight;
+            if (!pointAt({t->at.x, t->at.y, t->at.z + up}))
             {
                 return false;
             }
@@ -186,7 +258,14 @@ namespace
     {
         if (!Menu::active())
         {
-            if (!aim(b, false))
+            g_collect = false;
+            const bool aimed = aim(b, false);
+            if (aimed && g_collect && b.vk == 'J' && collect())
+            {
+                LOG("Clicks: J collects (item at the hero's feet)");
+                return;
+            }
+            if (!aimed)
             {
                 if (b.vk == 'J')
                 {

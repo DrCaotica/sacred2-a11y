@@ -21,6 +21,8 @@ namespace GameCode
     uintptr_t findPointerTo(uintptr_t target);
     // A Lua function of the game by its registered name.
     uintptr_t luaFunction(std::string_view name);
+    // A Lua function registered by code ("lea r8, function; lea rdx, name; call register"), not by a table.
+    uintptr_t luaFunctionByCode(std::string_view name);
     // Follows `jmp rel32` thunks (the exe is linked incrementally).
     uintptr_t followJumps(uintptr_t code);
     // The target of the n-th `call rel32` in a function (0-based), thunks followed; 0 if none within `maxBytes`.

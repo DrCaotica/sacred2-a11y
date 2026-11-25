@@ -38,6 +38,31 @@ namespace World
         uint32_t ref = 0;
         std::string cls;
         Pos pos;
+        uint32_t type = 0;        // itemtype.txt id (+0xB0)
+    };
+
+    // An item lying on the ground (cItemBase, cEntityWeapon, cEntityArmor, cEntityShield outside an inventory).
+    struct GroundItem
+    {
+        const void* ptr = nullptr;
+        uint32_t ref = 0;
+        Vec3 at;
+        int layer = 0;
+        uint32_t type = 0;
+        uint32_t blueprint = 0;   // blueprint.txt id (+0x164)
+    };
+
+    // A thing of the world list (cObjectMgr + 0x70, its own refs): a chest, a barrel, a door, a mount.
+    struct WorldObject
+    {
+        const void* ptr = nullptr;
+        uint32_t ref = 0;
+        std::string cls;
+        Vec3 at;
+        int layer = 0;
+        uint32_t type = 0;
+        uint32_t loot = 0;        // +0xBC: what a container still holds (0 once opened)
+        uint32_t closed = 0;      // +0x138: 14 while an openable container is shut, 0 once opened (0 for decoration)
     };
 
     // A creature as the mod reports it.
@@ -46,7 +71,9 @@ namespace World
         const void* ptr = nullptr;
         uint32_t ref = 0;
         Vec3 at;
+        int layer = 0;             // Pos.sz: 0 the surface, 1, 2 the cave levels (navi files D1, D2)
         uint32_t creatureId = 0;   // creatures.txt id
+        uint32_t type = 0;         // itemtype.txt id (+0xB0): the subfamily tells animals from people
         uint32_t taskId = 0;       // quest.txt task creature id (named NPCs), 0 for the others
         uint32_t faction = 0;
         float health = 0;
@@ -69,5 +96,8 @@ namespace World
     std::vector<Creature> creatures();
     // Every entity of the object manager (with class names), for the dump.
     std::vector<Entity> entities();
+    std::vector<GroundItem> groundItems();
+    // The world list's chests, barrels, doors and mounts (trees and the like are left out).
+    std::vector<WorldObject> worldObjects();
     void dump(std::string& out);
 }

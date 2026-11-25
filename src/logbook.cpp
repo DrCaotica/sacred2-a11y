@@ -1,4 +1,5 @@
 #include "logbook.h"
+#include "questguide.h"
 #include "keys.h"
 #include "lang.h"
 #include "log.h"
@@ -343,6 +344,36 @@ namespace
         }
     }
 
+    // Enter on a quest: the guide follows it. The entry's click is "OnQuestClick(entry, step)".
+    void trackQuest()
+    {
+        const std::vector<Entry> list = entries(currentTab());
+        if (g_index < 0 || g_index >= static_cast<int>(list.size()) || !list[static_cast<size_t>(g_index)].el)
+        {
+            return;
+        }
+        const Entry& e = list[static_cast<size_t>(g_index)];
+        const std::string on = Rmlx::attr(e.el, "onclick");
+        const size_t open = on.find("OnQuestClick(");
+        if (open == std::string::npos)
+        {
+            return;
+        }
+        char* next = nullptr;
+        const uint32_t entry = static_cast<uint32_t>(std::strtoul(on.c_str() + open + 13, &next, 10));
+        while (next && (*next == ',' || *next == ' '))
+        {
+            ++next;
+        }
+        const uint32_t step = next ? static_cast<uint32_t>(std::strtoul(next, nullptr, 10)) : 0;
+        // The title: the entry's text up to its first comma ("Ende einer Reise - Beginn einer Reise, Hauptquest").
+        const std::string title = e.text.substr(0, e.text.find(", "));
+        if (!QuestGuide::track(entry, step, title))
+        {
+            Speech::say(Lang::tr("Für diese Quest kennt die Mod kein Ziel", "The mod knows no target for this quest"), false, "logbook");
+        }
+    }
+
     void switchTab(int delta)
     {
         const Tab next = static_cast<Tab>(((currentTab() + delta) % TabCount + TabCount) % TabCount);
@@ -408,5 +439,9 @@ void Logbook::frame()
     else if (Keys::repeated(VK_UP)) { g_index = g_index < 0 ? -1 : g_index - 1; sayEntry(false); }
     else if (Keys::pressed(VK_HOME)) { g_index = 0; sayEntry(false); }
     else if (Keys::pressed(VK_END)) { g_index = -1; sayEntry(false); }
-    else if (Keys::pressed(VK_RETURN) && g_index >= 0) { sayEntry(true); }
+    else if (Keys::pressed(VK_RETURN) && g_index >= 0)
+    {
+        sayEntry(true);
+        trackQuest();
+    }
 }

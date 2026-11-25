@@ -159,6 +159,36 @@ uintptr_t GameCode::luaFunction(std::string_view name)
     return followJumps(*reinterpret_cast<const uintptr_t*>(entry + 8));
 }
 
+uintptr_t GameCode::luaFunctionByCode(std::string_view name)
+{
+    const uintptr_t str = findString(name);
+    const Section text = section(".text");
+    if (!str || !text.start)
+    {
+        return 0;
+    }
+    const auto* p = reinterpret_cast<const uint8_t*>(text.start);
+    for (size_t i = 0; i + 7 <= text.size; ++i)
+    {
+        // lea rdx, [rip + rel32] -> the name
+        if (p[i] != 0x48 || p[i + 1] != 0x8D || p[i + 2] != 0x15)
+        {
+            continue;
+        }
+        const uintptr_t at = text.start + i;
+        if (at + 7 + static_cast<intptr_t>(*reinterpret_cast<const int32_t*>(p + i + 3)) != str)
+        {
+            continue;
+        }
+        // lea r8, [rip + rel32] -> the function, just before
+        if (i >= 7 && p[i - 7] == 0x4C && p[i - 6] == 0x8D && p[i - 5] == 0x05)
+        {
+            return followJumps(at + static_cast<intptr_t>(*reinterpret_cast<const int32_t*>(p + i - 4)));
+        }
+    }
+    return 0;
+}
+
 uintptr_t GameCode::followJumps(uintptr_t code)
 {
     for (int i = 0; i < 4 && code; ++i)

@@ -1,0 +1,545 @@
+#include "gamedata.h"
+#include "lang.h"
+#include "log.h"
+#include "util.h"
+
+#include <windows.h>
+
+#include <atomic>
+#include <cstring>
+#include <fstream>
+#include <sstream>
+#include <thread>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+namespace
+{
+    std::atomic<bool> g_ready{false};
+    bool g_started = false;
+
+    std::unordered_map<uint32_t, std::string> g_texts;
+    std::unordered_map<uint32_t, GameData::Type> g_types;
+    std::unordered_map<uint32_t, std::string> g_blueprints;
+    std::unordered_set<uint32_t> g_givers;
+    std::unordered_map<std::string, std::string> g_generic;   // "2H_SWORD" -> first name
+    const std::string kEmpty;
+
+    // Item names of named blueprints: the text key is the hash of this prefix and the blueprint id (found by
+    // matching global.res: 1144 of 2539 blueprints, e.g. 57 "Schwacher Heiltrank", 3111 "Kal'durs Erbe").
+    constexpr uint32_t kBlueprintNamePrefix = 549065396u;
+
+    std::string readAll(const std::wstring& path)
+    {
+        std::ifstream f(path, std::ios::binary);
+        std::stringstream ss;
+        ss << f.rdbuf();
+        return ss.str();
+    }
+
+    template <class T>
+    T rd(const std::string& d, size_t at)
+    {
+        T v{};
+        if (at + sizeof v <= d.size())
+        {
+            std::memcpy(&v, d.data() + at, sizeof v);
+        }
+        return v;
+    }
+
+    void appendUtf8(std::string& out, uint32_t cp)
+    {
+        if (cp < 0x80) out += static_cast<char>(cp);
+        else if (cp < 0x800) { out += static_cast<char>(0xC0 | (cp >> 6)); out += static_cast<char>(0x80 | (cp & 0x3F)); }
+        else if (cp < 0x10000) { out += static_cast<char>(0xE0 | (cp >> 12)); out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F)); out += static_cast<char>(0x80 | (cp & 0x3F)); }
+        else { out += static_cast<char>(0xF0 | (cp >> 18)); out += static_cast<char>(0x80 | ((cp >> 12) & 0x3F)); out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F)); out += static_cast<char>(0x80 | (cp & 0x3F)); }
+    }
+
+    // global.res: "L10C", version, n, m; uint32[n]; m entries {key, bit offset, length}; node count, nodes {uint16
+    // child0, uint16 child1, uint32 code point}; then the Huffman bit stream (lowest bit first, 0 = child0).
+    void loadTexts(const std::wstring& path)
+    {
+        const std::string d = readAll(path);
+        if (d.size() < 16 || d.compare(0, 4, "L10C") != 0)
+        {
+            LOG("GameData: {} not readable", Util::utf8(path));
+            return;
+        }
+        const uint32_t n = rd<uint32_t>(d, 8);
+        const uint32_t m = rd<uint32_t>(d, 12);
+        const size_t table = 16 + 4ull * n;
+        const size_t tree = table + 12ull * m;
+        const uint32_t count = rd<uint32_t>(d, tree);
+        struct Node { uint16_t c0, c1; uint32_t cp; };
+        std::vector<Node> nodes(count);
+        for (uint32_t i = 0; i < count; ++i)
+        {
+            const size_t at = tree + 4 + 8ull * i;
+            nodes[i] = {rd<uint16_t>(d, at), rd<uint16_t>(d, at + 2), rd<uint32_t>(d, at + 4)};
+        }
+        const size_t base = (tree + 4 + 8ull * count) * 8;
+        const size_t bits = d.size() * 8;
+        g_texts.reserve(m);
+        for (uint32_t i = 0; i < m; ++i)
+        {
+            const size_t e = table + 12ull * i;
+            const uint32_t key = rd<uint32_t>(d, e);
+            size_t b = base + rd<uint32_t>(d, e + 4);
+            const uint32_t length = rd<uint32_t>(d, e + 8);
+            std::string s;
+            bool ok = true;
+            for (uint32_t k = 0; k < length && ok; ++k)
+            {
+                uint32_t node = 0;
+                while (node < count && (nodes[node].c0 || nodes[node].c1))
+                {
+                    if (b >= bits)
+                    {
+                        ok = false;
+                        break;
+                    }
+                    node = ((static_cast<uint8_t>(d[b >> 3]) >> (b & 7)) & 1) ? nodes[node].c1 : nodes[node].c0;
+                    ++b;
+                }
+                if (ok && node < count)
+                {
+                    appendUtf8(s, nodes[node].cp);
+                }
+            }
+            if (ok)
+            {
+                g_texts.emplace(key, std::move(s));
+            }
+        }
+    }
+
+    // A quoted value after `key` within [from, to): key = "VALUE".
+    std::string quoted(const std::string& t, size_t from, size_t to, const char* key)
+    {
+        size_t at = t.find(key, from);
+        if (at == std::string::npos || at >= to)
+        {
+            return {};
+        }
+        const size_t q1 = t.find('"', at);
+        const size_t q2 = q1 == std::string::npos ? q1 : t.find('"', q1 + 1);
+        return q2 == std::string::npos || q2 >= to ? std::string() : t.substr(q1 + 1, q2 - q1 - 1);
+    }
+
+    // itemtype.txt: "newItemType = { ... subfamily = "..", classification = "..", ... }" then
+    // "mgr.typeCreate(N, newItemType);".
+    void loadTypes(const std::wstring& path)
+    {
+        const std::string t = readAll(path);
+        const std::string mark = "mgr.typeCreate(";
+        size_t blockStart = 0;
+        for (size_t at = t.find(mark); at != std::string::npos; at = t.find(mark, at + 1))
+        {
+            const uint32_t id = static_cast<uint32_t>(std::strtoul(t.c_str() + at + mark.size(), nullptr, 10));
+            const size_t begin = t.rfind("newItemType = {", at);
+            if (begin != std::string::npos && begin >= blockStart)
+            {
+                GameData::Type ty;
+                ty.subfamily = quoted(t, begin, at, "subfamily");
+                ty.classification = quoted(t, begin, at, "classification");
+                g_types[id] = std::move(ty);
+            }
+            blockStart = at;
+        }
+    }
+
+    // blueprint.txt: "newBlueprint = {\n  id = 57,\n  name = "potion_heal_small", ...".
+    void loadBlueprints(const std::wstring& path)
+    {
+        const std::string t = readAll(path);
+        const std::string mark = "newBlueprint = {";
+        for (size_t at = t.find(mark); at != std::string::npos; at = t.find(mark, at + 1))
+        {
+            const size_t idAt = t.find("id =", at);
+            const size_t next = t.find(mark, at + 1);
+            if (idAt == std::string::npos || (next != std::string::npos && idAt > next))
+            {
+                continue;
+            }
+            const uint32_t id = static_cast<uint32_t>(std::strtoul(t.c_str() + idAt + 4, nullptr, 10));
+            g_blueprints[id] = quoted(t, idAt, next == std::string::npos ? t.size() : next, "name =");
+        }
+    }
+
+    std::unordered_map<uint32_t, GameData::Quest> g_quests;
+    std::unordered_map<uint32_t, GameData::Place> g_taskCreatures;
+    std::unordered_map<uint32_t, GameData::Place> g_taskItems;
+    std::unordered_map<uint32_t, GameData::CreatureQuests> g_byCreature;
+
+    // The block that starts at `open` (the position of its "{"): [open, the matching "}"].
+    size_t blockEnd(const std::string& t, size_t open, size_t limit)
+    {
+        int depth = 0;
+        for (size_t i = open; i < limit; ++i)
+        {
+            if (t[i] == '{') ++depth;
+            else if (t[i] == '}' && --depth == 0) return i;
+        }
+        return limit;
+    }
+
+    // "name = {" inside [from, to): the block's range, false when missing.
+    bool subBlock(const std::string& t, size_t from, size_t to, const char* name, size_t& begin, size_t& end)
+    {
+        const size_t at = t.find(name, from);
+        if (at == std::string::npos || at >= to)
+        {
+            return false;
+        }
+        begin = t.find('{', at);
+        if (begin == std::string::npos || begin >= to)
+        {
+            return false;
+        }
+        end = blockEnd(t, begin, to);
+        return true;
+    }
+
+    // Every number after `key` in [from, to) ("taskcreature = 2981").
+    void numbersAfter(const std::string& t, size_t from, size_t to, const char* key, std::vector<uint32_t>& out)
+    {
+        const size_t n = std::strlen(key);
+        for (size_t at = t.find(key, from); at != std::string::npos && at < to; at = t.find(key, at + n))
+        {
+            size_t p = at + n;
+            while (p < to && (t[p] == ' ' || t[p] == '=' || t[p] == '{'))
+            {
+                ++p;
+            }
+            const uint32_t v = static_cast<uint32_t>(std::strtoul(t.c_str() + p, nullptr, 10));
+            if (v)
+            {
+                out.push_back(v);
+            }
+        }
+    }
+
+    double numberAfter(const std::string& t, size_t from, size_t to, const char* key)
+    {
+        const size_t at = t.find(key, from);
+        if (at == std::string::npos || at >= to)
+        {
+            return 0;
+        }
+        const size_t eq = t.find('=', at);
+        return eq == std::string::npos || eq >= to ? 0 : std::strtod(t.c_str() + eq + 1, nullptr);
+    }
+
+    // An area: "p1 = { x = .., y = .., z = .., layer = .. }, p2 = { ... }": its middle.
+    bool areaMiddle(const std::string& t, size_t from, size_t to, GameData::Place& out)
+    {
+        size_t b1, e1, b2, e2;
+        if (!subBlock(t, from, to, "p1 =", b1, e1) || !subBlock(t, e1, to, "p2 =", b2, e2))
+        {
+            return false;
+        }
+        out.x = (numberAfter(t, b1, e1, "x =") + numberAfter(t, b2, e2, "x =")) / 2;
+        out.y = (numberAfter(t, b1, e1, "y =") + numberAfter(t, b2, e2, "y =")) / 2;
+        out.z = 0;
+        out.layer = static_cast<int>(numberAfter(t, b1, e1, "layer ="));
+        return out.x != 0 || out.y != 0;
+    }
+
+    // quest.txt: quest.createQuest(N, { ... }), quest.createTaskCreature(N, { position = { sx, sy, layer , x, height,
+    // y, turn } }), quest.createTaskItem(N, { position = { x = .., y = .., z = .., layer = .. } }).
+    void loadQuests(const std::wstring& path)
+    {
+        const std::string t = readAll(path);
+        const auto each = [&](const std::string& mark, auto&& f) {
+            for (size_t at = t.find(mark); at != std::string::npos; at = t.find(mark, at + mark.size()))
+            {
+                const uint32_t id = static_cast<uint32_t>(std::strtoul(t.c_str() + at + mark.size(), nullptr, 10));
+                const size_t open = t.find('{', at);
+                if (open == std::string::npos)
+                {
+                    break;
+                }
+                f(id, open, blockEnd(t, open, t.size()));
+            }
+        };
+        each("quest.createTaskCreature(", [&](uint32_t id, size_t b, size_t e) {
+            size_t pb, pe;
+            if (!subBlock(t, b, e, "position =", pb, pe))
+            {
+                return;
+            }
+            double v[7] = {};
+            const char* p = t.c_str() + pb + 1;
+            for (double& x : v)
+            {
+                char* next = nullptr;
+                x = std::strtod(p, &next);
+                p = next;
+                while (*p == ' ' || *p == ',' || *p == '\n' || *p == '\r' || *p == '\t')
+                {
+                    ++p;
+                }
+            }
+            g_taskCreatures[id] = {v[0] * 3200.0 + v[3], v[1] * 3200.0 + v[5], v[4], static_cast<int>(v[2])};
+        });
+        each("quest.createTaskItem(", [&](uint32_t id, size_t b, size_t e) {
+            size_t pb, pe;
+            if (subBlock(t, b, e, "position =", pb, pe))
+            {
+                g_taskItems[id] = {numberAfter(t, pb, pe, "x ="), numberAfter(t, pb, pe, "y ="), numberAfter(t, pb, pe, "z ="),
+                    static_cast<int>(numberAfter(t, pb, pe, "layer ="))};
+            }
+        });
+        each("quest.createQuest(", [&](uint32_t id, size_t b, size_t e) {
+            GameData::Quest q;
+            size_t sb, se;
+            if (subBlock(t, b, e, "questgiver = {", sb, se))
+            {
+                std::vector<uint32_t> g;
+                numbersAfter(t, sb, se, "taskcreature", g);
+                if (!g.empty())
+                {
+                    q.giver = g.front();
+                    g_givers.insert(q.giver);
+                }
+            }
+            {
+                std::vector<uint32_t> r;
+                numbersAfter(t, b, e, "reportcompletion_to", r);
+                q.reportTo = r.empty() ? 0 : r.front();
+            }
+            if (subBlock(t, b, e, "questKill = {", sb, se))
+            {
+                numbersAfter(t, sb, se, "taskcreature", q.creatures);
+            }
+            if (subBlock(t, b, e, "questRescue = {", sb, se))
+            {
+                size_t vb, ve;
+                if (subBlock(t, sb, se, "victims = {", vb, ve))
+                {
+                    numbersAfter(t, vb, ve, "victim0 =", q.creatures);
+                    numbersAfter(t, vb, ve, "victim1 =", q.creatures);
+                }
+            }
+            if (subBlock(t, b, e, "questCollect = {", sb, se))
+            {
+                numbersAfter(t, sb, se, "taskcreature", q.creatures);
+                numbersAfter(t, sb, se, "taskitem", q.items);
+            }
+            if (subBlock(t, b, e, "questReach = {", sb, se))
+            {
+                // stations0 = { ... p1, p2 ... }, stations1 ...
+                for (size_t from = sb; from < se;)
+                {
+                    size_t xb, xe;
+                    if (!subBlock(t, from, se, "stations", xb, xe))
+                    {
+                        break;
+                    }
+                    GameData::Place p;
+                    if (areaMiddle(t, xb, xe, p))
+                    {
+                        q.areas.push_back(p);
+                    }
+                    from = xe + 1;
+                }
+            }
+            if (subBlock(t, b, e, "target_area = {", sb, se))
+            {
+                GameData::Place p;
+                if (areaMiddle(t, sb, se, p))
+                {
+                    q.areas.push_back(p);
+                }
+            }
+            if (q.giver)
+            {
+                g_byCreature[q.giver].gives.push_back(id);
+            }
+            if (q.reportTo || q.giver)
+            {
+                g_byCreature[q.reportTo ? q.reportTo : q.giver].takes.push_back(id);
+            }
+            g_quests[id] = std::move(q);
+        });
+    }
+
+    // Itemnames.csv (Latin-1): "NGCLF_2H_SWORD;Bihänder,1;Großklinge,2;...".
+    void loadGeneric(const std::wstring& path)
+    {
+        std::istringstream in(readAll(path));
+        std::string line;
+        while (std::getline(in, line))
+        {
+            const size_t semi = line.find(';');
+            if (semi == std::string::npos || line.compare(0, 6, "NGCLF_") != 0)
+            {
+                continue;
+            }
+            const size_t comma = line.find_first_of(",;\r", semi + 1);
+            std::string word;
+            for (char c : line.substr(semi + 1, comma == std::string::npos ? std::string::npos : comma - semi - 1))
+            {
+                appendUtf8(word, static_cast<uint8_t>(c));
+            }
+            g_generic[line.substr(6, semi - 6)] = word;
+        }
+    }
+
+    void run()
+    {
+        const std::wstring dir = Util::gameDir();
+        const std::wstring locale = dir + (Lang::german() ? L"\\locale\\de_DE" : L"\\locale\\en_UK");
+        loadTexts(locale + L"\\global.res");
+        loadTypes(dir + L"\\scripts\\shared\\itemtype.txt");
+        loadBlueprints(dir + L"\\scripts\\server\\blueprint.txt");
+        loadQuests(dir + L"\\scripts\\server\\quest.txt");
+        loadGeneric(locale + L"\\Itemnames.csv");
+        LOG("GameData: {} texts, {} types, {} blueprints, {} quests, {} quest givers, {} task creatures, {} item classes",
+            g_texts.size(), g_types.size(), g_blueprints.size(), g_quests.size(), g_givers.size(), g_taskCreatures.size(), g_generic.size());
+        g_ready = true;
+    }
+}
+
+void GameData::start()
+{
+    if (g_started)
+    {
+        return;
+    }
+    g_started = true;
+    std::thread(run).detach();
+}
+
+bool GameData::ready()
+{
+    return g_ready;
+}
+
+uint32_t GameData::textKey(uint32_t prefix, uint32_t number)
+{
+    uint32_t h = prefix;
+    for (char c : std::to_string(number))
+    {
+        h = h * 113u + static_cast<uint8_t>(c);
+    }
+    return h;
+}
+
+const std::string& GameData::text(uint32_t key)
+{
+    if (!g_ready)
+    {
+        return kEmpty;
+    }
+    const auto it = g_texts.find(key);
+    return it == g_texts.end() ? kEmpty : it->second;
+}
+
+const GameData::Type* GameData::type(uint32_t id)
+{
+    if (!g_ready)
+    {
+        return nullptr;
+    }
+    const auto it = g_types.find(id);
+    return it == g_types.end() ? nullptr : &it->second;
+}
+
+const std::string& GameData::blueprintName(uint32_t id)
+{
+    if (!g_ready)
+    {
+        return kEmpty;
+    }
+    const auto it = g_blueprints.find(id);
+    return it == g_blueprints.end() ? kEmpty : it->second;
+}
+
+const std::string& GameData::blueprintText(uint32_t id)
+{
+    return text(textKey(kBlueprintNamePrefix, id));
+}
+
+bool GameData::questGiver(uint32_t taskId)
+{
+    return g_ready && taskId && g_givers.contains(taskId);
+}
+
+std::string GameData::genericName(const std::string& classification)
+{
+    if (!g_ready || !classification.starts_with("CLF_"))
+    {
+        return {};
+    }
+    const std::string key = classification.substr(4);
+    if (const auto it = g_generic.find(key); it != g_generic.end())
+    {
+        return it->second;
+    }
+    // The item classes are finer than the name table's: CLF_HELMET_OPEN -> HELMET_..., CLF_ARM_SCALE -> BRACERS_...
+    std::string head = key.substr(0, key.find('_'));
+    static const std::pair<const char*, const char*> kAlias[] = {{"ARM", "BRACERS"}, {"HEAD", "HELMET"}, {"VOLLHELM", "HELMET"},
+        {"KAPPE", "COWL"}, {"MUTZE", "COWL"}, {"REIF", "HELMET"}, {"ROBE", "CHEST"}, {"PLATEMAIL", "CHEST"}, {"SCALEMAIL", "CHEST"},
+        {"RINGMAIL", "CHEST"}, {"CHAINMAIL", "CHEST"}, {"LEATHERMAIL", "CHEST"}, {"HORSEBOW", "SHORTBOW"}, {"BATTERY", "BATTERY"},
+        {"T", "BRACERS"}};
+    for (const auto& [from, to] : kAlias)
+    {
+        if (head == from)
+        {
+            head = to;
+        }
+    }
+    for (const auto& [k, v] : g_generic)
+    {
+        if (k == head || k.starts_with(head + "_"))
+        {
+            return v;
+        }
+    }
+    return {};
+}
+
+const GameData::Quest* GameData::quest(uint32_t id)
+{
+    if (!g_ready)
+    {
+        return nullptr;
+    }
+    const auto it = g_quests.find(id);
+    return it == g_quests.end() ? nullptr : &it->second;
+}
+
+bool GameData::taskCreaturePlace(uint32_t id, Place& out)
+{
+    const auto it = g_ready ? g_taskCreatures.find(id) : g_taskCreatures.end();
+    if (it == g_taskCreatures.end())
+    {
+        return false;
+    }
+    out = it->second;
+    return true;
+}
+
+bool GameData::taskItemPlace(uint32_t id, Place& out)
+{
+    const auto it = g_ready ? g_taskItems.find(id) : g_taskItems.end();
+    if (it == g_taskItems.end())
+    {
+        return false;
+    }
+    out = it->second;
+    return true;
+}
+
+const GameData::CreatureQuests* GameData::questsOf(uint32_t taskId)
+{
+    if (!g_ready || !taskId)
+    {
+        return nullptr;
+    }
+    const auto it = g_byCreature.find(taskId);
+    return it == g_byCreature.end() ? nullptr : &it->second;
+}

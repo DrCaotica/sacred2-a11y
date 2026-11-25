@@ -7,6 +7,7 @@
 #include "menu.h"
 #include "speech.h"
 #include "world.h"
+#include "worldsounds.h"
 
 #include <windows.h>
 #include <algorithm>
@@ -17,14 +18,17 @@
 
 namespace
 {
-    // What a seeing player has on the screen, roughly: the view reaches about 30 m around the hero. Creatures far
+    // What a seeing player has around him: 30 m around the hero, and whatever else is on the screen (as the sounds). Creatures far
     // above or below (on a cliff, in a cellar) are left out.
     constexpr double kRange = 1200.0;
     constexpr double kHeightRange = 400.0;
     // Said as "oben" / "unten" from here on (about 3 m).
     constexpr double kHeightSaid = 120.0;
 
-    enum Group { All, Enemies, Others, GroupCount };
+    enum Group { All, Enemies, Others, Things, GroupCount };
+
+    // Chests (from the world list, own refs) get this bit in the cursor's key; items share the creatures' refs.
+    constexpr uint32_t kContainerBit = 0x40000000u;
 
     Group g_group = All;
     uint32_t g_cursorRef = 0;      // the creature under the cursor (by its ref, which stays while it lives)
@@ -37,6 +41,7 @@ namespace
         case All: return Lang::tr("Alles", "Everything");
         case Enemies: return Lang::tr("Gegner", "Enemies");
         case Others: return Lang::tr("Figuren", "Characters");
+        case Things: return Lang::tr("Truhen und Gegenstände", "Chests and items");
         default: return "";
         }
     }
@@ -50,7 +55,15 @@ namespace
         double forward = 0;   // along the camera's view on the ground
         double right = 0;
         double dz = 0;
+        bool thing = false;   // a chest or an item (c holds its key, place and name)
     };
+
+    // On the screen: what the player sees, and what sounds (WorldSounds) - farther than kRange when the view reaches.
+    bool onScreen(const World::Vec3& at)
+    {
+        double nx = 0, ny = 0;
+        return World::toScreen({at.x, at.y, at.z + 30}, nx, ny) && std::abs(nx) <= 1.0 && std::abs(ny) <= 1.0;
+    }
 
     bool snapshot(std::vector<Entry>& out)
     {
@@ -67,7 +80,8 @@ namespace
             const double dy = cr.at.y - h.y;
             const double d = std::hypot(dx, dy);
             const double dz = cr.at.z - h.z;
-            if (d > kRange || std::abs(dz) > kHeightRange)
+            // A cave lies under the same place as the land above it: only the hero's own level counts.
+            if ((d > kRange && !onScreen(cr.at)) || std::abs(dz) > kHeightRange || cr.layer != hp.sz)
             {
                 continue;
             }
@@ -81,7 +95,7 @@ namespace
                 }
                 cr.name = Lang::tr("Gegner", "Enemy");
             }
-            if ((g_group == Enemies && !cr.hostile) || (g_group == Others && cr.hostile))
+            if ((g_group == Enemies && !cr.hostile) || (g_group == Others && cr.hostile) || g_group == Things)
             {
                 continue;
             }
@@ -93,6 +107,41 @@ namespace
             e.dz = dz;
             e.c = std::move(cr);
             out.push_back(std::move(e));
+        }
+        if (g_group == All || g_group == Things)
+        {
+            const auto add = [&](uint32_t key, const World::Vec3& at, int layer, std::string name) {
+                const double dx = at.x - h.x;
+                const double dy = at.y - h.y;
+                const double d = std::hypot(dx, dy);
+                if ((d > kRange && !onScreen(at)) || std::abs(at.z - h.z) > kHeightRange || layer != hp.sz)
+                {
+                    return;
+                }
+                Entry e;
+                e.thing = true;
+                e.c.ref = key;
+                e.c.at = at;
+                e.c.layer = layer;
+                e.c.name = std::move(name);
+                e.distance = d;
+                Directions::relative(dx, dy, e.forward, e.right);
+                e.dx = dx;
+                e.dy = dy;
+                e.dz = at.z - h.z;
+                out.push_back(std::move(e));
+            };
+            for (const World::WorldObject& o : World::worldObjects())
+            {
+                if (WorldSounds::isContainer(o))
+                {
+                    add(kContainerBit | o.ref, o.at, o.layer, WorldSounds::containerName(o));
+                }
+            }
+            for (const World::GroundItem& it : World::groundItems())
+            {
+                add(it.ref, it.at, it.layer, WorldSounds::itemName(it));
+            }
         }
         std::sort(out.begin(), out.end(), [](const Entry& a, const Entry& b) { return a.distance < b.distance; });
         return true;
@@ -128,6 +177,7 @@ namespace
         {
         case Enemies: return Lang::tr("Keine Gegner in der Nähe", "No enemies nearby");
         case Others: return Lang::tr("Niemand in der Nähe", "Nobody nearby");
+        case Things: return Lang::tr("Keine Truhen oder Gegenstände in der Nähe", "No chests or items nearby");
         default: return Lang::tr("Nichts in der Nähe", "Nothing nearby");
         }
     }
@@ -211,6 +261,22 @@ void Nearby::frame()
     {
         return;
     }
+    // Going down into a cave level or back up (Pos.sz: 0 the surface; navi files D1, D2 below it).
+    {
+        static int lastLayer = -1;
+        World::Pos hp;
+        if (World::heroPos(hp) && hp.sz != lastLayer)
+        {
+            if (lastLayer >= 0)
+            {
+                LOG("Nearby: hero layer {} -> {}", lastLayer, hp.sz);
+                Speech::say(hp.sz == 0 ? std::string(Lang::tr("Oberfläche", "Surface"))
+                                       : std::format("{} {}", Lang::tr("Untergrund, Ebene", "Underground, level"), hp.sz),
+                    false, "layer");
+            }
+            lastLayer = hp.sz;
+        }
+    }
     // The camera's view as a compass word: said when it turned and has stood still for a moment in another
     // direction (A/D, the pad), and on Home.
     {
@@ -280,8 +346,15 @@ void Nearby::frame()
             Speech::say(Lang::tr("Erst mit den Pfeilen eine Figur wählen", "First choose a creature with the arrows"), true, "nearby");
             return;
         }
-        const World::Creature& c = list[static_cast<size_t>(i)].c;
-        Guide::setCreature(c.ref, c.at, c.name);
+        const Entry& e = list[static_cast<size_t>(i)];
+        if (e.thing)
+        {
+            Guide::setPlace(e.c.at, e.c.name);   // chests and items stay where they are
+        }
+        else
+        {
+            Guide::setCreature(e.c.ref, e.c.at, e.c.name);
+        }
     }
 }
 
@@ -289,4 +362,54 @@ bool Nearby::selected(uint32_t& ref)
 {
     ref = g_cursorRef;
     return g_hasCursor;
+}
+
+void Nearby::select(uint32_t ref)
+{
+    g_cursorRef = ref;
+    g_hasCursor = true;
+}
+
+bool Nearby::selectedThing(World::Vec3& at, std::string& name)
+{
+    if (!g_hasCursor)
+    {
+        return false;
+    }
+    const Group keep = g_group;
+    g_group = Things;
+    std::vector<Entry> list;
+    const bool ok = snapshot(list);
+    g_group = keep;
+    if (!ok)
+    {
+        return false;
+    }
+    for (const Entry& e : list)
+    {
+        if (e.c.ref == g_cursorRef)
+        {
+            at = e.c.at;
+            name = e.c.name;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Nearby::nearestThing(double reach, World::Vec3& at, std::string& name, uint32_t& key)
+{
+    const Group keep = g_group;
+    g_group = Things;
+    std::vector<Entry> list;
+    const bool ok = snapshot(list);
+    g_group = keep;
+    if (!ok || list.empty() || list.front().distance > reach)
+    {
+        return false;
+    }
+    at = list.front().c.at;
+    name = list.front().c.name;
+    key = list.front().c.ref;
+    return true;
 }

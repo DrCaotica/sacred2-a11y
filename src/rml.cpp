@@ -35,6 +35,23 @@ Rml::ElementDocument* Rmlx::visibleDocument(const std::string& title)
     return nullptr;
 }
 
+std::vector<Rml::ElementDocument*> Rmlx::visibleDocuments(const std::string& title)
+{
+    std::vector<Rml::ElementDocument*> out;
+    if (Rml::Context* ctx = Rml::GetContext(0))
+    {
+        for (int i = 0; i < ctx->GetNumDocuments(); ++i)
+        {
+            Rml::ElementDocument* d = ctx->GetDocument(i);
+            if (d && d->IsVisible() && d->GetTitle() == title)
+            {
+                out.push_back(d);
+            }
+        }
+    }
+    return out;
+}
+
 std::string Rmlx::attr(const Rml::Element* e, const std::string& name)
 {
     const Rml::Variant* v = e->GetAttribute(name);

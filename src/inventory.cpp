@@ -1,4 +1,5 @@
 #include "inventory.h"
+#include "bindings.h"
 #include "keys.h"
 #include "lang.h"
 #include "log.h"
@@ -60,7 +61,31 @@ namespace
 
     Rml::ElementDocument* visibleDocument(const char* title) { return Rmlx::visibleDocument(title); }
 
-    Rml::ElementDocument* inventoryDocument() { return visibleDocument("ingame_Inventory"); }
+    // The backpack, or another grid of the same kind (background-grid and inventory-container): a trader's goods
+    // (trader_items), the player chest the carrier slave brings (ingame_PlayerChest).
+    Rml::ElementDocument* otherGrid()
+    {
+        Rml::ElementDocument* d = visibleDocument("trader_items");
+        return d ? d : visibleDocument("ingame_PlayerChest");
+    }
+
+    Rml::ElementDocument* inventoryDocument()
+    {
+        Rml::ElementDocument* d = visibleDocument("ingame_Inventory");
+        return d ? d : otherGrid();
+    }
+
+    // At a trader or the chest: the grid is not the backpack and there is no equipment.
+    bool atTrader() { return !visibleDocument("ingame_Inventory") && otherGrid() != nullptr; }
+
+    const char* gridName()
+    {
+        if (!atTrader())
+        {
+            return Lang::tr("Rucksack", "Backpack");
+        }
+        return visibleDocument("trader_items") ? Lang::tr("Ware des Händlers", "Trader's goods") : Lang::tr("Spielertruhe", "Player chest");
+    }
 
     // ---- The tooltip ------------------------------------------------------------------------------------------
 
@@ -199,6 +224,7 @@ namespace
     {
         if (const Item* it = itemAt(g, g_col, g_row))
         {
+            it->el->ScrollIntoView(false);   // a trader's goods scroll
             Mouse::moveToElement(it->el);
             waitForTip({}, quantityOf(*it));
             return;
@@ -304,6 +330,44 @@ namespace
         {
             collectSlots(doc->GetElementById("inventory-equip-panel"), out);
         }
+        if (atTrader())
+        {
+            return out;
+        }
+        // The weapons: the weapon slots of the HUD's left bar (F1-F5), which the equipment panel leads to.
+        for (Rml::ElementDocument* d : Rmlx::visibleDocuments("hud_taskBarActionSlots"))
+        {
+            for (int k = 0; k < 5; ++k)
+            {
+                Rml::Element* b = d->GetElementById(std::format("slot-{}", k).c_str());
+                if (!b || b->IsClassSet("hudSlotCA"))
+                {
+                    break;   // the combat arts bar
+                }
+                Slot s;
+                s.el = b;
+                s.name = std::format("{} {}", Lang::tr("Waffenplatz", "Weapon slot"), k + 1);
+                const std::string key = Bindings::keyOf(std::format("binding_weapon_{}", k + 1));
+                if (!key.empty())
+                {
+                    s.name += std::format(", {} {}", Lang::tr("Taste", "key"), key);
+                }
+                if (b->IsClassSet("active-weapon-slot"))
+                {
+                    s.name += Lang::tr(", aktiv", ", active");
+                }
+                if (b->IsPseudoClassSet("disabled"))
+                {
+                    s.name += Lang::tr(", gesperrt", ", locked");
+                }
+                for (int i = 0; i < b->GetNumChildren(false); ++i)
+                {
+                    Rml::Element* c = b->GetChild(i);
+                    s.filled |= c && c->IsClassSet("icon-item");
+                }
+                out.push_back(s);
+            }
+        }
         return out;
     }
 
@@ -341,7 +405,7 @@ namespace
     {
         static const char* de[] = {"Rucksack", "Ausrüstung", "Filter und Knöpfe"};
         static const char* en[] = {"Backpack", "Equipment", "Filters and buttons"};
-        Speech::say(Lang::german() ? de[g_area] : en[g_area], true, "area");
+        Speech::say(g_area == Backpack ? gridName() : Lang::german() ? de[g_area] : en[g_area], true, "area");
         if (g_area == Backpack)
         {
             Grid g;
@@ -369,7 +433,7 @@ namespace
         if (readGrid(g))
         {
             LOG("Inventory: grid {}x{} cell {:.1f} at {:.0f},{:.0f}, {} items", g.cols, g.rows, g.cell, g.x, g.y, g.items.size());
-            Speech::say(std::format("{}, {}", Lang::tr("Rucksack", "Backpack"), countText(g.items.size())), false, "area");
+            Speech::say(std::format("{}, {}", gridName(), countText(g.items.size())), false, "area");
             sayCell(g);
         }
     }
@@ -474,12 +538,16 @@ bool Inventory::sayCurrent()
 
 void Inventory::frame()
 {
-    const bool open = inventoryDocument() != nullptr;
-    if (open && !g_open)
+    // The trader's tabs switch between his goods and the backpack: a new grid, said like a new window.
+    static Rml::ElementDocument* shown = nullptr;
+    Rml::ElementDocument* now = inventoryDocument();
+    const bool open = now != nullptr;
+    if (open && (!g_open || now != shown))
     {
         g_open = true;
         opened();
     }
+    shown = now;
     g_open = open;
     if (!open)
     {
@@ -500,7 +568,12 @@ void Inventory::frame()
     }
     if (Keys::pressed(VK_TAB) && !Keys::ctrl())
     {
-        g_area = static_cast<Area>(((g_area + (Keys::shift() ? -1 : 1)) % AreaCount + AreaCount) % AreaCount);
+        const int step = Keys::shift() ? -1 : 1;
+        g_area = static_cast<Area>(((g_area + step) % AreaCount + AreaCount) % AreaCount);
+        if (g_area == Equipment && atTrader())
+        {
+            g_area = static_cast<Area>(((g_area + step) % AreaCount + AreaCount) % AreaCount);   // a trader has none
+        }
         sayArea();
         return;
     }

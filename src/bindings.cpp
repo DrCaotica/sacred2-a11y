@@ -67,6 +67,18 @@ std::string Bindings::actionOf(const std::string& key)
     return it == g_byKey.end() ? std::string() : it->second;
 }
 
+std::string Bindings::keyOf(const std::string& action)
+{
+    for (const auto& [key, a] : g_byKey)
+    {
+        if (a == action)
+        {
+            return key;
+        }
+    }
+    return {};
+}
+
 std::string Bindings::spoken(const std::string& action)
 {
     struct Name { const char* id; const char* de; const char* en; };
@@ -78,7 +90,7 @@ std::string Bindings::spoken(const std::string& action)
         {"binding_attributes", "Charakterwerte", "attributes"},
         {"binding_minimap0", "Minikarte", "minimap"},
         {"binding_heal", "Heiltrank", "healing potion"},
-        {"binding_godspell", "Gottesgabe", "god's gift"},
+        {"binding_godspell", "Göttliche Gabe", "divine gift"},
         {"binding_autocollect", "Aufsammeln", "collect"},
     };
     for (const Name& n : names)

@@ -1,4 +1,6 @@
 #include "hud.h"
+#include "world.h"
+#include "menu.h"
 #include "lang.h"
 #include "log.h"
 #include "rml.h"
@@ -98,6 +100,51 @@ namespace
     }
 }
 
+namespace
+{
+    bool g_quiet = false;
+
+    // Watching rather than playing (see Hud::quiet).
+    void watchQuiet(Rml::Context* ctx)
+    {
+        bool bars = false;
+        bool fade = false;
+        bool loading = false;
+        bool hudShown = false;
+        if (Rml::ElementDocument* d = document(ctx, "fadeScreen"))
+        {
+            Rml::Element* b = d->GetElementById("blackbars");
+            Rml::Element* o = d->GetElementById("overlay");
+            bars = d->IsVisible(false) && b && b->IsVisible(false);
+            fade = d->IsVisible(false) && o && o->IsVisible(false);
+        }
+        if (Rml::ElementDocument* d = document(ctx, "loadingScreen"))
+        {
+            loading = d->IsVisible(false);
+        }
+        // The hero's portrait and the task bar: shown while one plays, hidden in cut scenes (and behind windows).
+        for (const char* title : {"hud_characterDetails", "hud_taskBarCenter"})
+        {
+            if (Rml::ElementDocument* d = document(ctx, title))
+            {
+                hudShown |= d->IsVisible(false);
+            }
+        }
+        const bool hudHidden = World::hero() && !hudShown && !Menu::active();
+        const bool quiet = bars || fade || loading || hudHidden;
+        if (quiet != g_quiet)
+        {
+            g_quiet = quiet;
+            LOG("Hud: {} (bars {}, fade {}, loading {}, hud hidden {})", quiet ? "quiet" : "play", bars, fade, loading, hudHidden);
+        }
+    }
+}
+
+bool Hud::quiet()
+{
+    return g_quiet;
+}
+
 void Hud::frame()
 {
     Rml::Context* ctx = Rml::GetContext(0);
@@ -105,6 +152,7 @@ void Hud::frame()
     {
         return;
     }
+    watchQuiet(ctx);
     watchLoading(ctx);
     watchCutscene(ctx);
     watchFadingTexts(ctx);

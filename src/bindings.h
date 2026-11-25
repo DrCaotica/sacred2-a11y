@@ -13,4 +13,6 @@ namespace Bindings
     std::string actionOf(const std::string& key);
     // The action's name for speech, in the mod's language when known ("Kampfkünste"), else the action's id.
     std::string spoken(const std::string& action);
+    // The key bound to an action on its own, by the game's name ("6", "SPACE"); empty if none.
+    std::string keyOf(const std::string& action);
 }
