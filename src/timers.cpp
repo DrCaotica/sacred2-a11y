@@ -14,6 +14,7 @@
 #include <windows.h>
 #include <RmlUi/Core.h>
 
+#include <algorithm>
 #include <cmath>
 #include <format>
 #include <map>
@@ -41,6 +42,7 @@ namespace
         std::string name;         // what is on it
         std::string keyName;      // the key that uses it ("1", "G")
         float value = -1;
+        int buff = -1;            // a buff slot: 1 switched on, 0 off (Sacred 2's buffs last until switched off)
     };
 
     std::map<std::string, Gauge> g_gauges;
@@ -56,7 +58,7 @@ namespace
         for (int i = 0; e && i < e->GetNumChildren(false); ++i)
         {
             Rml::Element* c = e->GetChild(i);
-            if (c && !Rmlx::isTextNode(c) && c->IsClassSet("icon"))
+            if (c && !Rmlx::isTextNode(c) && (c->IsClassSet("icon") || c->IsClassSet("icon-buff")))
             {
                 return Rmlx::attr(c, "sprite");
             }
@@ -134,8 +136,11 @@ namespace
                     continue;
                 }
                 Rml::Element* g = gaugeIn(b);
+                // The buff slot's key (or a click) switches the buff on and off; on, the slot is :selected (checked in
+                // the game: Kampfhaltung on raised Schlaghagel's damage and its regeneration time).
                 out.push_back({std::format("buff{}", k), CombatArts::nameOfSprite(sprite),
-                    Bindings::keyOf(std::format("binding_buff_{}", k + 1)), g ? gaugeValue(g) : -1.0f});
+                    Bindings::keyOf(std::format("binding_buff_{}", k + 1)), g ? gaugeValue(g) : -1.0f,
+                    b->IsPseudoClassSet("selected") ? 1 : 0});
             }
             if (Rml::Element* g = d->GetElementById("god-spell-gauge"))
             {
@@ -214,12 +219,64 @@ namespace
         }
     }
 
+    // A gauge of the hero portrait (hud_characterDetails) as a share 0..1: the game draws share * 0.8 + 0.1 (found in
+    // its HUD code; full health = 0.9, an empty shield = 0.1). -1 when not shown.
+    float portraitShare(const char* id)
+    {
+        Rml::ElementDocument* d = Rmlx::visibleDocument("hud_characterDetails");
+        Rml::Element* g = d ? d->GetElementById(id) : nullptr;
+        const float v = g ? gaugeValue(g) : -1.0f;
+        return v < 0 ? -1.0f : std::clamp((v - 0.1f) / 0.8f, 0.0f, 1.0f);
+    }
+
+    // "Gesundheit 120 von 186, 65 Prozent", the shield when there is one. Sacred 2 has no mana: combat arts only
+    // recharge.
+    std::string healthText()
+    {
+        const float share = portraitShare("health-gauge");
+        float now = 0;
+        std::string t;
+        if (World::heroHealth(now) && now >= 0)
+        {
+            const double cur = std::ceil(now);
+            if (share > 0.01f)
+            {
+                const double max = std::round(now / share);
+                t = std::format("{} {:.0f} {} {:.0f}, {:.0f} {}", Lang::tr("Gesundheit", "Health"), cur, Lang::tr("von", "of"),
+                    std::max(max, cur), std::round(share * 100), Lang::tr("Prozent", "percent"));
+            }
+            else
+            {
+                t = std::format("{} {:.0f}", Lang::tr("Gesundheit", "Health"), cur);
+            }
+        }
+        else if (share >= 0)
+        {
+            t = std::format("{} {:.0f} {}", Lang::tr("Gesundheit", "Health"), std::round(share * 100), Lang::tr("Prozent", "percent"));
+        }
+        const float shield = portraitShare("shield-gauge");
+        if (shield > 0.005f)
+        {
+            t += std::format("{}{} {:.0f} {}", t.empty() ? "" : ", ", Lang::tr("Schild", "Shield"), std::round(shield * 100),
+                Lang::tr("Prozent", "percent"));
+        }
+        return t.empty() ? t : t + ". ";
+    }
+
     void sayAll()
     {
+        const std::string health = healthText();
         std::vector<std::string> recharging;
         std::vector<std::string> ready;
+        std::vector<std::string> on;
+        std::vector<std::string> off;
         for (const Slot& s : slots())
         {
+            if (s.buff >= 0)
+            {
+                (s.buff ? on : off).push_back(s.name);
+                continue;
+            }
             const auto it = g_gauges.find(s.key);
             if (it != g_gauges.end() && it->second.moving)
             {
@@ -232,12 +289,31 @@ namespace
                 ready.push_back(s.name);
             }
         }
+        std::string buffs;
+        if (!on.empty())
+        {
+            buffs += Lang::tr("Buff an: ", "Buff on: ");
+            for (size_t i = 0; i < on.size(); ++i)
+            {
+                buffs += (i ? ", " : "") + on[i];
+            }
+            buffs += ". ";
+        }
+        if (!off.empty())
+        {
+            buffs += Lang::tr("Buff aus: ", "Buff off: ");
+            for (size_t i = 0; i < off.size(); ++i)
+            {
+                buffs += (i ? ", " : "") + off[i];
+            }
+            buffs += ". ";
+        }
         if (recharging.empty() && ready.empty())
         {
-            Speech::say(Lang::tr("Keine Kampfkünste auf den Plätzen", "No combat arts on the slots"), true, "timers");
+            Speech::say(health + buffs + Lang::tr("Keine Kampfkünste auf den Plätzen", "No combat arts on the slots"), true, "timers");
             return;
         }
-        std::string t;
+        std::string t = health + buffs;
         if (!recharging.empty())
         {
             t = Lang::tr("Lädt: ", "Recharging: ");
@@ -261,15 +337,28 @@ namespace
 
 void Timers::frame()
 {
+    static std::map<std::string, std::pair<std::string, int>> buffs;   // slot -> the buff on it, on/off
     if (!World::hero())
     {
         g_gauges.clear();
+        buffs.clear();
         return;
     }
     const ULONGLONG now = GetTickCount64();
     for (const Slot& s : slots())
     {
         update(s, now);
+        if (s.buff < 0)
+        {
+            continue;
+        }
+        auto it = buffs.find(s.key);
+        if (it != buffs.end() && it->second.first == s.name && it->second.second != s.buff && !Hud::quiet())
+        {
+            LOG("Timers: buff {} {}", s.name, s.buff ? "on" : "off");
+            Speech::say(std::format("{} {}", s.name, s.buff ? Lang::tr("an", "on") : Lang::tr("aus", "off")), true, "buff");
+        }
+        buffs[s.key] = {s.name, s.buff};
     }
     if (Keys::pressed('B') && Keys::gameHasFocus() && !Keys::ctrl() && !Keys::alt() && !Keys::shift() && !Menu::active())
     {

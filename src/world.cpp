@@ -118,6 +118,18 @@ namespace
         }
     }
 
+    float readF32(const void* p, uint32_t offset)
+    {
+        __try
+        {
+            return *reinterpret_cast<const float*>(static_cast<const char*>(p) + offset);
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return 0;
+        }
+    }
+
     uint32_t readU32(const void* p, uint32_t offset)
     {
         __try
@@ -311,6 +323,10 @@ std::vector<World::WorldObject> World::worldObjects()
         o.type = readU32(e, 0xb0);
         o.loot = readU32(e, 0xbc);
         o.closed = readU32(e, 0x138);
+        o.rot[0] = readF32(e, 0x30);
+        o.rot[1] = readF32(e, 0x34);
+        o.rot[2] = readF32(e, 0x40);
+        o.rot[3] = readF32(e, 0x44);
         out.push_back(std::move(o));
     }
     return out;
@@ -324,17 +340,6 @@ namespace
     constexpr uint32_t kHealth = 0x1B0;       // float
     constexpr uint32_t kTaskId = 0x1D8;       // quest.txt task creature id, 0 if none
 
-    float readF32(const void* p, uint32_t offset)
-    {
-        __try
-        {
-            return *reinterpret_cast<const float*>(static_cast<const char*>(p) + offset);
-        }
-        __except (EXCEPTION_EXECUTE_HANDLER)
-        {
-            return 0;
-        }
-    }
 
     // ---- Names --------------------------------------------------------------------------------------------
     // The game's text keys are a hash (h = h * 113 + byte) over a prefix and a decimal number. The prefixes' hashes
@@ -621,4 +626,15 @@ void World::dump(std::string& out)
         const Vec3 g = global(e.pos);
         out += std::format("{:6} {:<20} at ({:.0f}, {:.0f}, {:.0f}) type {}\n", e.ref, e.cls, g.x, g.y, g.z, readU32(e.ptr, 0xb0));
     }
+}
+
+bool World::heroHealth(float& out)
+{
+    const void* h = hero();
+    if (!h)
+    {
+        return false;
+    }
+    out = readF32(h, kHealth);
+    return out == out;   // not NaN
 }

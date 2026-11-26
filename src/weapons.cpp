@@ -1,4 +1,5 @@
 #include "weapons.h"
+#include "combatarts.h"
 #include "hud.h"
 #include "lang.h"
 #include "log.h"
@@ -50,6 +51,56 @@ namespace
         return -1;
     }
 
+    // The combat arts bar (the second hud_taskBarActionSlots): the slot chosen with 1-5 has the class
+    // active-spell-slot (checked in the game: 2 moves it to slot-1 without using the art).
+    int g_activeArt = -1;
+
+    void watchCombatArt()
+    {
+        for (Rml::ElementDocument* d : Rmlx::visibleDocuments("hud_taskBarActionSlots"))
+        {
+            Rml::Element* first = d->GetElementById("slot-0");
+            if (!first || !first->IsClassSet("hudSlotCA"))
+            {
+                continue;
+            }
+            int now = -1;
+            Rml::Element* slot = nullptr;
+            for (int k = 0; k < 5 && now < 0; ++k)
+            {
+                Rml::Element* b = d->GetElementById(std::format("slot-{}", k).c_str());
+                if (b && b->IsClassSet("active-spell-slot"))
+                {
+                    now = k;
+                    slot = b;
+                }
+            }
+            if (now < 0 || now == g_activeArt)
+            {
+                return;
+            }
+            const bool initial = g_activeArt < 0;
+            g_activeArt = now;
+            if (initial || Menu::active() || Hud::quiet())
+            {
+                return;
+            }
+            std::string name;
+            for (int i = 0; i < slot->GetNumChildren(false); ++i)
+            {
+                Rml::Element* c = slot->GetChild(i);
+                if (c && !Rmlx::isTextNode(c) && c->IsClassSet("icon-combatart"))
+                {
+                    name = CombatArts::nameOfSprite(Rmlx::attr(c, "sprite"));
+                }
+            }
+            LOG("Weapons: combat art slot {} '{}'", now + 1, name);
+            Speech::say(std::format("{} {}: {}", Lang::tr("Kampfkunst", "Combat art"), now + 1,
+                name.empty() ? std::string(Lang::tr("leer", "empty")) : name), true, "combatart");
+            return;
+        }
+    }
+
     void putPointerBack()
     {
         if (g_movedPointer)
@@ -65,8 +116,10 @@ void Weapons::frame()
     if (!World::hero())
     {
         g_active = -1;
+        g_activeArt = -1;
         return;
     }
+    watchCombatArt();
     std::string tip;
     if (g_saying >= 0 && g_watch.frame(tip))
     {

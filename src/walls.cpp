@@ -2,6 +2,7 @@
 #include "config.h"
 #include "cues.h"
 #include "hud.h"
+#include "indoors.h"
 #include "keys.h"
 #include "lang.h"
 #include "log.h"
@@ -26,6 +27,7 @@ namespace
 {
     // How far a wall is heard (world units, about 40 to the metre) and how far above or below it may lie.
     constexpr double kRange = 100.0;
+    constexpr double kRangeIndoors = 40.0;   // about 1 m
     constexpr double kHeight = 150.0;
 
     using Seg = Obstacles::Seg;
@@ -144,10 +146,12 @@ void Walls::frame()
     const int sy = static_cast<int>(std::floor(h.y / World::kSector));
     // The camera's forward and right on the ground (docs/Welt.md): forward (-sin, cos), right (cos, sin).
     const double fx = -s, fy = c, rx = c, ry = s;
+    // In a house walls and furniture are close everywhere: there only what is about to be bumped into (Indoors).
+    const double range = Indoors::inside() ? kRangeIndoors : kRange;
     double nearest[Cues::kLoopSlots];
     for (double& d : nearest)
     {
-        d = kRange;
+        d = range;
     }
     for (int ox = -1; ox <= 1; ++ox)
     {
@@ -156,7 +160,7 @@ void Walls::frame()
             // Only the sectors the range reaches into.
             const double cx = std::clamp(h.x, (sx + ox) * World::kSector, (sx + ox + 1) * World::kSector);
             const double cy = std::clamp(h.y, (sy + oy) * World::kSector, (sy + oy + 1) * World::kSector);
-            if (std::hypot(cx - h.x, cy - h.y) > kRange)
+            if (std::hypot(cx - h.x, cy - h.y) > range)
             {
                 continue;
             }
@@ -167,8 +171,8 @@ void Walls::frame()
                     continue;
                 }
                 // Far segments are skipped before the rays.
-                const double mx = std::min(seg.ax, seg.bx) - kRange, Mx = std::max(seg.ax, seg.bx) + kRange;
-                const double my = std::min(seg.ay, seg.by) - kRange, My = std::max(seg.ay, seg.by) + kRange;
+                const double mx = std::min(seg.ax, seg.bx) - range, Mx = std::max(seg.ax, seg.bx) + range;
+                const double my = std::min(seg.ay, seg.by) - range, My = std::max(seg.ay, seg.by) + range;
                 if (h.x < mx || h.x > Mx || h.y < my || h.y > My)
                 {
                     continue;
@@ -192,7 +196,7 @@ void Walls::frame()
     for (int k = 0; k < Cues::kLoopSlots; ++k)
     {
         const double a = k * 6.283185307179586 / Cues::kLoopSlots;
-        const float closeness = static_cast<float>(1.0 - nearest[k] / kRange);
+        const float closeness = static_cast<float>(1.0 - nearest[k] / range);
         loops[k].pan = static_cast<float>(std::sin(a));
         loops[k].ratio = std::cos(a) < -0.3 ? 0.5f : 1.0f;
         loops[k].volume = closeness > 0 ? closeness * Config::settings.wallVolume : 0.0f;

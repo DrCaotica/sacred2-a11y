@@ -177,6 +177,52 @@ gegen die Fraktion des Helden.
 - Zwischensequenzen: `fadeScreen` `#blackbars` / `#overlay`; im Spiel sind `hud_characterDetails` und
   `hud_taskBarCenter` sichtbar (bei offenen Fenstern nicht).
 
+## Händler und Gebiete (26.11.2026)
+
+- Beim Händler sind `ingame_Inventory` (Rucksack, Ausrüstung, `#gold-amount-text`) und `trader_items` zugleich
+  sichtbar, in beiden Reitern von `trader_Topbar` (`#inventory-tab`, `#buy-tab`, `:selected`). Das Händlerraster hat
+  **keine** `background-grid-row`: die `inventory-item` liegen direkt in `#background-grid` mit `left/top` in 31dp,
+  ihre Größe steht in der Klasse des Hintergrunds (`item-background item-1-5`), Name in `#trader-name`.
+- Schnellverkauf: Strg + Linksklick auf einen Gegenstand im Rucksack verkauft sofort (geprüft, auch mit SendInput-Klick
+  bei gehaltener Strg-Taste). Das Spiel zeigt die Zeilen `sell-item-line` / `quick-sell-item-line` im Tooltip
+  dabei nicht an. Schließen des Händlers speichert („Spielstand gespeichert“).
+- Spielertruhe: Gegenstand aus dem Rucksack aufnehmen und in `ingame_PlayerChest` ablegen geht (geprüft).
+- Gebiete: `scripts/client/poidata.txt`: `addRegionData { area = "POI_REGION_…", startx, starty, endx, endy }` in
+  Welt-Sektoren (Held bei 18,27 / 19,25 → `POI_REGION_HIGHELF`), `addPoIData { id = "POI_TOWN_…" | "POI_PLACE_…",
+  screenx, screeny }` (Kartenpunkt). Text-Schlüssel = Hash `h * 113 + Byte` über die ID selbst (Startwert 0):
+  `POI_REGION_HIGHELF` → „Tyr Lysia“, `POI_REGION_HUMAN` → „Artamark“, `POI_TOWN_THYLYSIUM` → „Thylysium“,
+  `POI_PLACE_BRIGANTENLAGER` → „Brigantenlager“ (diese ID steht nicht in poidata.txt).
+- Orte (Kloster des Lichts, Brigantenlager) zeigt das Spiel selbst in `hud_FadingText` (nach dem Laden geprüft; ob
+  bei jedem Betreten, ist ungeprüft). `cRegionMgr` (vtable 0x141289da8) hält die 114 Regionen aus `region.txt`
+  (+0x10 Feld, +0x18 Anzahl); deren Namen sind nur Arbeitsnamen. „region changed“ (0x1407295ae) betrifft
+  Regionstypen (Byte, 12 = keine), nicht die Namen. Beim Laden setzt das Spiel den Helden an einen anderen Ort
+  (Kloster des Lichts statt Brigantenlager) – vermutlich den zuletzt aktivierten Seelenstein.
+
+## Gesundheit und Kampfkunst-Wahl (26.11.2026)
+
+- Held: `cEntityCreature` mit Kreatur-Nummer 1, Fraktion 8; `+0x1B0`, `+0x1B4`, `+0x1B8` alle = Gesundheit (185,58 bei
+  voller Gesundheit; welches das Maximum ist, ungeprüft – kein Schaden im Test).
+- HUD-Code (0x1404cc760 ff.): Werte über `vtable[0](this, 0x58, Art)` (0 = jetzt, 1 = Maximum, ganze Zahlen);
+  `#health-gauge` = jetzt / Maximum × 0,8 + 0,1 (voll = 0,9). `#shield-gauge` genauso (leer = 0,1). Kein Mana-Balken:
+  `hud_characterDetails` hat nur `xp-gauge`, `health-gauge`, `shield-gauge`.
+- Tasten 1–5 (`binding_spell_N`) wählen den Kampfkunst-Platz (`SelectCombatArt(n)`), der dann die Klasse
+  `active-spell-slot` und `:selected` hat; auch ein leerer Platz lässt sich wählen (geprüft).
+- Buff-Plätze `slot-r-0..2` (`hud_taskBarCenter`): die Kunst als `img.icon-buff sprite=…`, kein Abklingbalken. Buffs
+  sind dauerhaft (Spieltipp 0223097758); die Taste des Platzes (`binding_buff_N`, 6–8) schaltet sie an/aus, an = `:selected`.
+  Geprüft mit Kampfhaltung: Schlaghagel 47–55 → 51–59 Schaden, Regeneration 2,3 → 3,2 s.
+- Gebäude: `cEntityMultiState` in der Weltliste, Typ mit `FAMILY_MULTISTATE`, `SUBFAM_MULTISTATE_HOUSE`,
+  `_HOUSE_STONE`, `_CHURCH_STONE`, `_OPEN_SKY` (Turm) und `flags` mit `FLAG_ISENTERABLE`; Grundriss = `logicBox` des
+  Typs. Objekt: +0x18 Position (Sektor, Ort), **+0x30 Drehung** (Zeilen einer 4×4-Matrix: +0x30 (c, −s), +0x40 (s, c)).
+  Lokale Koordinate: x = dx·m00 + dy·m10, y = dx·m01 + dy·m11 (passt: die Tür der Jagdhütte beim Brigantenlager liegt
+  am Rand des Grundrisses). Jagdhütte Typ 5830 (`i_jagdhuette0101`), ihre Tür Typ 7114 (`cEntityDoor`).
+- Türen: `cEntityDoor`, 106 Typen `FAMILY_DOOR` / `SUBFAM_INTERN_DOOR`. Ein Feld für offen/zu ist noch nicht
+  gefunden (+0x138 ist 0, +0x13C/+0x174 ändern sich laufend – Animation?).
+- In den Fenstern (Spielmenü-Reiter) blättern die Tasten **1 und 3** zum vorigen / nächsten Reiter (`left-shoulder` /
+  `right-shoulder` in `PCPrompts.rcss`), auch mit Umschalt. Ziffern sind dort also nicht frei.
+- Kampfkunst-Fenster: eine aufgenommene Kunst auf ihr Symbol in der Liste klicken verwirft sie; auf einen Platz klicken
+  legt sie ab, ein Klick auf einen belegten Platz nimmt dessen Kunst auf. Zwischen Aufnehmen und Ablegen verschwindet
+  das Symbol in `mouse_Inventory` kurz, während der Zeiger sich bewegt.
+
 ## Noch offen
 
 - Türen, Truhen, Teleporter, Schreine: nicht im Objektmanager (der hat nur Figuren und Gegenstände); vermutlich

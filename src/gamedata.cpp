@@ -144,6 +144,24 @@ namespace
                 GameData::Type ty;
                 ty.subfamily = quoted(t, begin, at, "subfamily");
                 ty.classification = quoted(t, begin, at, "classification");
+                ty.flags = quoted(t, begin, at, "flags");
+                // logicBox = { minx=.., miny=.., minz=.., maxx=.., maxy=.., maxz=.. }
+                const size_t box = t.find("logicBox", begin);
+                if (box != std::string::npos && box < at)
+                {
+                    static const char* keys[6] = {"minx=", "miny=", "minz=", "maxx=", "maxy=", "maxz="};
+                    bool ok = true;
+                    for (int k = 0; k < 6 && ok; ++k)
+                    {
+                        const size_t v = t.find(keys[k], box);
+                        ok = v != std::string::npos && v < at;
+                        if (ok)
+                        {
+                            ty.box[k] = static_cast<float>(std::strtod(t.c_str() + v + 5, nullptr));
+                        }
+                    }
+                    ty.hasBox = ok;
+                }
                 g_types[id] = std::move(ty);
             }
             blockStart = at;

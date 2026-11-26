@@ -25,6 +25,9 @@ namespace GameData
     {
         std::string subfamily;
         std::string classification;
+        std::string flags;          // "FLAG_ISENTERABLE + ..." ("0" when none)
+        float box[6] = {};          // logicBox: min x, y, z, max x, y, z (object coordinates)
+        bool hasBox = false;
     };
     // Null when unknown (or not loaded yet).
     const Type* type(uint32_t id);

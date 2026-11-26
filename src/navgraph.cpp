@@ -171,8 +171,9 @@ namespace
 
     // The node to join the graph at: of the nearest few (preferring about the same height: a cellar or a bridge lies
     // over other ground) the first one reached in a straight line without an obstacle between; else the nearest.
-    uint32_t nearest(const World::Vec3& p, int layer, double& distance)
+    uint32_t nearest(const World::Vec3& p, int layer, double& distance, bool& clear)
     {
+        clear = true;
         constexpr size_t kCandidates = 12;
         constexpr double kReach = 1600.0;   // 40 m
         std::vector<std::pair<double, uint32_t>> near;
@@ -204,7 +205,151 @@ namespace
             }
         }
         distance = flat(g_nodes[near.front().second].p, p);
+        clear = false;
         return near.front().second;
+    }
+
+    // Out of a room: no node of the graph in plain sight (inside a house the graph has none, and the straight line to
+    // the nearest crosses walls). A search on a fine grid around the point, around the obstacles, to the first cell from
+    // which a node is in plain sight. `path` gets the way from the point (left out) to that cell; `node` the node.
+    bool escape(const World::Vec3& p, int layer, std::vector<World::Vec3>& path, uint32_t& node)
+    {
+        constexpr double kCell = 25.0;      // about 0.6 m
+        constexpr int kHalf = 40;           // 40 cells each way: about 25 m
+        constexpr double kRadius = kCell * kHalf;
+        // The obstacles and nodes close by, once.
+        std::vector<Obstacles::Seg> segs;
+        for (const auto& [key, list] : g_obstacles)
+        {
+            if (std::get<2>(key) != layer)
+            {
+                continue;
+            }
+            for (const Obstacles::Seg& sg : list)
+            {
+                const double mx = std::min(sg.ax, sg.bx), Mx = std::max(sg.ax, sg.bx);
+                const double my = std::min(sg.ay, sg.by), My = std::max(sg.ay, sg.by);
+                if (Mx > p.x - kRadius - 100 && mx < p.x + kRadius + 100 && My > p.y - kRadius - 100 && my < p.y + kRadius + 100)
+                {
+                    segs.push_back(sg);
+                }
+            }
+        }
+        std::vector<std::pair<uint32_t, World::Vec3>> nodes;
+        for (const auto& [id, n] : g_nodes)
+        {
+            if ((n.p.x != 0 || n.p.y != 0) && flat(n.p, p) < kRadius + 1600 && std::abs(n.p.z - p.z) < 400)
+            {
+                nodes.push_back({id, n.p});
+            }
+        }
+        if (nodes.empty())
+        {
+            return false;
+        }
+        auto clearLine = [&](double ax, double ay, double bx, double by) { return !Obstacles::crosses(segs, ax, ay, bx, by, p.z); };
+        constexpr int kSide = 2 * kHalf + 1;
+        std::vector<double> cost(kSide * kSide, -1);
+        std::vector<int> came(kSide * kSide, -1);
+        auto at = [&](int i) { return World::Vec3{p.x + (i % kSide - kHalf) * kCell, p.y + (i / kSide - kHalf) * kCell, p.z}; };
+        using Q = std::pair<double, int>;
+        std::priority_queue<Q, std::vector<Q>, std::greater<Q>> open;
+        const int first = kHalf * kSide + kHalf;
+        cost[first] = 0;
+        open.push({0, first});
+        static const int dx[8] = {1, -1, 0, 0, 1, 1, -1, -1};
+        static const int dy[8] = {0, 0, 1, -1, 1, -1, 1, -1};
+        int reached = -1;
+        uint32_t seen = 0;
+        std::vector<std::pair<double, size_t>> near;
+        while (!open.empty())
+        {
+            const auto [c, i] = open.top();
+            open.pop();
+            if (c > cost[i])
+            {
+                continue;
+            }
+            const World::Vec3 here = at(i);
+            // A node in plain sight (the nearest few to this cell).
+            near.clear();
+            for (size_t k = 0; k < nodes.size(); ++k)
+            {
+                near.push_back({flat(nodes[k].second, here), k});
+            }
+            const size_t n = std::min<size_t>(4, near.size());
+            std::partial_sort(near.begin(), near.begin() + static_cast<ptrdiff_t>(n), near.end());
+            for (size_t k = 0; k < n && reached < 0; ++k)
+            {
+                const World::Vec3& q = nodes[near[k].second].second;
+                if (near[k].first < 1600 && clearLine(here.x, here.y, q.x, q.y))
+                {
+                    reached = i;
+                    seen = nodes[near[k].second].first;
+                }
+            }
+            if (reached >= 0)
+            {
+                break;
+            }
+            const int cx = i % kSide;
+            const int cy = i / kSide;
+            for (int d = 0; d < 8; ++d)
+            {
+                const int nx = cx + dx[d];
+                const int ny = cy + dy[d];
+                if (nx < 0 || ny < 0 || nx >= kSide || ny >= kSide)
+                {
+                    continue;
+                }
+                const int j = ny * kSide + nx;
+                const double step = d < 4 ? kCell : kCell * 1.41421356;
+                if (cost[j] >= 0 && cost[j] <= c + step)
+                {
+                    continue;
+                }
+                const World::Vec3 there = at(j);
+                if (!clearLine(here.x, here.y, there.x, there.y))
+                {
+                    continue;
+                }
+                cost[j] = c + step;
+                came[j] = i;
+                open.push({c + step, j});
+            }
+        }
+        if (reached < 0)
+        {
+            LOG("NavGraph: no way out of the enclosed place at ({:.0f},{:.0f}) ({} obstacles near)", p.x, p.y, segs.size());
+            return false;
+        }
+        std::vector<World::Vec3> cells;
+        for (int i = reached; i != first && i >= 0; i = came[i])
+        {
+            cells.push_back(at(i));
+        }
+        std::reverse(cells.begin(), cells.end());
+        // Straighten: from each kept point on to the farthest cell still in plain sight.
+        World::Vec3 from = p;
+        size_t k = 0;
+        while (k < cells.size())
+        {
+            size_t far = k;
+            for (size_t m = k; m < cells.size(); ++m)
+            {
+                if (clearLine(from.x, from.y, cells[m].x, cells[m].y))
+                {
+                    far = m;
+                }
+            }
+            path.push_back(cells[far]);
+            from = cells[far];
+            k = far + 1;
+        }
+        node = seen;
+        LOG("NavGraph: way out of the enclosed place at ({:.0f},{:.0f}): {} grid cells, {} points, {} obstacles near",
+            p.x, p.y, cells.size(), path.size(), segs.size());
+        return true;
     }
 
     NavGraph::Result search(const World::Vec3& from, const World::Vec3& to, int layer)
@@ -214,11 +359,26 @@ namespace
         loadAround(to, layer);
         double ds = 0;
         double dg = 0;
-        const uint32_t start = nearest(from, layer, ds);
-        const uint32_t goal = nearest(to, layer, dg);
+        bool clearStart = true;
+        bool clearGoal = true;
+        uint32_t start = nearest(from, layer, ds, clearStart);
+        uint32_t goal = nearest(to, layer, dg, clearGoal);
         if (!start || !goal)
         {
             return r;
+        }
+        // In a house: first out of it (and at the other end into it).
+        std::vector<World::Vec3> out;
+        std::vector<World::Vec3> in;
+        uint32_t joined = 0;
+        if (!clearStart && escape(from, layer, out, joined))
+        {
+            start = joined;
+        }
+        if (!clearGoal && escape(to, layer, in, joined))
+        {
+            goal = joined;
+            std::reverse(in.begin(), in.end());   // from the cell in sight of the node towards the goal
         }
         const World::Vec3 goalPos = g_nodes[goal].p;
         struct Open
@@ -296,7 +456,9 @@ namespace
             }
         }
         r.points.push_back(from);
+        r.points.insert(r.points.end(), out.begin(), out.end());
         r.points.insert(r.points.end(), back.rbegin(), back.rend());
+        r.points.insert(r.points.end(), in.begin(), in.end());
         r.points.push_back(to);
         for (size_t i = 1; i < r.points.size(); ++i)
         {

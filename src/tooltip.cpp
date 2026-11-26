@@ -56,7 +56,7 @@ namespace
 
     bool isKey(const std::string& l)
     {
-        return l.ends_with(":") && l.size() <= 5;
+        return l.ends_with(":") && (l.size() <= 5 || ((l.starts_with("Strg+") || l.starts_with("Ctrl+")) && l.size() <= 8));
     }
 
     void collect(Rml::Element* e, std::vector<std::string>& out)
@@ -68,7 +68,12 @@ namespace
         if (e->IsClassSet("nav-button"))
         {
             const std::string k = promptKey(e);
-            if (!k.empty())
+            if (!k.empty() && !out.empty() && (out.back() == "Strg:" || out.back() == "Ctrl:"))
+            {
+                out.back().pop_back();
+                out.back() += "+" + k + ":";   // Ctrl and the left button: "Strg+J:"
+            }
+            else if (!k.empty())
             {
                 out.push_back(k + ":");
             }

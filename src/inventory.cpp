@@ -13,13 +13,14 @@
 #include <RmlUi/Core.h>
 
 #include <cmath>
+#include <cstdio>
 #include <format>
 #include <string>
 #include <vector>
 
 namespace
 {
-    enum Area { Backpack, Equipment, Buttons, AreaCount };
+    enum Area { Backpack, Equipment, Trader, Buttons, AreaCount };
 
     struct Item
     {
@@ -47,10 +48,15 @@ namespace
         bool filled = false;
     };
 
+    struct Cell
+    {
+        int col = 0;
+        int row = 0;
+    };
+
     bool g_open = false;
     Area g_area = Backpack;
-    int g_col = 0;
-    int g_row = 0;
+    Cell g_cells[2];             // the cursor in the backpack and in the trader's grid
     int g_slot = 0;
 
     // The tooltip to say once the game shows it for the cell the pointer was moved to.
@@ -61,7 +67,7 @@ namespace
 
     Rml::ElementDocument* visibleDocument(const char* title) { return Rmlx::visibleDocument(title); }
 
-    // The backpack, or another grid of the same kind (background-grid and inventory-container): a trader's goods
+    // Another grid of the backpack's kind (background-grid and inventory-container): a trader's goods
     // (trader_items), the player chest the carrier slave brings (ingame_PlayerChest).
     Rml::ElementDocument* otherGrid()
     {
@@ -69,22 +75,70 @@ namespace
         return d ? d : visibleDocument("ingame_PlayerChest");
     }
 
+    // The backpack (with the equipment); without it the other grid alone.
     Rml::ElementDocument* inventoryDocument()
     {
         Rml::ElementDocument* d = visibleDocument("ingame_Inventory");
         return d ? d : otherGrid();
     }
 
-    // At a trader or the chest: the grid is not the backpack and there is no equipment.
-    bool atTrader() { return !visibleDocument("ingame_Inventory") && otherGrid() != nullptr; }
-
-    const char* gridName()
+    // The trader's (or the chest's) grid next to the backpack: an area of its own.
+    Rml::ElementDocument* traderDocument()
     {
-        if (!atTrader())
+        return visibleDocument("ingame_Inventory") ? otherGrid() : nullptr;
+    }
+
+    bool hasEquipment() { return visibleDocument("ingame_Inventory") != nullptr; }
+
+    bool atTrader() { return visibleDocument("trader_items") != nullptr; }
+
+    Rml::ElementDocument* gridDocument(Area a) { return a == Trader ? traderDocument() : inventoryDocument(); }
+
+    Cell& cell() { return g_cells[g_area == Trader ? 1 : 0]; }
+
+    std::string traderName()
+    {
+        Rml::ElementDocument* d = visibleDocument("trader_items");
+        Rml::Element* n = d ? d->GetElementById("trader-name") : nullptr;
+        const std::string t = n ? Rmlx::text(n) : std::string();
+        return t.empty() ? std::string(Lang::tr("Händler", "Trader")) : t;
+    }
+
+    std::string gridName(Area a)
+    {
+        Rml::ElementDocument* d = gridDocument(a);
+        if (d && d == visibleDocument("ingame_Inventory"))
         {
             return Lang::tr("Rucksack", "Backpack");
         }
-        return visibleDocument("trader_items") ? Lang::tr("Ware des Händlers", "Trader's goods") : Lang::tr("Spielertruhe", "Player chest");
+        if (d && d == visibleDocument("trader_items"))
+        {
+            return std::format("{}, {}", traderName(), Lang::tr("Ware", "goods"));
+        }
+        return Lang::tr("Spielertruhe", "Player chest");
+    }
+
+    // The hero's gold as the backpack shows it, -1 when not shown.
+    long long gold()
+    {
+        Rml::ElementDocument* d = visibleDocument("ingame_Inventory");
+        Rml::Element* e = d ? d->GetElementById("gold-amount-text") : nullptr;
+        if (!e)
+        {
+            return -1;
+        }
+        const std::string t = Rmlx::text(e, false);
+        long long n = 0;
+        bool any = false;
+        for (char c : t)
+        {
+            if (c >= '0' && c <= '9')
+            {
+                n = n * 10 + (c - '0');
+                any = true;
+            }
+        }
+        return any ? n : -1;
     }
 
     // ---- The tooltip ------------------------------------------------------------------------------------------
@@ -151,9 +205,60 @@ namespace
         }
     }
 
-    bool readGrid(Grid& g)
+    // A trader's goods: no row elements, the items lie in background-grid placed by left/top in cells of 31dp. An
+    // item's size in cells is in its background's class ("item-1-5" = 1 wide, 5 high).
+    bool readLooseGrid(Rml::ElementDocument* doc, Rml::Element* bg, Grid& g)
     {
-        Rml::ElementDocument* doc = inventoryDocument();
+        for (int i = 0; i < bg->GetNumChildren(false) && g.cell <= 0; ++i)
+        {
+            Rml::Element* e = bg->GetChild(i);
+            if (!e || !e->IsClassSet("inventory-item"))
+            {
+                continue;
+            }
+            for (int k = 0; k < e->GetNumChildren(false); ++k)
+            {
+                Rml::Element* c = e->GetChild(k);
+                if (!c || !c->IsClassSet("item-background"))
+                {
+                    continue;
+                }
+                const std::string cls = c->GetClassNames();
+                for (size_t p = cls.find("item-"); p != std::string::npos; p = cls.find("item-", p + 1))
+                {
+                    int w = 0;
+                    int h = 0;
+                    if (std::sscanf(cls.c_str() + p, "item-%d-%d", &w, &h) == 2 && w > 0)
+                    {
+                        g.cell = e->GetOffsetWidth() / static_cast<float>(w);
+                        break;
+                    }
+                }
+            }
+        }
+        if (g.cell <= 0)
+        {
+            return false;   // empty, or not laid out yet
+        }
+        const Rml::Vector2f at = bg->GetAbsoluteOffset(Rml::BoxArea::Border);
+        g.x = at.x;
+        g.y = at.y;
+        Rml::Element* view = doc->GetElementById("item-trader-scroll-container");
+        g.cols = view ? static_cast<int>(view->GetClientWidth() / g.cell) : 10;
+        g.cols = std::clamp(g.cols, 1, 20);
+        collectItems(bg, g, g.items);
+        collectItems(doc->GetElementById("inventory-container"), g, g.items);
+        for (const Item& it : g.items)
+        {
+            g.rows = std::max(g.rows, it.row + it.h);
+            g.cols = std::max(g.cols, it.col + it.w);
+        }
+        return g.rows > 0;
+    }
+
+    bool readGrid(Grid& g, Area a)
+    {
+        Rml::ElementDocument* doc = gridDocument(a);
         Rml::Element* bg = doc ? doc->GetElementById("background-grid") : nullptr;
         if (!bg)
         {
@@ -172,7 +277,11 @@ namespace
                 ++g.rows;
             }
         }
-        if (!first || first->GetOffsetHeight() <= 0)
+        if (!first)
+        {
+            return readLooseGrid(doc, bg, g);
+        }
+        if (first->GetOffsetHeight() <= 0)
         {
             return false;
         }
@@ -185,6 +294,9 @@ namespace
         collectItems(doc->GetElementById("inventory-container"), g, g.items);
         return g.cols > 0;
     }
+
+    // The grid of the current area (the backpack's while the cursor is elsewhere).
+    bool readGrid(Grid& g) { return readGrid(g, g_area == Trader ? Trader : Backpack); }
 
     const Item* itemAt(const Grid& g, int col, int row)
     {
@@ -222,16 +334,17 @@ namespace
 
     void sayCell(const Grid& g)
     {
-        if (const Item* it = itemAt(g, g_col, g_row))
+        const Cell& at = cell();
+        if (const Item* it = itemAt(g, at.col, at.row))
         {
             it->el->ScrollIntoView(false);   // a trader's goods scroll
             Mouse::moveToElement(it->el);
             waitForTip({}, quantityOf(*it));
             return;
         }
-        Mouse::moveToUi(g.x + (g_col + 0.5f) * g.cell, g.y + (g_row + 0.5f) * g.cell);
+        Mouse::moveToUi(g.x + (at.col + 0.5f) * g.cell, g.y + (at.row + 0.5f) * g.cell);
         g_watch.stop();
-        Speech::say(std::format("{}, {}", Lang::tr("leer", "empty"), cellName(g_col, g_row)), true, "item");
+        Speech::say(std::format("{}, {}", Lang::tr("leer", "empty"), cellName(at.col, at.row)), true, "item");
     }
 
     void moveInBackpack(int dc, int dr)
@@ -241,9 +354,10 @@ namespace
         {
             return;
         }
-        const Item* from = itemAt(g, g_col, g_row);
-        int c = g_col;
-        int r = g_row;
+        Cell& at = cell();
+        const Item* from = itemAt(g, at.col, at.row);
+        int c = at.col;
+        int r = at.row;
         do
         {
             c += dc;
@@ -254,8 +368,8 @@ namespace
             Speech::say(Lang::tr("Rand", "Edge"), true, "item");
             return;
         }
-        g_col = c;
-        g_row = r;
+        at.col = c;
+        at.row = r;
         sayCell(g);
     }
 
@@ -326,13 +440,15 @@ namespace
     std::vector<Slot> slots()
     {
         std::vector<Slot> out;
-        if (Rml::ElementDocument* doc = inventoryDocument())
+        Rml::ElementDocument* doc = visibleDocument("ingame_Inventory");
+        if (!doc)
         {
-            collectSlots(doc->GetElementById("inventory-equip-panel"), out);
+            return out;   // the chest alone: no equipment
         }
+        collectSlots(doc->GetElementById("inventory-equip-panel"), out);
         if (atTrader())
         {
-            return out;
+            return out;   // the HUD's weapon bar is hidden at a trader
         }
         // The weapons: the weapon slots of the HUD's left bar (F1-F5), which the equipment panel leads to.
         for (Rml::ElementDocument* d : Rmlx::visibleDocuments("hud_taskBarActionSlots"))
@@ -401,39 +517,61 @@ namespace
 
     // ---- Areas -------------------------------------------------------------------------------------------------
 
+    bool available(Area a)
+    {
+        switch (a)
+        {
+        case Equipment: return hasEquipment();
+        case Trader: return traderDocument() != nullptr;
+        default: return true;
+        }
+    }
+
     void sayArea()
     {
-        static const char* de[] = {"Rucksack", "Ausrüstung", "Filter und Knöpfe"};
-        static const char* en[] = {"Backpack", "Equipment", "Filters and buttons"};
-        Speech::say(g_area == Backpack ? gridName() : Lang::german() ? de[g_area] : en[g_area], true, "area");
-        if (g_area == Backpack)
+        if (g_area == Backpack || g_area == Trader)
         {
+            Speech::say(gridName(g_area), true, "area");
             Grid g;
             if (readGrid(g))
             {
-                g_col = std::clamp(g_col, 0, g.cols - 1);
-                g_row = std::clamp(g_row, 0, g.rows - 1);
+                Cell& at = cell();
+                at.col = std::clamp(at.col, 0, g.cols - 1);
+                at.row = std::clamp(at.row, 0, g.rows - 1);
                 Speech::say(countText(g.items.size()), false, "area");
                 sayCell(g);
             }
         }
         else if (g_area == Equipment)
         {
+            Speech::say(Lang::tr("Ausrüstung", "Equipment"), true, "area");
             saySlot();
+        }
+        else
+        {
+            Speech::say(Lang::tr("Filter und Knöpfe", "Filters and buttons"), true, "area");
         }
     }
 
     void opened()
     {
         g_area = Backpack;
-        g_col = 0;
-        g_row = 0;
+        g_cells[0] = {};
+        g_cells[1] = {};
         g_slot = 0;
         Grid g;
         if (readGrid(g))
         {
             LOG("Inventory: grid {}x{} cell {:.1f} at {:.0f},{:.0f}, {} items", g.cols, g.rows, g.cell, g.x, g.y, g.items.size());
-            Speech::say(std::format("{}, {}", gridName(), countText(g.items.size())), false, "area");
+            std::string text = std::format("{}, {}", gridName(Backpack), countText(g.items.size()));
+            Grid t;
+            if (readGrid(t, Trader))
+            {
+                LOG("Inventory: trader grid {}x{}, {} items", t.cols, t.rows, t.items.size());
+                text += std::format(". {}: {}, {}", gridName(Trader), countText(t.items.size()),
+                    Lang::tr("mit Tab", "with Tab"));
+            }
+            Speech::say(text, false, "area");
             sayCell(g);
         }
     }
@@ -444,10 +582,15 @@ namespace
     bool g_carrying = false;
     std::string g_carriedName;
     Area g_fromArea = Backpack;
-    int g_fromCol = 0;
-    int g_fromRow = 0;
+    Cell g_fromCell;
     int g_fromSlot = 0;
-    int g_backFrames = 0;        // frames until the put-back click (the pointer has to arrive first)
+    int g_clickFrames = 0;       // frames until a click the pointer was moved for (it has to arrive first)
+
+    // At a trader a put-down item may have been sold: "put down" waits a moment for the gold to change.
+    int g_putDownFrames = 0;
+    std::string g_putDownName;
+    long long g_gold = -1;
+    bool g_buyShown = false;
 
     bool carrying()
     {
@@ -468,12 +611,17 @@ namespace
         {
             g_carriedName = g_lastName;
             g_fromArea = g_area;
-            g_fromCol = g_col;
-            g_fromRow = g_row;
+            g_fromCell = cell();
             g_fromSlot = g_slot;
+            g_putDownFrames = 0;
             g_watch.stop();
             LOG("Inventory: carrying '{}'", g_carriedName);
             Speech::say(std::format("{}: {}", Lang::tr("Aufgenommen", "Taken"), g_carriedName), true, "item");
+        }
+        else if (g_lastName = g_carriedName; atTrader())   // it lies under the pointer now
+        {
+            g_putDownName = g_carriedName;
+            g_putDownFrames = 30;
         }
         else
         {
@@ -482,16 +630,75 @@ namespace
         }
     }
 
+    // The trader: what a sale or purchase did to the gold, and the buy button once an item of his is selected.
+    void watchTrade()
+    {
+        if (!atTrader())
+        {
+            g_gold = -1;
+            g_buyShown = false;
+            g_putDownFrames = 0;
+            return;
+        }
+        const long long now = gold();
+        if (g_gold >= 0 && now >= 0 && now != g_gold)
+        {
+            const bool sold = now > g_gold;
+            const long long diff = sold ? now - g_gold : g_gold - now;
+            const std::string name = g_putDownFrames > 0 ? g_putDownName : g_lastName;
+            g_putDownFrames = 0;
+            LOG("Inventory: gold {} -> {} ('{}')", g_gold, now, name);
+            Speech::say(std::format("{}: {}, {} Gold, {} {} Gold",
+                sold ? Lang::tr("Verkauft", "Sold") : Lang::tr("Gekauft", "Bought"), name, diff,
+                Lang::tr("jetzt", "now"), now), true, "trade");
+        }
+        if (now >= 0)
+        {
+            g_gold = now;
+        }
+        if (g_putDownFrames > 0 && --g_putDownFrames == 0)
+        {
+            LOG("Inventory: put down '{}'", g_putDownName);
+            Speech::say(std::format("{}: {}", Lang::tr("Abgelegt", "Put down"), g_putDownName), true, "item");
+        }
+        Rml::ElementDocument* d = visibleDocument("trader_items");
+        Rml::Element* buy = d ? d->GetElementById("buy-button") : nullptr;
+        const bool shown = buy && buy->IsVisible(true);
+        if (shown && !g_buyShown)
+        {
+            Rml::Element* price = d->GetElementById("price-value");
+            const std::string p = price ? Rmlx::text(price) : std::string();
+            LOG("Inventory: buy button for '{}', price '{}'", g_lastName, p);
+            Speech::say(std::format("{}: {}, {} {} Gold, {}", Lang::tr("Ausgewählt", "Selected"), g_lastName,
+                Lang::tr("Kaufen für", "buy for"), p, Lang::tr("Leertaste kauft", "Space buys")), true, "trade");
+        }
+        g_buyShown = shown;
+    }
+
+    void buySelected()
+    {
+        Rml::ElementDocument* d = visibleDocument("trader_items");
+        Rml::Element* buy = d ? d->GetElementById("buy-button") : nullptr;
+        if (!buy || !buy->IsVisible(true))
+        {
+            Speech::say(Lang::tr("Nichts ausgewählt. Enter wählt einen Gegenstand des Händlers aus",
+                "Nothing selected. Enter selects one of the trader's items"), true, "trade");
+            return;
+        }
+        LOG("Inventory: buy '{}'", g_lastName);
+        Mouse::moveToElement(buy);
+        g_clickFrames = 3;
+    }
+
     void putBack()
     {
         g_area = g_fromArea;
-        g_col = g_fromCol;
-        g_row = g_fromRow;
         g_slot = g_fromSlot;
         Grid g;
-        if (g_area == Backpack && readGrid(g))
+        if ((g_area == Backpack || g_area == Trader) && readGrid(g))
         {
-            Mouse::moveToUi(g.x + (g_col + 0.5f) * g.cell, g.y + (g_row + 0.5f) * g.cell);
+            cell() = g_fromCell;
+            Mouse::moveToUi(g.x + (g_fromCell.col + 0.5f) * g.cell, g.y + (g_fromCell.row + 0.5f) * g.cell);
         }
         else if (g_area == Equipment)
         {
@@ -501,7 +708,7 @@ namespace
                 Mouse::moveToElement(all[static_cast<size_t>(g_slot)].el);
             }
         }
-        g_backFrames = 3;
+        g_clickFrames = 3;
     }
 }
 
@@ -521,7 +728,7 @@ bool Inventory::sayCurrent()
     {
         return false;
     }
-    if (g_area == Backpack)
+    if (g_area == Backpack || g_area == Trader)
     {
         Grid g;
         if (readGrid(g))
@@ -538,7 +745,7 @@ bool Inventory::sayCurrent()
 
 void Inventory::frame()
 {
-    // The trader's tabs switch between his goods and the backpack: a new grid, said like a new window.
+    // Another grid in place of the backpack (the chest's tabs): a new window.
     static Rml::ElementDocument* shown = nullptr;
     Rml::ElementDocument* now = inventoryDocument();
     const bool open = now != nullptr;
@@ -553,12 +760,20 @@ void Inventory::frame()
     {
         g_watch.stop();
         g_carrying = false;
-        g_backFrames = 0;
+        g_clickFrames = 0;
+        g_putDownFrames = 0;
+        g_gold = -1;
+        g_buyShown = false;
         return;
+    }
+    if (!available(g_area))
+    {
+        g_area = Backpack;   // the trader's grid went away
     }
     watchTip();
     watchCarrying();
-    if (g_backFrames > 0 && --g_backFrames == 0)
+    watchTrade();
+    if (g_clickFrames > 0 && --g_clickFrames == 0)
     {
         Mouse::click(0);
     }
@@ -569,19 +784,31 @@ void Inventory::frame()
     if (Keys::pressed(VK_TAB) && !Keys::ctrl())
     {
         const int step = Keys::shift() ? -1 : 1;
-        g_area = static_cast<Area>(((g_area + step) % AreaCount + AreaCount) % AreaCount);
-        if (g_area == Equipment && atTrader())
+        do
         {
-            g_area = static_cast<Area>(((g_area + step) % AreaCount + AreaCount) % AreaCount);   // a trader has none
-        }
+            g_area = static_cast<Area>(((g_area + step) % AreaCount + AreaCount) % AreaCount);
+        } while (!available(g_area));
         sayArea();
         return;
     }
-    if (Keys::ctrl() || g_area == Buttons)
+    if (g_area == Buttons)
     {
         return;
     }
-    if (g_area == Backpack)
+    // Enter clicks, Ctrl+Enter too: at a trader Ctrl and a click on an item of the backpack sell it at once.
+    if (Keys::pressed(VK_RETURN))
+    {
+        Mouse::click(0);
+        const Cell& at = cell();
+        LOG("Inventory: {}click ({})", Keys::ctrl() ? "Ctrl+" : "",
+            g_area == Equipment ? std::to_string(g_slot) : cellName(at.col, at.row));
+        return;
+    }
+    if (Keys::ctrl())
+    {
+        return;
+    }
+    if (g_area == Backpack || g_area == Trader)
     {
         if (Keys::repeated(VK_UP)) moveInBackpack(0, -1);
         else if (Keys::repeated(VK_DOWN)) moveInBackpack(0, 1);
@@ -592,10 +819,15 @@ void Inventory::frame()
             Grid g;
             if (readGrid(g))
             {
-                g_col = Keys::pressed(VK_HOME) ? 0 : g.cols - 1;
-                g_row = Keys::pressed(VK_HOME) ? 0 : g.rows - 1;
+                Cell& at = cell();
+                at.col = Keys::pressed(VK_HOME) ? 0 : g.cols - 1;
+                at.row = Keys::pressed(VK_HOME) ? 0 : g.rows - 1;
                 sayCell(g);
             }
+        }
+        else if (Keys::pressed(VK_SPACE) && g_area == Trader && atTrader())
+        {
+            buySelected();
         }
     }
     else
@@ -622,12 +854,7 @@ void Inventory::frame()
             saySlot();
         }
     }
-    if (Keys::pressed(VK_RETURN))
-    {
-        Mouse::click(0);
-        LOG("Inventory: click ({})", g_area == Backpack ? cellName(g_col, g_row) : std::to_string(g_slot));
-    }
-    else if (g_carrying && Keys::pressed(VK_BACK))
+    if (g_carrying && Keys::pressed(VK_BACK))
     {
         putBack();
     }

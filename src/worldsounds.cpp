@@ -267,7 +267,7 @@ namespace
             }
         }
 
-        // Chests and barrels not opened yet; mounts.
+        // Chests and barrels not opened yet; doors; mounts.
         for (const World::WorldObject& o : World::worldObjects())
         {
             Cues::Kind kind;
@@ -278,6 +278,10 @@ namespace
             else if (WorldSounds::isContainer(o))
             {
                 kind = Cues::Kind::Container;
+            }
+            else if (o.cls == "cEntityDoor")
+            {
+                kind = Cues::Kind::Door;   // doors of houses (FAMILY_DOOR, SUBFAM_INTERN_DOOR): clicked, they open
             }
             else
             {

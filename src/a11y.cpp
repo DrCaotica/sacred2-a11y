@@ -25,6 +25,8 @@
 #include "timers.h"
 #include "weapons.h"
 #include "prompt.h"
+#include "region.h"
+#include "indoors.h"
 
 #include <windows.h>
 #include <vector>
@@ -107,6 +109,8 @@ namespace
         Timers::frame();
         Weapons::frame();
         Prompt::frame();
+        Region::frame();
+        Indoors::frame();
     }
 }
 

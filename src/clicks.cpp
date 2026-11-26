@@ -1,5 +1,6 @@
 #include "clicks.h"
 #include "bindings.h"
+#include "indoors.h"
 #include "keys.h"
 #include "lang.h"
 #include "log.h"
@@ -101,6 +102,7 @@ namespace
     // "Aufsammeln" key, Q by default).
     constexpr double kCollectReach = 120.0;
     bool g_collect = false;   // set by findTarget: the target is such an item
+    std::string g_why;        // set by findTarget: why the thing in view is not clicked (said instead of "Kein Ziel")
 
     // Presses the game's collect key (keybindings.txt binding_autocollect).
     bool collect()
@@ -176,6 +178,20 @@ namespace
         // A chest or an item chosen in the list.
         World::Vec3 at;
         std::string name;
+        // A thing on the other side of a house wall: the click would hit the wall or the door (and open or close the
+        // door) instead.
+        const auto otherSide = [&]() {
+            const uint32_t mine = Indoors::buildingOf(h, hp.sz);
+            const uint32_t its = Indoors::buildingOf(at, hp.sz);
+            if (mine == its)
+            {
+                return false;
+            }
+            g_why = its ? std::format("{} {}", name, Lang::tr("ist im Haus, erst hineingehen", "is in the house, go in first"))
+                        : std::format("{} {}", name, Lang::tr("ist draußen, erst aus dem Haus gehen", "is outside, leave the house first"));
+            LOG("Clicks: '{}' on the other side of a house wall (hero in {}, it in {})", name, mine, its);
+            return true;
+        };
         const auto thing = [&]() {
             // An item (not a chest: those carry the list's container bit) at the hero's feet.
             g_collect = (chosen & 0x40000000u) == 0 && std::hypot(at.x - h.x, at.y - h.y) < kCollectReach;
@@ -188,6 +204,10 @@ namespace
         };
         if (Nearby::selected(chosen) && Nearby::selectedThing(at, name) && visibleAt(at, kThingHeight))
         {
+            if (otherSide())
+            {
+                return std::nullopt;
+            }
             return thing();
         }
         std::optional<World::Creature> best;
@@ -208,6 +228,10 @@ namespace
         // No enemy: the nearest chest or item close by (a chest at the start, loot on the ground).
         if (!best && Nearby::nearestThing(kThingReach, at, name, chosen) && visibleAt(at, kThingHeight))
         {
+            if (otherSide())
+            {
+                return std::nullopt;
+            }
             return thing();
         }
         return best;
@@ -259,6 +283,7 @@ namespace
         if (!Menu::active())
         {
             g_collect = false;
+            g_why.clear();
             const bool aimed = aim(b, false);
             if (aimed && g_collect && b.vk == 'J' && collect())
             {
@@ -269,7 +294,7 @@ namespace
             {
                 if (b.vk == 'J')
                 {
-                    Speech::say(Lang::tr("Kein Ziel", "No target"), true, "target");
+                    Speech::say(g_why.empty() ? std::string(Lang::tr("Kein Ziel", "No target")) : g_why, true, "target");
                     LOG("Clicks: {} without a target", b.key);
                     return;
                 }
@@ -318,10 +343,12 @@ void Clicks::frame()
         checkBindings();
     }
     g_inWorld = inWorld;
-    const bool allowed = inWorld && Keys::gameHasFocus() && !Menu::typing() && !Keys::ctrl() && !Keys::alt();
+    const bool allowed = inWorld && Keys::gameHasFocus() && !Menu::typing() && !Keys::alt();
     for (Button& b : g_buttons)
     {
-        const bool held = allowed && b.free && Keys::down(b.vk);
+        // Ctrl+J only in the game's windows: Ctrl and a click sell an item at a trader at once.
+        const bool ctrlOk = !Keys::ctrl() || (b.vk == 'J' && Menu::active());
+        const bool held = allowed && ctrlOk && b.free && Keys::down(b.vk);
         if (!held)
         {
             release(b);

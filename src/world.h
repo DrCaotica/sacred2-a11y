@@ -63,6 +63,9 @@ namespace World
         uint32_t type = 0;
         uint32_t loot = 0;        // +0xBC: what a container still holds (0 once opened)
         uint32_t closed = 0;      // +0x138: 14 while an openable container is shut, 0 once opened (0 for decoration)
+        // +0x30: the turn as two rows of a matrix: an offset (dx, dy) in the world is (dx * c, dx * s) + ... in the
+        // object's own frame: local x = dx * rot[0] + dy * rot[2], local y = dx * rot[1] + dy * rot[3].
+        float rot[4] = {1, 0, 0, 1};
     };
 
     // A creature as the mod reports it.
@@ -87,6 +90,8 @@ namespace World
     // The hero (null outside the game world).
     const void* hero();
     bool heroPos(Pos& out);
+    // The hero's health now (cEntityCreature +0x1B0); false outside the world.
+    bool heroHealth(float& out);
     // The camera's turn: forward on the ground is (-sin, cos), right is (cos, sin). False while unknown.
     bool camera(double& cosYaw, double& sinYaw);
     // Where a point of the world is on the screen, in the projection's terms: x from -1 (left) to 1 (right), y from

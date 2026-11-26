@@ -315,6 +315,10 @@ namespace
             std::string sprite = spriteIn(b, "icon-combatart");
             if (sprite.empty())
             {
+                sprite = spriteIn(b, "icon-buff");   // a buff slot: img.icon-buff sprite="se_co_kampfhaltung"
+            }
+            if (sprite.empty())
+            {
                 sprite = spriteIn(b, "icon");
             }
             t += sprite.empty() ? Lang::tr(", leer", ", empty") : ", " + artName(sprite);

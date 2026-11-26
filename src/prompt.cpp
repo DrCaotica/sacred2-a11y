@@ -74,10 +74,25 @@ namespace
         uint32_t key = 0;
         if (Nearby::nearestThing(bestD, at, name, key) && std::hypot(at.x - h.x, at.y - h.y) < bestD)
         {
+            bestD = std::hypot(at.x - h.x, at.y - h.y);
             best = name;
             if (creature)
             {
                 *creature = 0;   // a thing is nearer
+            }
+        }
+        // Doors ("Öffnen" / "Schliessen" at a house door).
+        for (const World::WorldObject& o : World::worldObjects())
+        {
+            const double d = std::hypot(o.at.x - h.x, o.at.y - h.y);
+            if (o.cls == "cEntityDoor" && o.layer == hp.sz && d < bestD)
+            {
+                bestD = d;
+                best = Lang::tr("Tür", "Door");
+                if (creature)
+                {
+                    *creature = 0;
+                }
             }
         }
         return best;

@@ -69,7 +69,9 @@ Magierschule“), die Figur, um die es geht; sonst der nächste Gegner auf dem B
 Truhe oder der nächste Gegenstand im Umkreis von 10 Metern. So öffnet J die Truhe am Startpunkt gleich nach dem Laden,
 ein zweites J sammelt die Beute auf. Gegenstände direkt beim Helden kann man nicht anklicken (der Klick trifft den
 Helden); dann drückt J die Aufsammeln-Taste des Spiels (Q), die alles in der Nähe aufhebt. Ein neues Ziel wird mit Namen angesagt. Die Mod setzt dafür den
-Mauszeiger auf die Figur und klickt, wie ein Sehender es täte. Ohne Ziel sagt J „Kein Ziel“ und tut nichts; N wirkt
+Mauszeiger auf die Figur und klickt, wie ein Sehender es täte. Liegt eine Truhe oder ein Gegenstand auf der anderen Seite einer Hauswand (man selbst drinnen, das Ziel draußen oder
+umgekehrt), klickt J nicht – der Klick träfe die Wand oder die Tür – und sagt „Fass ist draußen, erst aus dem Haus
+gehen“. Ohne Ziel sagt J „Kein Ziel“ und tut nichts; N wirkt
 dann auf den Helden (für Kampfkünste ohne Ziel, z. B. Buffs). In Fenstern des Spiels (Inventar usw.) klicken J
 und N dort, wo der Mauszeiger steht. Belegt das Spiel J oder N (Optionen → Tastenbelegung), lässt die Mod die Taste
 dem Spiel und sagt das beim Betreten der Welt. K öffnet im Spiel die Kampfkünste, deshalb liegt der Rechtsklick auf N.
@@ -90,7 +92,9 @@ in Luftlinie), wird schneller, je kürzer der restliche Weg ist, und klingt tief
 sucht die Mod im Wegenetz des Spiels; kommt man vom Weg ab, sucht sie neu. Hindernisse (Mauern, Felsen, Gebäude aus
 dem Navigationsnetz) berücksichtigt sie zweifach: Start und Ziel werden nur an Wegpunkte angeschlossen, die man in
 gerader Linie ohne Hindernis erreicht, und liegt zwischen dem Helden und dem Punkt voraus eine Wand, kommt der Ton von
-der letzten Ecke des Weges, die man noch frei sieht, er führt also um die Ecke statt durch die Mauer. Bewegliches
+der letzten Ecke des Weges, die man noch frei sieht, er führt also um die Ecke statt durch die Mauer. In Häusern hat
+das Wegenetz keine Wegpunkte; steht man in einem Raum (oder liegt das Ziel in einem), sucht die Mod in einem feinen
+Raster um die Wände herum den Weg zur Tür hinaus bzw. hinein. Bewegliches
 (Figuren, geschlossene Türen) kennt die Mod nicht. Am Ziel: ein Akkord und „Angekommen“.
 Laufen muss man selbst (W/S/U/O, A/D drehen die Kamera). Der Ton bezieht sich immer auf die Kamera (links im Ohr =
 links auf dem Bildschirm), auch wenn die Ansagen Himmelsrichtungen nennen.
@@ -99,6 +103,13 @@ Angesagt wird: Name (so wie das Spiel ihn nennt), „Gegner“ bei Feinden, Himm
 Position in der Liste. Die Liste reicht 30 Meter weit und darüber hinaus so weit, wie der Bildschirm zeigt (also alles, was man hört), und nennt nur, was auf der eigenen Ebene ist (in einer
 Höhle nur die Höhle). In der Gruppe „Truhen und Gegenstände“ (und unter „Alles“) stehen Behälter, die sich öffnen lassen und noch zu sind (Truhe, Fass, Kiste, Sarg, Sarkophag, Korb, Krug; reine Deko-Truhen und -Fässer nicht),
 und die Gegenstände am Boden. Noch nicht in der Liste: Türen, Teleporter.
+
+**Häuser:** Betritt man ein Gebäude, sagt die Mod „Haus betreten“ (bzw. „Kirche betreten“, „Gebäude betreten“),
+beim Hinausgehen „Haus verlassen“, jeweils nach einer Sekunde, damit es in der Tür nicht flattert.
+
+**Gebiete:** Nach dem Laden und beim Betreten einer neuen Region sagt die Mod sie an („Region: Tyr Lysia“, „Region:
+Artamark“), sobald man 1,5 Sekunden darin ist. Kleinere Orte („Kloster des Lichts“, „Brigantenlager“) blendet das
+Spiel selbst ein; die Mod liest diese Meldung vor (Strg+F6 wiederholt die letzte Meldung).
 
 Geht es in eine Höhle hinab oder wieder hinauf, sagt die Mod „Untergrund, Ebene 1“ bzw. „Oberfläche“. Die Führung zum
 Ziel sucht dann den Weg auf dieser Ebene.
@@ -114,6 +125,7 @@ auf dem Bildschirm, tiefer, wenn es unterhalb des Helden liegt (hinter ihm), lei
 | `NPC-Quest.wav` | Figuren, die **jetzt** eine Quest für dich haben (im Spiel „!“) oder bei denen du eine erledigte Quest abgeben kannst („?“); die Mod fragt dafür den Quest-Zustand des Spiels ab |
 | `Enemy.wav` | Gegner |
 | `Chest.wav` | Truhen und Fässer, die noch nicht geöffnet sind |
+| `Door.wav` | Türen (von Häusern, Türmen), die man anklicken kann |
 | `Gold.wav`, `Potion_loop.wav` | Gold und Tränke am Boden (Dauerklang) |
 | `Item_Loop_Normal/Magic/Rare/Legendary.wav` | andere Gegenstände am Boden, nach Seltenheit (Legendär = Unikate, Sets, Legendäres) |
 
@@ -134,12 +146,23 @@ Mod (Figuren, Gegenstände, Wände, Leitton, Bereit-Akkord). Die Mod erkennt das
 Überblendung oder daran, dass das Spiel seine Leiste und das Heldenporträt ausblendet, ohne dass ein Fenster offen ist.
 
 **Kampfkünste und Göttliche Gabe:** Ist eine Kampfkunst auf einem Schnellplatz oder die Göttliche Gabe wieder bereit,
-klingt ein Akkord und die Mod sagt „Schlaghagel bereit“. **B** sagt den Stand aller: „Lädt: Göttliche Gabe 258
-Sekunden. Bereit: Schlaghagel“ (die Sekunden schätzt die Mod aus dem Abklingbalken des Spiels).
+klingt ein Akkord und die Mod sagt „Schlaghagel bereit“. **B** sagt zuerst die Gesundheit, dann den Stand aller:
+„Gesundheit 120 von 186, 65 Prozent. Lädt: Göttliche Gabe 258 Sekunden. Bereit: Schlaghagel“ (die Sekunden schätzt
+die Mod aus dem Abklingbalken des Spiels). Hat der Held einen Schild, folgt „Schild 40 Prozent“.
+
+**Buffs** (Kampfkünste auf den Buff-Plätzen, z. B. Kampfhaltung) sind in Sacred 2 dauerhaft: Die Taste des
+Buff-Platzes (6–8) schaltet den Buff an oder aus, er läuft nicht ab. Solange er an ist, verbessert er den Helden, macht
+aber die Regenerationszeit der anderen Kampfkünste länger (Schlaghagel: 2,3 Sekunden ohne, 3,2 Sekunden mit
+Kampfhaltung). Die Mod sagt beim Umschalten „Kampfhaltung an“ bzw. „Kampfhaltung aus“, und B nennt den Stand: „Buff an:
+Kampfhaltung“. Mana oder eine
+ähnliche Kraft gibt es in Sacred 2 bei keiner Klasse: Kampfkünste brauchen nur ihre Regenerationszeit.
+
+**Kampfkunst wählen:** Die Tasten 1–5 des Spiels wählen die Kampfkunst des Platzes (gewirkt wird sie mit dem
+Rechtsklick, N). Die Mod sagt den Wechsel an: „Kampfkunst 2: Schlaghagel“ bzw. „Kampfkunst 2: leer“.
 
 ## In der Spielwelt: Wände
 
-Wände und Hindernisse in etwa 2,5 Metern Umkreis klingen als leiser Wind (`Wall.wav`) aus ihrer Richtung, bezogen auf
+Wände und Hindernisse in etwa 2,5 Metern Umkreis (in Häusern nur etwa 1 Meter, sonst rauscht es dort von überall) klingen als leiser Wind (`Wall.wav`) aus ihrer Richtung, bezogen auf
 die Kamera wie der Leitton: lauter, je näher, hinter einem eine Oktave tiefer. Wo eine Lücke ist, wird es still. Die
 Hindernisse stammen aus dem Navigationsnetz des Spiels. **V** schaltet die Wände ein und aus.
 
@@ -185,11 +208,25 @@ Maustasten tun („N: Benutzen“). Die Mod bewegt dafür den echten Mauszeiger 
 
 ### Händler
 
-Beim Händler gibt es oben zwei Reiter: „Inventar“ (der eigene Rucksack, zum Verkaufen) und „Kaufen“ (die Ware des
-Händlers). Die Ware liest die Mod wie den Rucksack: ein Raster, Feld für Feld, mit Tooltip und Preis. Tab wechselt
-zu den Filtern und Knöpfen („Kaufen“ mit Preis, „Auf Wiedersehen.“). Schmied, Pferdehändler und Runentausch liest
-zurzeit das allgemeine Menü (Schaltflächen der Reihe nach). **Noch nicht im Spiel getestet** (der Testheld hat noch
-keinen Händler erreicht).
+Beim Händler sind Rucksack und Ware des Händlers gleichzeitig offen. Tab wechselt zwischen Rucksack, Ausrüstung,
+„Händler, Ware“ und „Filter und Knöpfe“ (Reiter Inventar / Kaufen, Filter, „Auf Wiedersehen.“). Beim Öffnen sagt die
+Mod, wie viele Gegenstände Rucksack und Händler haben. Die Ware liest sie wie den Rucksack (Feld für Feld, Tooltip mit
+Preis); jeder Bereich merkt sich sein Feld.
+
+| Taste | Wirkung |
+|---|---|
+| Strg+Enter oder Strg+J (im Rucksack) | Schnellverkauf: verkauft den Gegenstand sofort (Strg+Linksklick des Spiels) |
+| Enter, Tab zum Händler, Enter | Gegenstand aufnehmen und beim Händler ablegen (verkaufen) |
+| Enter (in der Ware) | Gegenstand des Händlers auswählen; die Mod sagt „Ausgewählt: …, Kaufen für N Gold“ |
+| Leertaste (in der Ware) | den ausgewählten Gegenstand kaufen (Knopf „Kaufen“) |
+
+Nach jedem Verkauf oder Kauf sagt die Mod, was es war und was sich am Gold geändert hat: „Verkauft: Entsetzen,
+12 Gold, jetzt 173 Gold“. Achtung: Beim Schließen des Händlers speichert das Spiel von selbst. Die Spielertruhe (des
+Trägersklaven) funktioniert genauso: „Spielertruhe“ ist dann der zweite Bereich. Schmied, Pferdehändler und
+Runentausch liest zurzeit das allgemeine Menü (Schaltflächen der Reihe nach).
+
+Hinweis: Umschalt+Tab öffnet auch das Steam-Overlay, wenn es in Steam eingeschaltet ist (Steam → Einstellungen →
+Im Spiel). Ist es offen, schließt ein weiteres Umschalt+Tab es wieder.
 
 ### Kampfkünste (K)
 
@@ -199,6 +236,18 @@ keinen Händler erreicht).
 | Pfeil runter / hoch | nächste / vorige Kampfkunst: Name, Stufe oder „nicht erlernt“, Tooltip (Beschreibung, Schaden, Regeneration) |
 | Tab / Umschalt+Tab | Modifikationen der Kampfkunst (Stufe, Pfad, Tooltip) |
 | Enter oder J / N | Links- / Rechtsklick auf Kampfkunst bzw. Modifikation |
+
+**Kampfkunst auf einen Schnellplatz legen** (wie einen Gegenstand): Enter auf der Kunst nimmt sie auf („Aufgenommen:
+Schlaghagel“). Mit Pfeil rechts zur Seite „Schnellplätze“, mit Pfeil runter zum Platz; Plätze, die die Kunst nehmen,
+heißen „passt“ (Angriffe auf die Schnellplätze 1–5, Stärkungen auf die Buff-Plätze). Enter legt sie ab. Ein Enter auf
+das Symbol der Kunst in der Liste verwirft eine aufgenommene Kunst. Die Ziffern 1 und 3 blättern in den Fenstern des
+Spiels zum vorigen / nächsten Reiter, deshalb belegt die Mod hier keine Zifferntasten.
+
+**Modifikationen:** Jeder Aspekt hat zwei Fertigkeiten. Fertigkeitspunkte darin bringen dem Aspekt nach und nach
+Modifikationspunkte (neben dem Aspekt angesagt, z. B. „Aspekt Kampf, 0 von 3“). Mit einem Punkt schaltet man bei einer
+Kampfkunst eine Modifikation frei, die ihre Wirkung verändert (z. B. mehr Schaden, Gift, Flächenwirkung). Jede
+Kampfkunst hat drei Paare (Stufe 1–3, oberer und unterer Pfad); aus jedem Paar wählt man eine, die andere ist danach
+gesperrt. Tab geht durch die Modifikationen, Enter wählt die gewählte.
 
 Nach den drei Aspekten kommen mit Pfeil rechts zwei weitere Seiten:
 
