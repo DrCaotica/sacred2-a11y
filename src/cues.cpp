@@ -1,4 +1,5 @@
 #include "cues.h"
+#include "speakers.h"
 #include "util.h"
 #include "log.h"
 
@@ -90,6 +91,11 @@ namespace
     IXAudio2MasteringVoice* g_master = nullptr;
     IXAudio2SourceVoice* g_voices[kVoices] = {};
     UINT32 g_masterChannels = 2;
+    DWORD g_masterMask = 0;
+    // How the output device is used now (stereo or with the rear speakers, as the game is set); `g_layoutTurn`
+    // counts its changes, so every voice is placed anew.
+    Speakers::Layout g_layout;
+    int g_layoutTurn = 0;
 
     // The loops: a voice each, playing its own copy of the loop sound (started at a different point, so two
     // directions at once don't sound as one), from the first time it is heard.
@@ -100,6 +106,7 @@ namespace
         bool started = false;
         float volume = 0.0f;
         Cues::Loop applied{0.0f, -1.0f, -1.0f};
+        int appliedTurn = -1;
     };
     LoopVoice g_loops[Cues::kLoopSlots];
     Sound g_loopSound;
@@ -115,8 +122,9 @@ namespace
         bool playing = false;
         float volume = 0.0f;
         float target = 0.0f;
-        float pan = 0.0f, ratio = 1.0f;
-        float appliedPan = -2.0f, appliedRatio = -1.0f, appliedVolume = -1.0f;
+        float pan = 0.0f, depth = 0.0f, ratio = 1.0f;
+        float appliedPan = -2.0f, appliedDepth = -2.0f, appliedRatio = -1.0f, appliedVolume = -1.0f;
+        int appliedTurn = -1;
     };
     ObjectVoice g_objectVoices[kObjectVoices];
     // The glossary's preview of a loop (a part of it, faded in and out).
@@ -243,6 +251,11 @@ namespace
         XAUDIO2_VOICE_DETAILS details{};
         g_master->GetVoiceDetails(&details);
         g_masterChannels = details.InputChannels;
+        if (FAILED(g_master->GetChannelMask(&g_masterMask)))
+        {
+            g_masterMask = 0;
+        }
+        g_layout = Speakers::layout(g_masterChannels, g_masterMask);
         WAVEFORMATEX format{};
         format.wFormatTag = WAVE_FORMAT_PCM;
         format.nChannels = 1;
@@ -285,14 +298,31 @@ namespace
         return true;
     }
 
-    void setPan(IXAudio2SourceVoice* voice, float pan)
+    // Places a voice: `pan` -1 left .. 1 right, `depth` 1 ahead .. -1 behind (heard only with rear speakers).
+    void setPlace(IXAudio2SourceVoice* voice, float pan, float depth)
     {
-        const float p = std::clamp(pan, -1.0f, 1.0f);
-        const float angle = (p + 1.0f) * 0.25f * 3.14159265f;
-        float matrix[2 * 8] = {};
-        matrix[0] = std::cos(angle);    // left
-        matrix[1] = std::sin(angle);    // right
-        voice->SetOutputMatrix(g_master, 1, std::min<UINT32>(g_masterChannels, 2), matrix);
+        float matrix[Speakers::kMaxChannels] = {};
+        Speakers::gains(g_layout, pan, depth, 1.0f, matrix);
+        const HRESULT hr = voice->SetOutputMatrix(g_master, 1, g_layout.channels, matrix);
+        static bool said = false;
+        if (FAILED(hr) && !said)
+        {
+            said = true;
+            LOG("Cues: SetOutputMatrix failed ({:x}) with {} channels", static_cast<uint32_t>(hr), g_layout.channels);
+        }
+    }
+
+    // The game's speaker setting may change while it runs (its options).
+    void followSetting()
+    {
+        const Speakers::Layout now = Speakers::layout(g_masterChannels, g_masterMask);
+        if (now.surround != g_layout.surround || now.setting != g_layout.setting)
+        {
+            LOG("Cues: the game's speaker setting {}: the mod's sounds in {}", now.setting,
+                now.surround ? "surround (front and rear)" : "stereo");
+            ++g_layoutTurn;
+        }
+        g_layout = now;
     }
 
     // The loops toward their targets (audio thread, each tick of `ms`).
@@ -334,10 +364,12 @@ namespace
                 l.voice->SetVolume(volume);
                 l.applied.volume = volume;
             }
-            if (t.pan != l.applied.pan)
+            if (t.pan != l.applied.pan || t.depth != l.applied.depth || l.appliedTurn != g_layoutTurn)
             {
-                setPan(l.voice, t.pan);
+                setPlace(l.voice, t.pan, t.depth);
                 l.applied.pan = t.pan;
+                l.applied.depth = t.depth;
+                l.appliedTurn = g_layoutTurn;
             }
             if (t.ratio != l.applied.ratio)
             {
@@ -385,6 +417,7 @@ namespace
                 {
                     o.target = fadeOf(s->distance);
                     o.pan = s->pan;
+                    o.depth = s->height;
                     o.ratio = s->height < 0.0f ? 1.0f - 0.25f * std::min(1.0f, -s->height) : 1.0f;
                     placed = true;
                     break;
@@ -425,6 +458,7 @@ namespace
                 o.appliedRatio = -1.0f;
                 o.target = fadeOf(s->distance);
                 o.pan = s->pan;
+                o.depth = s->height;
                 o.ratio = s->height < 0.0f ? 1.0f - 0.25f * std::min(1.0f, -s->height) : 1.0f;
                 break;
             }
@@ -451,10 +485,12 @@ namespace
                 o.voice->SetVolume(volume);
                 o.appliedVolume = volume;
             }
-            if (o.pan != o.appliedPan)
+            if (o.pan != o.appliedPan || o.depth != o.appliedDepth || o.appliedTurn != g_layoutTurn)
             {
-                setPan(o.voice, o.pan);
+                setPlace(o.voice, o.pan, o.depth);
                 o.appliedPan = o.pan;
+                o.appliedDepth = o.depth;
+                o.appliedTurn = g_layoutTurn;
             }
             if (o.ratio != o.appliedRatio)
             {
@@ -492,7 +528,7 @@ namespace
         {
             return;     // all voices busy: the nearest were played first
         }
-        setPan(voice, pan);
+        setPlace(voice, pan, height);   // below the hero on the screen is behind
         // The guide stays loud however far its target: its pace tells the distance.
         // Chest.wav peaks at a third of NPC.wav: raised to its level, and it fades less with distance (it was heard
         // only right in front of a chest).
@@ -580,7 +616,7 @@ namespace
         }
         g_previewVoice->Stop();
         g_previewVoice->FlushSourceBuffers();
-        setPan(g_previewVoice, 0.0f);
+        setPlace(g_previewVoice, 0.0f, 0.0f);
         g_previewVoice->SetVolume(volume);
         XAUDIO2_BUFFER buffer{};
         buffer.AudioBytes = static_cast<UINT32>(n * sizeof(int16_t));
@@ -654,7 +690,9 @@ namespace
             return;
         }
         g_ready = true;
-        LOG("Cues: audio XAudio2 ready ({} channels)", g_masterChannels);
+        LOG("Cues: audio XAudio2 ready ({} channels, mask {:x}); the game's speaker setting {}: the mod's sounds in {}",
+            g_masterChannels, static_cast<uint32_t>(g_masterMask), g_layout.setting,
+            g_layout.surround ? "surround (front and rear)" : "stereo");
         std::unordered_map<uint32_t, Live> live;
         std::mt19937 random(GetTickCount());
         ULONGLONG lastTick = GetTickCount64();
@@ -690,6 +728,7 @@ namespace
                 }
                 oneShots.swap(g_oneShots);
             }
+            followSetting();
             for (const OneShot& o : oneShots)
             {
                 playNow(o.kind, o.pan, o.distance, o.height, o.ratio);

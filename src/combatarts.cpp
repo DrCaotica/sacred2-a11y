@@ -7,6 +7,7 @@
 #include "speech.h"
 #include "tooltip.h"
 #include "util.h"
+#include "world.h"
 
 #include <windows.h>
 #include <RmlUi/Core.h>
@@ -155,10 +156,12 @@ namespace
         return t;
     }
 
+    bool g_interrupt = true;   // false for the first thing said after the window opened (its name is being said)
+
     void sayTip(const std::string& summary, Rml::Element* target, const std::string& skipName)
     {
         g_summary = summary;
-        Speech::say(summary, true, "ca");
+        Speech::say(summary, g_interrupt, "ca");
         if (!target)
         {
             g_watch.stop();
@@ -445,6 +448,139 @@ namespace
         }
         return 0;
     }
+
+    // ---- With the gamepad -----------------------------------------------------------------------------------
+    //
+    // The game has a selection of its own then, moved with the D-pad: over the combos (and an open combo's places),
+    // the arts of the aspect with their modifications, and the quick slots below. It marks the chosen element with
+    // :hover and shows its tooltip (none for a quick slot). L2 / R2 change the aspect, Cross picks an art up and
+    // puts it down, and opens a combo. The mod says what the game chose.
+    Rml::Element* g_padEl = nullptr;
+    std::string g_padKey;
+    int g_padStable = 0;
+    std::string g_padSaid;
+    int g_padAspect = -1;
+    int g_aspectSayIn = 0;
+    bool g_padEditing = false;
+
+    bool hovered(Rml::Element* e)
+    {
+        bool found = false;
+        walk(e, [&](Rml::Element* c) { found = found || c->IsPseudoClassSet("hover"); });
+        return found;
+    }
+
+    void padFollow()
+    {
+        const int aspect = currentAspect();
+        if (g_padAspect >= 0 && aspect != g_padAspect)
+        {
+            g_aspectSayIn = 4;   // once the arts are the new aspect's
+            g_padSaid.clear();
+        }
+        g_padAspect = aspect;
+        if (g_aspectSayIn > 0)
+        {
+            return;
+        }
+        // Cross on a combo opens its places (to the left of the combos); the selection stays where it is.
+        Rml::Element* panel = byId("combo-edit-panel");
+        const bool editing = panel && panel->IsVisible(true);
+        if (editing != g_padEditing)
+        {
+            g_padEditing = editing;
+            Rml::Element* title = byId("combo-edit-title");
+            const std::string name = title ? Util::squeeze(Rmlx::text(title)) : std::string();
+            Speech::say(editing ? std::format("{}: {}", name, Lang::tr("Plätze offen, links von den Kombos", "slots open, left of the combos"))
+                                : std::string(Lang::tr("Plätze der Kombo geschlossen", "the combo's slots closed")), true, "ca");
+        }
+        Page page = Arts;
+        int art = -1, mod = -1, item = -1;
+        Rml::Element* el = nullptr;
+        std::string key;
+        const std::vector<Art> list = arts();
+        for (size_t i = 0; i < list.size() && !el; ++i)
+        {
+            const Art& a = list[i];
+            for (size_t k = 0; k < a.mods.size() && !el; ++k)
+            {
+                if (hovered(a.mods[k]))
+                {
+                    el = a.mods[k];
+                    art = static_cast<int>(i);
+                    mod = static_cast<int>(k);
+                    key = std::format("{} mod {} {}", a.name, k, el->GetClassNames());
+                }
+            }
+            if (!el && a.icon && hovered(a.icon))
+            {
+                el = a.icon;
+                art = static_cast<int>(i);
+                key = std::format("{} {} {} {}", a.name, a.level, a.learned, a.mods.size());
+            }
+        }
+        if (!el)
+        {
+            const std::vector<Target> combos = comboTargets();
+            for (size_t i = 0; i < combos.size() && !el; ++i)
+            {
+                if (combos[i].el && hovered(combos[i].el))
+                {
+                    el = combos[i].el;
+                    page = Combos;
+                    item = static_cast<int>(i);
+                    key = combos[i].text;
+                }
+            }
+        }
+        if (!el)
+        {
+            const std::vector<Target> slots = slotTargets();
+            for (size_t i = 0; i < slots.size() && !el; ++i)
+            {
+                if (slots[i].el && hovered(slots[i].el))
+                {
+                    el = slots[i].el;
+                    page = Slots;
+                    item = static_cast<int>(i);
+                    key = slots[i].text;
+                }
+            }
+        }
+        if (!el)
+        {
+            g_padEl = nullptr;
+            g_padStable = 0;
+            return;
+        }
+        key = std::format("{} {}", static_cast<const void*>(el), key);
+        g_padStable = el == g_padEl && key == g_padKey ? g_padStable + 1 : 0;
+        g_padEl = el;
+        g_padKey = key;
+        if (g_padStable != 2 || key == g_padSaid)
+        {
+            return;
+        }
+        g_interrupt = !g_padSaid.empty();
+        g_padSaid = key;
+        g_page = page;
+        g_art = art;
+        g_mod = mod;
+        g_item = item;
+        if (page != Arts)
+        {
+            sayTarget();
+        }
+        else if (mod >= 0)
+        {
+            sayMod();
+        }
+        else
+        {
+            sayArt();
+        }
+        g_interrupt = true;
+    }
 }
 
 bool CombatArts::active()
@@ -487,7 +623,7 @@ bool CombatArts::sayCurrent()
 
 void CombatArts::frame()
 {
-    static int aspectSayIn = 0;
+    int& aspectSayIn = g_aspectSayIn;
     static int targetSayIn = 0;
     const bool open = doc() != nullptr;
     if (open && !g_open)
@@ -497,6 +633,10 @@ void CombatArts::frame()
         g_mod = -1;
         g_item = -1;
         g_carried.clear();
+        g_padSaid.clear();
+        g_padEl = nullptr;
+        g_padAspect = -1;
+        g_padEditing = false;
         Speech::say(std::format("{}, {} {}", aspectText(), arts().size(), Lang::tr("Kampfkünste", "combat arts")), false, "ca");
     }
     g_open = open;
@@ -528,6 +668,13 @@ void CombatArts::frame()
             sayTarget();
         }
     }
+    if (World::inputDevice() == 1)
+    {
+        padFollow();   // the game's own selection; the keys below are the keyboard's
+        return;
+    }
+    g_padAspect = -1;
+    g_padSaid.clear();
     if (!Keys::gameHasFocus() || Keys::ctrl() || Keys::alt())
     {
         return;

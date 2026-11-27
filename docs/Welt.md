@@ -39,6 +39,22 @@ Kloster des Lichts). Werkzeuge: `tools/s2mem.py` (liest den Speicher des laufend
   Render-Koordinaten gelten im Sektor des Auges). x = d·rechts, y = d·oben, Tiefe = −d·hinten; ndc = x·Px/Tiefe,
   y·Py/Tiefe. Geprüft: Held → Bildmitte; Klick auf den Punkt 200 Einheiten neben dem Helden lief dorthin (±3).
 
+## Ton: Lautsprecher (27.11.2026)
+
+- Das Spiel spielt über XAudio2 (`plugin = "XAUDIO2_SOUND"` in `options.txt`; OpenAL Soft 1.19.1 liegt als „Legacy“
+  bei). Einstellung „Anzahl der Lautsprecher“ = `sound.speakers` in `%LOCALAPPDATA%/Sacred2Remaster/options.txt`,
+  im Code auf 0..6 begrenzt (0x1401fd42c), Namensliste in 0x1402f0120: **0 Systemeinstellung, 1 Stereo, 2 vier
+  Lautsprecher (4.0), 3 sechs (5.1), 4 sieben (6.1), 5 acht (7.1), 6 neun (8.1)**. Beim Spieler steht 0.
+- Die Mod (`src/speakers.cpp`) liest den Wert (alle 2 s, wenn sich die Datei geändert hat) und die Kanalmaske ihres
+  XAudio2-Ausgangs: Stereo bei Wert 1 oder ohne hinteres Lautsprecherpaar, sonst Verteilung auf vorn links/rechts
+  (±30°) und hinten links/rechts (±110°; „Back“-Paar, sonst „Side“-Paar) nach der Richtung der Quelle, gleiche
+  Leistung. Center und Subwoofer bleiben leer. Richtung = (Pan, Tiefe): bei Weltklängen Bildschirm-x und -y relativ
+  zum Helden, bei Wänden und Leitton Sinus/Kosinus des Winkels zur Kamera.
+- Geprüft: Rechentest des Moduls für Stereo (unverändert), 4.0, 5.1 (beide Masken), 7.1; Start im Spiel auf dem
+  Stereo-Gerät des Spielers. Nicht geprüft: Anhören auf einer Raumklang-Anlage.
+- Vorher übergab die Mod bei den Weltklängen immer nur zwei Zielkanäle; auf einem Gerät mit mehr Kanälen wäre das
+  ein ungültiger Aufruf gewesen (jetzt wird ein Fehler einmal ins Log geschrieben).
+
 ## Eingabe
 
 - Das Spiel importiert `DirectInput8Create` (über die Mod), ruft es aber nie auf: Maus und Tastatur kommen über
@@ -67,7 +83,88 @@ Kloster des Lichts). Werkzeuge: `tools/s2mem.py` (liest den Speicher des laufend
   zurücksetzen“). Die Mod warnt noch nicht, wenn man ohne Übernehmen geht.
 - `options.txt` enthält `binding_camera_looknorth` (nicht im Menü); Spieltext „Stick-Taste: nach Norden“.
 
-### Gamepad (abgeleitet, nicht im Spiel geprüft)
+### Gamepad im Spiel (27.11.2026, mit Test-Pad geprüft)
+
+- Das Spiel fragt Gamepads über `XInputGetState`/`XInputSetState` ab (TheForge_OS.dll importiert XInput1_4.dll,
+  Ordinalzahlen 2 und 3) und zusätzlich über HID. Der DualSense des Spielers ist systemweit **kein** XInput-Gerät
+  (alle vier XInput-Plätze leer), das Spiel liest ihn also über HID; als HID-Gerät ist er sichtbar (VID 054C, PID
+  0CE6). Die Mod kann ihn über XInput nicht abfragen.
+- **Test-Pad** (`src/testpad.cpp`, `[Debug] TestPad=1`): Detour auf `XInputGetState`, Platz 0 ist dann ein Pad, das
+  die Datei `Sacred2A11y-pad.txt` im Spielordner steuert (`b <Tasten hex> <ms>`, `s lx ly rx ry <ms>`). Das Spiel
+  schaltet damit in den Gamepad-Betrieb (`Zustand+0x198` = 1) und zeigt PlayStation-Symbole.
+- Im Gamepad-Betrieb: Steuerkreuz rechts = Buff, Select = Inventar, L1/R1 = Reiter. Inventar: eigene Auswahl des
+  Spiels per Steuerkreuz mit Tooltip (Klassen `GPRElementSelectHelper`, `BaseHoverElementSelectHelper`: vermutlich
+  über ein künstliches Darüberfahren). Weltkarte: „L-Stick Bewegen, Kreuz Auswählen, R-Stick Zoom, R2 durch
+  Markierungen wechseln“; das Steuerkreuz tut dort nichts.
+- Tastensymbole: `div.nav-button` mit `decorator: image(Ps-Ex contain)` aus `PlaystationPrompts.rcss` bzw.
+  `XboxPrompts.rcss`; `Element::GetProperty("decorator")->ToString()` liefert den Bildnamen (Ps-Ex, Ps-Triangle,
+  Ps-LStick-click, Xbox-A …).
+- **Absturz „pure virtual function call“** (ucrtbase `abort`, 0xc0000409): `Context::ProcessMouseMove` →
+  `UpdateHoverChain` → `SendEvents` → `Element::DispatchEvent` → zerstörter Listener. Tritt auf, wenn das Spiel
+  zwischen Gamepad und Maus wechselt, während ein Fenster offen ist und der Mauszeiger auf einem seiner Elemente
+  steht (das Fenster wird neu gebaut: 14 ↔ 15 Bedienelemente). Auslöser waren die Mausereignisse der Mod im
+  Gamepad-Betrieb, aber auch der Wechsel durch den Spieler. Abhilfe: keine Mausereignisse der Mod im
+  Gamepad-Betrieb (`src/mouse.cpp`), und ein Detour auf `ProcessMouseMove`, in dem ein eigener
+  `_set_purecall_handler` (VCRUNTIME140.dll) eine Ausnahme wirft, die der Detour fängt (`src/main.cpp`). Geprüft:
+  vier Wechsel hin und zurück, viermal abgefangen, Ansagen danach in Ordnung.
+- Absturzberichte: `%LOCALAPPDATA%/CrashDumps/sacred2.exe.*.dmp`; `cdb.exe` aus dem WinDbg-Paket (in einen eigenen
+  Ordner kopieren, aus `WindowsApps` startet es nicht).
+
+### Eingabeschicht des Spiels und der R3-Umschalter (27.11.2026, mit Test-Pad geprüft)
+
+- Das Spiel meldet seine Aktionen bei TheForge an: `addInputAction(const InputActionDesc*, target)` (Export von
+  TheForge_OS.dll; `InputActionDesc` = Kennung u32, Rückruffunktion, Nutzerdaten, Nutzer; alle Anmeldungen mit
+  Nutzerdaten 0 und Ziel 0) und `addActionMappings(ActionMappingDesc*, Anzahl, target)` (Sätze von 0x34 Bytes: Typ
+  `+0`, Gerät `+4` (1 = Gamepad), Aktion `+8`, bis zu vier Tasten ab `+0xC`). 263 Aktionen, beim Laden eines
+  Spielstands werden alle noch einmal angemeldet. Dieselbe Kennung kann zwei Rückruffunktionen haben (z. B. 0xb9:
+  allgemeine `+28808` und eigene `+22a2f0`); beide werden aufgerufen.
+- Rückruf: `bool f(InputActionContext*)`; im Kontext Kennung `+0x4C`, Phase `+0x50` (0 begonnen, 1 ausgeführt,
+  3 losgelassen), Gerät `+0x51` (1 Gamepad, 3 Tastatur). **Die Nutzerdaten im Kontext sind nicht verlässlich die
+  der Anmeldung** (bei Tastatur-Ereignissen ein anderer Zeiger): Ein Haken, der seine Daten dort erwartet, stürzt ab.
+  Die Mod (`src/pad.cpp`) gibt deshalb jeder Anmeldung ein eigenes Codestück („mov rdx, Satz; jmp dispatch“).
+- Tastennummern (Gainput): 0x2c Options, 0x2d Create, 0x2e–0x31 Steuerkreuz links/rechts/hoch/runter, 0x32 Kreuz,
+  0x33 Kreis, 0x34 Viereck, 0x35 Dreieck, 0x36/0x37 L1/R1, 0x38/0x39 L2/R2, 0x3a/0x3b L3/R3, 0x3d Touchpad; Achsen
+  0–3 Sticks, 4/5 Trigger. Welche Aktion eine Taste auslöst, hängt von der Lage ab (Welt: Viereck 0xb9, Kreuz 0xb7,
+  Kreis 0x4a, Dreieck 0x4b, L1 0x16, R1 0x1b bzw. 0xcb, L2 0x19 bzw. 0xce, R2 0x1a bzw. 0xcd, Steuerkreuz 0x3e/0x49/
+  0x17/0x18 bzw. 0xd9/0xda/0xd7/0xd8; R3 immer 0xdc, L3 0xdb). Die Mod liest deshalb die Zuordnungen mit und rechnet
+  jede Aktion auf ihre Taste zurück.
+- **Unterdrücken:** Ruft der Haken die Rückruffunktion nicht auf, tut das Spiel nichts (geprüft für alle Tasten).
+  R3 allein: beim Loslassen ohne Kombination ruft die Mod die Rückruffunktion mit den Phasen 0, 1, 3 nacheinander
+  auf; das Spiel setzt die Kamera zurück (cos 1, sin 0, „Blick nach Norden“).
+- **Karte im Gamepad-Betrieb:** Das Fadenkreuz `#cursor` liegt im Layout bei 50 %/50 % (seine Layout-Ecke ist der
+  markierte Punkt, nicht Ecke plus halbe Größe). Nach R2/L2 liegt die Mitte der gewählten Markierung exakt dort
+  (gemessen 960,540). Das Spiel geht mit R2/L2 nur durch einen Teil der Markierungen (im Test 3 von 14).
+  `#worldmap-controller-label` wird für Markierungen ohne Namen versteckt und behält den alten Text: nur lesen, wenn
+  sichtbar. Kreuz allein auf dem Fragezeichen der Hauptquest: kein Absturz, kein Fenster; was das Spiel im Kompass
+  ändert, wurde nicht geprüft.
+- Aus dem Code (nicht im Spiel geprüft): Kreuz auf der Karte = 0x1403694a0 (Teleporter/Seelenstein →
+  `cEventUsePortal`, Quest-Symbol → `cEventCompass`); `MapClick` 0x140369820; der „Beacon“ (Symboltyp 0x29, Position
+  bei 0x14160bfa0) hat keinen erreichbaren Aufrufer. `worldMapUiManager`: Modus `+0x160`, Index `+0x164`, Liste
+  `+0x168` (Sätze von 0x98 Bytes).
+
+### Fenster im Gamepad-Betrieb: Auswahl des Spiels (27.11.2026, mit Test-Pad geprüft)
+
+- Das Spiel bewegt mit dem Steuerkreuz eine eigene Auswahl und markiert das gewählte Element mit der Pseudoklasse
+  `:hover` (der Hover des Kontexts bleibt dabei woanders, der Fokus oft auch). Der zugehörige Tooltip wird an fester
+  Stelle gezeigt. Die Mod sucht das Element mit `:hover` und sagt es an (`padFollow` in `combatarts.cpp`,
+  `attributes.cpp`, `logbook.cpp`); Mausereignisse der Mod gibt es im Gamepad-Betrieb nicht.
+- **Kampfkünste:** markiert werden `button#combo-button-N`, `button#combo-edit-button-N`, `img.combat-art-icon`, und
+  in den HUD-Dokumenten `button#slot-N` (hud_taskBarActionSlots) und `button#slot-r-N` (hud_taskBarCenter); für die
+  Schnellplätze kein Tooltip. L2 / R2 wechseln den Aspekt (Auswahl springt auf Kombo 1; beim Öffnen immer Aspekt 1).
+  Kreuz auf erlernter Kunst: sie hängt in `mouse_Inventory` (`#mouse-item`), passende Plätze bekommen die Klasse
+  `usable`; Kreuz auf Platz legt ab, Kreis legt zurück. Kreuz auf Kombo zeigt `#combo-edit-panel`. Modifikationen
+  waren im Test nicht anwählbar (keine freigeschaltet): ungeprüft.
+- **Charakterwerte:** markiert werden die Plus-Schaltflächen (`#str-learn-button` …), `#enemy-next-button`; auf dem
+  Reiter Fertigkeiten `div.skill-slot` und `img.skill-icon`. L2 / R2 wechseln den Reiter.
+- **Logbuch:** die gewählte Quest trägt die Klasse `hover` (und `focus`), auch ohne `:hover`; ihre Seite steht sofort
+  da. Kreuz = `OnQuestClick` (`:checked`). L2 / R2 wechseln den Reiter; Statistik ohne Auswahl. Bücher ungeprüft (der
+  Held hat keine).
+- Wechselt das Eingabegerät bei offenem Fenster, baut das Spiel das Fenster neu auf (Reiter zurück auf den ersten);
+  der erste Tastendruck des neuen Geräts wirkt dabei teils nur als Umschalten.
+- Test-Pad: Zeile `d` in `Sacred2A11y-pad.txt` schreibt einen Abzug ohne Tastatur (die Tastatur würde das Gerät
+  umschalten).
+
+### Gamepad-Belegung (abgeleitet, nicht im Spiel geprüft)
 
 Aus `Remaster/ui/Global/Prompts/PlaystationPrompts.rcss` (Symbol je Aktion) und `scripts/keybindings.txt`:
 linker Stick laufen; rechter Stick Kamera/Zoom; Kreuz Angriff/Benutzen (auch R1); Quadrat Kampfkunst; L2 Waffe
@@ -198,6 +295,96 @@ gegen die Fraktion des Helden.
   Regionstypen (Byte, 12 = keine), nicht die Namen. Beim Laden setzt das Spiel den Helden an einen anderen Ort
   (Kloster des Lichts statt Brigantenlager) – vermutlich den zuletzt aktivierten Seelenstein.
 
+## Vergleichen (27.11.2026, im Spiel geprüft)
+
+- Die **linke Alt-Taste ist ein Umschalter**, kein Halten: jeder Druck (beim Drücken, nicht beim Loslassen) schaltet
+  das Vergleichen an oder aus. Rechte Alt-Taste: nichts. Der Schalter wird auch in der Welt und auf Gegenständen ohne
+  Gegenstück umgeschaltet, bleibt über Schließen/Öffnen des Inventars erhalten und steht nach einem Neustart des Spiels
+  auf aus. Keine Tastenbelegung dafür in `scripts\keybindings.txt` (`binding_infoall = 56` in `options.txt`).
+  Ein von außen mit SendInput (Scancode 0x38) gesendetes Alt wirkt.
+- Ist er an, zeigt das Spiel für einen Gegenstand mit angelegtem Gegenstück ein **zweites Dokument `items_Tooltip`**
+  (gleicher Titel, gleiches `#tooltip-panel`): der Tooltip des angelegten Gegenstands, `#input-prompts-panel` versteckt,
+  mit eigenem Preis. Im Inventar steht es rechts vom ersten (x 1145 statt 788), beim Händler links davon. In der
+  Dokumentenliste kommt der Tooltip des Gegenstands unter dem Zeiger zuerst. Keine Differenzwerte, keine Farben: nur
+  die zwei Tooltips nebeneinander.
+- Geprüft: Waffen im Rucksack und in der Händlerware gegen die aktive Waffe. Nicht geprüft: Rüstungsteile mit
+  Gegenstück, Ringe (zwei Plätze), Spielertruhe.
+- Die Zeile `#compare-item-line` („Vergleichen“) sagt **nicht**, ob es ein Gegenstück gibt: Ein Schild beim Händler hat
+  sie ohne angelegten Schild (kein zweiter Tooltip), ebenso die Waffe im nicht aktiven Waffenplatz der Leiste. Tränke,
+  Bücher, Runen und angelegte Rüstungsteile haben sie nicht.
+- Die Anzeige folgt dem Tastendruck teils sofort, teils erst, wenn der Zeiger neu auf den Gegenstand kommt (wovon
+  das abhängt, ist offen; gleich nach dem Laden kam sie sofort, später in derselben Sitzung nicht mehr). Am Waffenplatz der Leiste kann beim Druck kurz ein zweiter Tooltip
+  erscheinen, egal wie der Schalter steht. Die Mod nimmt deshalb nach jedem Druck den Zeiger vom Gegenstand und setzt
+  ihn zurück, zählt die Drücke und berichtigt den Zählstand nur aus dem, was sie im Rucksack oder in der Ware sieht.
+- `#set-bonus-title` („Setwerte 1/10“) ist bei Gegenständen ohne Set mit `opacity: 0` unsichtbar, aber nicht
+  `display: none`: der Tooltip-Leser überspringt Elemente mit Opazität 0.
+
+## Zielwahl des Spiels: Maus und Gamepad (27.11.2026)
+
+Adressen als VA bei Basis 0x140000000 (das laufende Spiel lädt woanders, ASLR).
+
+- **Zustandsobjekt des Clients**: Getter 0x140483d90 (die Mod findet ihn über das Muster „call; cmp dword [rax+198h], 1;
+  sete al“, zwei Fundstellen, beide derselbe Getter). `+0x198` Eingabegerät (1 = Gamepad laut Code, 3 mit Maus und
+  Tastatur gemessen), `+0x260/+0x264` Mausposition, **`+0x2CC` das Objekt unter dem Mauszeiger ohne den Helden**,
+  `+0x2D4` dasselbe mit Held. Format: u32 Ref, Byte Art (2 = Objektmanager: Kreatur, Gegenstand; 1 = Weltliste: Tür,
+  Truhe), danach drei Füllbytes ohne Bedeutung. Im Spiel geprüft: Sklave und Jägergehilfe Art 2, Tür Art 1
+  (`cEntityDoor`, Ref = Ref der Weltliste), Held Art 2.
+- Das Feld folgt nur **echten Mausereignissen** (SendInput); `SetCursorPos` allein lässt es stehen.
+- **Interaktionshinweis** (`ingame_InteractPrompt`): Funktion 0x140254be0. Im Maus-Modus gilt er dem Objekt aus
+  `+0x2CC`; im Gamepad-Modus dem ersten Eintrag einer Kandidatenliste (`this+0x50..0x58`, je Eintrag Ref + Art, bei
+  `+0x10` die Art des Hinweises). Wie die Liste gefüllt wird, ist nicht gefunden.
+- **Gamepad Angriff/Interaktion**: 0x14025d1e0 (nur im Gamepad-Modus). Nimmt den ersten Kandidaten (oder ohne Ziel
+  den Ort des Helden) und schickt dem Helden die Nachricht **0x14E** (erste virtuelle Funktion von `cEntityCreature`,
+  Verteiler 0x140722f40). Aufbau der Nachricht (0x46 Bytes): `+0` Ziel-Ref und Art, `+8` dasselbe noch einmal, `+0x10`
+  und `+0x28` Position des Ziels (je 24 Bytes), `+0x40..0x43` Schalter (`+0x41` Bit 0 = Ziel vorhanden; `+0x42/+0x43`
+  = 2 bei Weltlisten-Objekt; `+0x43` 0x10/0x20/4 im Maus-Weg), `+0x44` Gamepad ja/nein, `+0x45`.
+- 0x14E legt die Nachricht nur beim Helden ab (`+0x318`); 0x140961f1c holt sie mit 0x14F ab, kopiert sie in ein
+  Ereignis und leert sie. Der Maus-Weg (0x140269530, schreibt auch `+0x2CC`) und der Stick (0x14025ead0) benutzen
+  dieselbe Nachricht.
+- **Ablauf in jedem Bild** (mitgeschnitten über einen Detour auf den Verteiler, mit Rücksprungadresse): der
+  Bewegungs-Code liest (0x14F, +25eb96) und setzt (0x14E, +25f00a) den Befehl, dann setzt ihn der Maus-Code
+  (+269e26: Ziel = Objekt unter dem Zeiger, Position = Weltpunkt unter dem Zeiger), dann holt ihn 0x140961ee0 ab
+  (+961f66) und setzt einen leeren (+962003); zuletzt liest die Anzeige (+31bfe4). Wer davor selbst 0x14E schickt
+  (die Mod läuft in `Rml::Context::Update`), wird überschrieben – daran scheiterte der erste Versuch.
+- **Schalter, im Spiel mitgeschnitten:** Linksklick = `+0x41` = 1, Rechtsklick = `+0x41` = 2 (mit dem Ziel unter dem
+  Zeiger oder Ziel 0); Zeiger auf einer Tür = `+0x42/+0x43` = 2 ohne Klick; `+0x43` = 0x10 zeitweise ohne Ziel;
+  `+0x45` = 1 vom Bewegungs-Code, solange der Held zu einem angeklickten Punkt läuft. Die drei Bytes nach der Art in
+  der Ziel-Kennung sind Füllmüll (0x30 0x30 0x30 gesehen): nur Ref und das Byte danach zählen.
+- **Lösung (`src/order.cpp`):** Detour auf die Nachrichtenfunktion der Kreaturen. Steht ein Auftrag an, ersetzt die
+  Mod bei jedem 0x14E an den Helden den Inhalt durch ihren Befehl (Ziel-Ref, Art, Position des Ziels, `+0x41` = 1,
+  `+0x42/+0x43` = 2 bei Weltlisten-Objekten, = 1 bei Gegnern, sonst 0), bis er einmal mit 0x14F gelesen wurde; den leeren danach lässt sie
+  durch. Drei Bilder lang, bei gehaltener Taste jedes Bild neu.
+- **Im Spiel geprüft (Mauszeiger in der Bildecke):** Jägergehilfe 9 m und Soldat 18 m: der Held läuft hin, das
+  Gespräch öffnet sich. Krug 11 m, 25 m und 30 m, auch durch ein Haus: er läuft hin und öffnet ihn. Keine Wirkung:
+  Nonne in 47 m, Kobold in 57 m, Kobold 24 m entfernt und 19 m tiefer, Fass 25 m im Obergeschoss einer Hütte. Die
+  Grenze liegt also zwischen 30 und 47 m, oder es fehlte ein Weg.
+- **Gegner (27.11. abends, im Spiel geprüft):** Ein echter Linksklick auf einen Gegner trägt zusätzlich
+  `+0x42/+0x43` = 1 („unter dem Zeiger ist ein Feind“): beim Drücken Schalter `00 01 01 01`, im nächsten Bild
+  `00 00 01 01`, bei gehaltener Taste `01 00 01 01`. Ohne `+0x42/+0x43` = 1 greift der Held nicht an (so scheiterte
+  `DirectOrders=2` beim Spieler). Mit ihnen: kurzer J-Druck = ein Schlag (39 → 6 Lebenspunkte), gehaltene Taste =
+  weiterkämpfen bis zum Sieg; aus 16 m läuft der Held hin und kämpft. Getestet an den Wachen der Inquisition im
+  Kloster des Lichts, die nach ihrem Quest-Gespräch feindlich werden. Die Mod schickt in jedem Bild `+0x41` = 1;
+  die Nachbildung „ein Bild `+0x41` = 1, danach `+0x40` = 1“ ließ den Helden nicht mehr zu Gesprächspartnern laufen.
+- **Eigene Bewegung bricht den Befehl ab** (geprüft: J auf die Wache in 23 m, sofort danach W: kein Gespräch).
+- **Nicht geprüft:** Aufheben eines entfernten Gegenstands per Befehl, Rechtsklick per Befehl (N ist unverändert
+  Maus), Gamepad-Modus. Gegenstände auf dem Bildschirm klickt J weiter mit der Maus; `[World] DirectOrders=2`
+  schaltet auch sie auf Befehle, `0` schaltet Befehle ab.
+- **Kreaturen mit Höhe 0 oder 1:** Viele Kreaturen des Objektmanagers haben die Höhe 0 bis 1 (im Kloster des Lichts
+  32 von 256; im Brigantenlager die „Wegelagerer, 13–25 Meter, unten“). Sie waren mit dem Mauszeiger nicht zu finden
+  und auf dem Bild nicht zu sehen; Befehle auf sie bewirkten nichts. Beobachtet: Inquisitionsgardistinnen hatten in
+  50 m Entfernung die Höhe 1 und, als der Held näher kam, ihre echte Höhe – vermutlich sind es noch nicht aktivierte
+  Figuren. Jede Kreatur liegt außerdem zweimal im Speicher (zwei `cEntityCreature` mit derselben Ref, vermutlich
+  Server- und Client-Seite); bei den Wachen hatte eine Kopie die Höhe 1, die andere die echte. In den ersten 0x460
+  Bytes unterscheidet sie nur die Höhe selbst. Die Mod sagt sie zurzeit als Gegner an („unten“). Offen, ob man sie
+  ausfiltern soll.
+- Aktionen `BINDING_DEFAULT_ATTACK`, `BINDING_INTERACT`, `BINDING_DEFAULT_SPELL` gibt es im Spiel, aber nicht in der
+  Namensliste für `keybindings.txt`.
+- **Das Spiel speichert beim Schließen des Fensters** (auch `CloseMainWindow`): `hero01.sacred2save` im Ordner
+  `user` unter `%LOCALAPPDATA%/Sacred2Remaster`. Vor Testläufen sichern, danach zurückkopieren.
+- In der Mod außerdem: `World::hovered()` liest `+0x2CC`; der Hinweis wird mit dem richtigen Namen angesagt, und J klickt bei
+  sichtbarem Hinweis (nichts in der Liste gewählt) dort, wo der Zeiger steht (vorher den Zeiger mit einem echten
+  Mausereignis „anstoßen“). Geprüft: Held lief zur gemeinten Figur.
+
 ## Gesundheit und Kampfkunst-Wahl (26.11.2026)
 
 - Held: `cEntityCreature` mit Kreatur-Nummer 1, Fraktion 8; `+0x1B0`, `+0x1B4`, `+0x1B8` alle = Gesundheit (185,58 bei
@@ -222,6 +409,50 @@ gegen die Fraktion des Helden.
 - Kampfkunst-Fenster: eine aufgenommene Kunst auf ihr Symbol in der Liste klicken verwirft sie; auf einen Platz klicken
   legt sie ab, ein Klick auf einen belegten Platz nimmt dessen Kunst auf. Zwischen Aufnehmen und Ablegen verschwindet
   das Symbol in `mouse_Inventory` kurz, während der Zeiger sich bewegt.
+
+## Schmied (27.11.2026: aus Dateien und Code; nur mit einem Testaufbau geprüft)
+
+- Datei `Remaster\ui\Ingame\trader_blacksmith.rml`. Auffüllen: 0x140410c00. Feste Teile: `#offence-button`,
+  `#defence-button`, `#magical-button` (Schärfen / Härten / Veredeln = `forge_material_weapon/armour/magic`,
+  Gegenstandstypen 10379 / 10377 / 10378) mit `#…-tooltip` (das Spiel schreibt beim Öffnen Name und Werte hinein;
+  0x140415450), `.target-item` mit `#target-item-icon` und `#item-tooltip`, `#forge-button` mit `#forge-price`
+  (`can-be-purchased` / `too-expensive`), `#close-button-text`, `#blacksmith-tooltip` (Hilfe).
+- Sockel in `#item-slots-panel`: `<div class="empty-rune-slot rune-<art>-big" id="<index>" onclick=
+  "OnBlacksmithItemForgeSlotClick" …>`, belegt nur mit Kind `<img class="forged-in-item">`. Art aus Satz +0x1c:
+  2 `rune-damage`, 3 `rune-bronze`, 4 `rune-silver`, 5 `rune-gold`. Klasse `unusable`, solange das Getragene nicht
+  passt (0x1404148c0). Werte: `div.bonus-stat-container` > `.stat-name` + `.stat-value` (0x14043a370).
+- Ablauf im Code: Heldenbehälter 4 = Mauszeiger, 9 = `cBlacksmithInventory`. Klick auf den Platz mit Getragenem:
+  `cEventItemTransfer` 4 → 9; ohne: zurück. `cEventForge` (Typ 0x89): Modus 0 Kunst kaufen (Art 1 Schaden, 0
+  Verteidigung, 2 Magie), 1 in Sockel einschmieden, 2 Ausschmieden, 3 Schmieden ausführen (`OnForge`), 5 abbrechen
+  (vermutet). Preis: `Forge_PricePerSlot = 500` in `balance.txt`, Faktoren Bronze/Silber/Gold 1000/1070/1150.
+  Öffnen: 0x140402430; `#smithy-button` im Inventar öffnet das Fenster mit der Fertigkeit Schmiedekunst ohne Schmied
+  (der Seraphim hat sie nicht).
+- Gegenstands-Tooltip: `#weapon-slots-panel` > `div.rune-<art>-big.item-forge-slot-big`, belegt mit
+  `img.item-forge-slot-forged-in-item-big` (0x140441150). `tooltip.cpp` sagt daraus „N Sockel: …“ (ungeprüft: der
+  Testheld hat keinen Gegenstand mit Sockeln).
+- Mod: `src/smith.cpp` (Liste, Klick, Rückfrage beim Ausschmieden, Änderungen ansagen, Gamepad über `:hover`),
+  Bereich `Forge` in `inventory.cpp`. **Testaufbau:** Zeile `m` in `Sacred2A11y-pad.txt` (`Smith::mock`) lädt die
+  echte Datei und füllt sie wie der Code; damit geprüft: alle Zeilen, Navigation, Rückfrage, Tab mit Rucksack, Klick
+  ohne Absturz. **Nicht geprüft:** alles, was die Spiellogik braucht (Einlegen, Kaufen, Einschmieden, Preis, „passt“,
+  Tooltip belegter Sockel, Gamepad-Auswahl, ob der Rucksack neben dem Schmied offen ist, Fehlermeldungen).
+
+## Vasallen / Begleiter (27.11.2026)
+
+- Im Spiel geprüft (Trägersklave, Kreatur 1854): Kreatur `+0x414` = Ref des Besitzers (46 = Held), `+0x308` =
+  Gruppen-Kennung (46; beim Helden selbst ebenfalls 46 = seine Ref). `World::Creature::mine` = Besitzer oder Gruppe
+  des Helden. Beschworene Diener und Quest-Begleiter (`addToGroup`) sollten dieselben Felder haben: ungeprüft.
+- Befehl: Held `+0x2F8` → Block, Byte `+0x100`: Bits 0–1 Reichweite (0 nah, 1 Halbdistanz, 2 ausschwärmen; Radien
+  300 / 500 / 800), Bit 2 = als Gruppe angreifen. Im Spiel geprüft: Punkt (`binding_toggle_minion_attackrange`, 0x4B,
+  Gamepad Dreieck) zählt die Reichweite weiter, Minus (`binding_toggle_minion_attackmode`, 0x4C) schaltet Bit 2, Komma
+  (`binding_minion_status`, 0x4D) zeigt den Modus. `keybindings.txt` gilt, nicht `options.txt`. Das Spiel zeigt
+  „Befehl: …“ in `hud_FadingText` (wird von `hud.cpp` gesprochen) und schreibt das Byte als `minion_behavior` in
+  `%LOCALAPPDATA%\Sacred2Remaster\options.txt` (liegt nicht im Spielstand-Ordner: nach Tests zurückstellen).
+- `hud_hirelings`: 0x1404c8d30 holt die Gruppe des Helden aus dem `cGroupMgr`; je Mitglied
+  `div.hireling-background` > `progress.hireling-hp` (Wert = Leben / Maximum · 0,8 + 0,1) + `img.hireling-icon`; kein
+  Name, kein Klick. Das Lebensmaximum liest die Mod nicht; „wenig Leben“ misst sie am höchsten gesehenen Wert.
+- Strg + Klick auf einen Gegner (`binding_forced_attack`) = die Begleiter greifen ihn an; von der Mod aus nicht
+  gebaut.
+- VK 0xBF (deutsche Taste #) öffnet die Konsole des Spiels, die dann alle Tasten schluckt.
 
 ## Noch offen
 

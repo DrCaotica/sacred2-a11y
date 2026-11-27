@@ -1,4 +1,6 @@
 #include "worldmap.h"
+#include "config.h"
+#include "pad.h"
 #include "directions.h"
 #include "guide.h"
 #include "keys.h"
@@ -245,10 +247,12 @@ namespace
     {
         std::string s = std::format("{}, {}, {} {} {}", Lang::tr(m.kind->de, m.kind->en), Directions::place(m.dx, m.dy),
             index + 1, Lang::tr("von", "of"), count);
-        // Shift+Enter clicks the symbol: an active teleporter takes the hero there.
+        // Shift+Enter clicks the symbol: an active teleporter takes the hero there. With the gamepad the game's own
+        // button does it, on the marker under its crosshair.
         if (m.icon == "teleporter_world")
         {
-            s += Lang::tr(", Umschalt+Enter: teleportieren", ", Shift+Enter: teleport");
+            s += World::inputDevice() == 1 ? Lang::tr(", Kreuz: teleportieren", ", Cross: teleport")
+                                           : Lang::tr(", Umschalt+Enter: teleportieren", ", Shift+Enter: teleport");
         }
         return s;
     }
@@ -360,7 +364,10 @@ namespace
         g_hasCursor = true;
         const std::string text = describe(m, at, list.size());
         Speech::say(prefix.empty() ? text : prefix + ". " + text, true, "map");
-        hoverForName(m.el);
+        if (World::inputDevice() != 1)   // with the gamepad the label names what is under the game's crosshair
+        {
+            hoverForName(m.el);
+        }
     }
 
     void step(int delta)
@@ -374,8 +381,181 @@ namespace
         sayAt(list, i < 0 ? 0 : i + delta, {});
     }
 
+    // ---- With the gamepad -----------------------------------------------------------------------------------
+    //
+    // The game has a cursor of its own on the map then: the crosshair in the middle (#cursor). R2 / L2 put the next /
+    // previous marker under it, the left stick moves the map under it, and the marker's name (a quest's) is in
+    // #worldmap-controller-label. Cross acts on that marker: a teleporter takes the hero there, a quest symbol makes
+    // the quest the one the compass follows. The mod says the marker under the crosshair when it changes, and its
+    // own list's cursor goes there.
+    constexpr float kCrosshairReach = 26.0f;   // context pixels
+    std::string g_crossIcon;      // the marker under the crosshair in the last frame ("": none)
+    double g_crossX = 0;
+    double g_crossY = 0;
+    float g_crossScreenX = 0;
+    float g_crossScreenY = 0;
+    int g_crossStable = 0;
+    std::string g_crossSaid;      // the marker last said, as "icon x y"
+    int g_crossNone = 0;
+
+    // The label as far as the game shows it: for a marker without a name it is hidden and still holds the last
+    // marker's name.
+    std::string shownLabel()
+    {
+        Rml::ElementDocument* d = mapDocument();
+        Rml::Element* l = d ? d->GetElementById("worldmap-controller-label") : nullptr;
+        if (!l || !l->IsVisible(true))
+        {
+            return {};
+        }
+        const Rml::Property* opacity = l->GetProperty("opacity");
+        if (opacity && opacity->Get<float>() <= 0.0f)
+        {
+            return {};
+        }
+        return Util::squeeze(Rmlx::text(l, true));
+    }
+
+    // Every marker, whatever the group.
+    bool allMarkers(std::vector<Marker>& out)
+    {
+        const Group group = g_group;
+        g_group = All;
+        const bool ok = snapshot(out);
+        g_group = group;
+        return ok;
+    }
+
+    // The marker under the game's crosshair; -1 when none is.
+    int underCrosshair(const std::vector<Marker>& list, float& sx, float& sy)
+    {
+        Rml::ElementDocument* doc = mapDocument();
+        Rml::Context* ctx = Rml::GetContext(0);
+        if (!doc || !ctx)
+        {
+            return -1;
+        }
+        float cx = ctx->GetDimensions().x / 2.0f;
+        float cy = ctx->GetDimensions().y / 2.0f;
+        // The crosshair (#cursor) is laid out at 50% / 50% and drawn shifted back by half its size: its layout
+        // corner is the point it marks (measured: the chosen marker's middle is exactly there).
+        if (Rml::Element* cross = doc->GetElementById("cursor"); cross && cross->IsVisible(true))
+        {
+            const Rml::Vector2f at = cross->GetAbsoluteOffset(Rml::BoxArea::Border);
+            cx = at.x;
+            cy = at.y;
+        }
+        int best = -1;
+        float bestD = kCrosshairReach;
+        for (size_t i = 0; i < list.size(); ++i)
+        {
+            float x = 0, y = 0;
+            if (!screenOf(list[i].el, x, y))
+            {
+                continue;
+            }
+            const float d = std::hypot(x - cx, y - cy);
+            if (d < bestD)
+            {
+                bestD = d;
+                best = static_cast<int>(i);
+                sx = x;
+                sy = y;
+            }
+        }
+        return best;
+    }
+
+    void followCrosshair()
+    {
+        std::vector<Marker> list;
+        float sx = 0, sy = 0;
+        const int i = allMarkers(list) ? underCrosshair(list, sx, sy) : -1;
+        if (i < 0)
+        {
+            g_crossIcon.clear();
+            g_crossStable = 0;
+            if (++g_crossNone > 20)
+            {
+                g_crossSaid.clear();   // the same marker again later is news again
+            }
+            return;
+        }
+        g_crossNone = 0;
+        const Marker& m = list[static_cast<size_t>(i)];
+        const bool same = m.icon == g_crossIcon && std::abs(m.mx - g_crossX) < 2 && std::abs(m.my - g_crossY) < 2 &&
+                          std::abs(sx - g_crossScreenX) < 0.75f && std::abs(sy - g_crossScreenY) < 0.75f;
+        g_crossIcon = m.icon;
+        g_crossX = m.mx;
+        g_crossY = m.my;
+        g_crossScreenX = sx;
+        g_crossScreenY = sy;
+        g_crossStable = same ? g_crossStable + 1 : 0;
+        if (g_crossStable != 4)   // the map stands
+        {
+            return;
+        }
+        const std::string key = std::format("{} {:.0f} {:.0f}", m.icon, m.mx, m.my);
+        if (key == g_crossSaid)
+        {
+            return;
+        }
+        g_crossSaid = key;
+        g_cursorIcon = m.icon;
+        g_cursorX = m.mx;
+        g_cursorY = m.my;
+        g_hasCursor = true;
+        std::string text = describe(m, static_cast<size_t>(i), list.size());
+        const std::string label = shownLabel();
+        if (!label.empty())
+        {
+            text += ", " + label;
+        }
+        LOG("WorldMap: under the crosshair: {} at {:.0f},{:.0f} (screen {:.0f},{:.0f}), label '{}'", m.icon, m.mx, m.my, sx, sy, label);
+        Speech::say(text, true, "map");
+    }
+
+    // The marker under the crosshair right now (not waiting for the map to stand); false when none is.
+    bool crosshairMarker(Marker& out)
+    {
+        std::vector<Marker> list;
+        float sx = 0, sy = 0;
+        const int i = allMarkers(list) ? underCrosshair(list, sx, sy) : -1;
+        if (i < 0)
+        {
+            return false;
+        }
+        out = list[static_cast<size_t>(i)];
+        return true;
+    }
+
+    void targetMarker(const Marker& m)
+    {
+        World::Pos hp;
+        if (World::heroPos(hp))
+        {
+            // The symbol's words, with the name the game shows for the marker under its crosshair (a quest's).
+            std::string name = Lang::tr(m.kind->de, m.kind->en);
+            Marker cross;
+            if (World::inputDevice() == 1 && crosshairMarker(cross) && cross.icon == m.icon && std::abs(cross.mx - m.mx) < 2 &&
+                std::abs(cross.my - m.my) < 2)
+            {
+                if (const std::string label = shownLabel(); !label.empty())
+                {
+                    name += ": " + label;
+                }
+            }
+            // On the hero's height: the map has none.
+            const World::Vec3 h = World::global(hp);
+            Guide::setPlace({h.x + m.dx, h.y + m.dy, h.z}, name);
+        }
+    }
+
     void opened()
     {
+        g_crossSaid.clear();
+        g_crossIcon.clear();
+        g_crossStable = 0;
         g_hasCursor = false;
         std::vector<Marker> list;
         snapshot(list);
@@ -406,6 +586,45 @@ bool WorldMap::active()
     return g_open;
 }
 
+void WorldMap::step(int delta)
+{
+    ::step(delta);
+}
+
+void WorldMap::switchGroup(int delta)
+{
+    g_group = static_cast<Group>(((g_group + delta) % GroupCount + GroupCount) % GroupCount);
+    std::vector<Marker> list;
+    if (snapshot(list))
+    {
+        sayAt(list, 0, groupName(g_group));
+    }
+}
+
+void WorldMap::sayCurrent()
+{
+    std::vector<Marker> list;
+    if (snapshot(list))
+    {
+        const int i = indexOfCursor(list);
+        sayAt(list, i < 0 ? 0 : i, {});
+    }
+}
+
+void WorldMap::setTarget()
+{
+    // The marker becomes the guide's target. The cursor may be on a marker outside the group shown (the game's
+    // crosshair put it there), so every marker is looked through.
+    std::vector<Marker> list;
+    const int i = allMarkers(list) ? indexOfCursor(list) : -1;
+    if (i < 0)
+    {
+        Speech::say(Lang::tr("Erst eine Markierung wählen", "First choose a marker"), true, "map");
+        return;
+    }
+    targetMarker(list[static_cast<size_t>(i)]);
+}
+
 void WorldMap::frame()
 {
     const bool open = mapDocument() != nullptr && World::hero() != nullptr;
@@ -422,6 +641,18 @@ void WorldMap::frame()
         return;
     }
     watchLabel();
+    if (World::inputDevice() == 1)
+    {
+        followCrosshair();
+        // Cross alone on a quest symbol: the game makes the quest the one its compass follows, and the guide gets
+        // the same target. (On a teleporter Cross travels; the guide is left alone there.)
+        Marker m;
+        if (Pad::pressedAlone(Pad::Cross) && crosshairMarker(m) && m.kind && m.kind->group == Quests)
+        {
+            LOG("WorldMap: Cross on a quest symbol ({}): the guide's target as well", m.icon);
+            targetMarker(m);
+        }
+    }
     if (!Keys::gameHasFocus() || Keys::ctrl() || Keys::alt())
     {
         return;
@@ -436,13 +667,7 @@ void WorldMap::frame()
     }
     else if (Keys::pressed(VK_RIGHT) || Keys::pressed(VK_LEFT))
     {
-        const int delta = Keys::pressed(VK_RIGHT) ? 1 : -1;
-        g_group = static_cast<Group>(((g_group + delta) % GroupCount + GroupCount) % GroupCount);
-        std::vector<Marker> list;
-        if (snapshot(list))
-        {
-            sayAt(list, 0, groupName(g_group));
-        }
+        switchGroup(Keys::pressed(VK_RIGHT) ? 1 : -1);
     }
     else if (Keys::pressed(VK_HOME))
     {
@@ -491,29 +716,10 @@ void WorldMap::frame()
     }
     else if (Keys::pressed(VK_RETURN))
     {
-        // The marker becomes the guide's target (on the hero's height: the map has none).
-        std::vector<Marker> list;
-        World::Pos hp;
-        if (snapshot(list) && World::heroPos(hp))
-        {
-            const int i = indexOfCursor(list);
-            if (i < 0)
-            {
-                Speech::say(Lang::tr("Erst mit den Pfeilen eine Markierung wählen", "First choose a marker with the arrows"), true, "map");
-                return;
-            }
-            const Marker& m = list[static_cast<size_t>(i)];
-            const World::Vec3 h = World::global(hp);
-            Guide::setPlace({h.x + m.dx, h.y + m.dy, h.z}, Lang::tr(m.kind->de, m.kind->en));
-        }
+        setTarget();
     }
     else if (Keys::pressed(VK_END))
     {
-        std::vector<Marker> list;
-        if (snapshot(list))
-        {
-            const int i = indexOfCursor(list);
-            sayAt(list, i < 0 ? 0 : i, {});
-        }
+        sayCurrent();
     }
 }

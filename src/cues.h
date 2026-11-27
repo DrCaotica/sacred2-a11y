@@ -5,7 +5,8 @@
 
 // Positional cues through XAudio2 (Windows' own, xaudio2_9.dll), on a thread of its own: each source repeats its
 // sound, faster the nearer it is, panned to its side, quieter with distance and lower when it lies below the hero
-// (behind, on the screen). Independent of the game's own sound (Miles).
+// (behind, on the screen). With rear speakers and the game set to use them (Speakers), what is behind also comes
+// from behind. Independent of the game's own sound.
 namespace Cues
 {
     enum class Kind : uint8_t
@@ -32,6 +33,7 @@ namespace Cues
         float pan = 0.0f;       // -1 left .. 1 right
         float volume = 0.0f;    // 0 silent .. 1
         float ratio = 1.0f;     // frequency ratio (0.5: an octave lower)
+        float depth = 1.0f;     // 1 ahead .. -1 behind (heard as such only with rear speakers)
     };
     void setLoops(const Loop (&loops)[kLoopSlots]);
 

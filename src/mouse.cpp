@@ -1,4 +1,6 @@
 #include "mouse.h"
+#include "log.h"
+#include "world.h"
 
 #include <windows.h>
 #include <RmlUi/Core.h>
@@ -14,8 +16,28 @@ namespace
         return pid == GetCurrentProcessId() ? w : nullptr;
     }
 
+    // While the game is driven by the gamepad the mod keeps its hands off the mouse: a mouse event makes the game
+    // switch to the mouse and build its windows anew, and the next mouse move then crashes it (a pure virtual call
+    // in RmlUi's hover events; seen when the inventory opens).
+    bool mouseAllowed()
+    {
+        static bool said = false;
+        const bool pad = World::inputDevice() == 1;
+        if (pad != said)
+        {
+            said = pad;
+            LOG("Mouse: the game is driven by the {}: the mod's mouse events are {}", pad ? "gamepad" : "mouse and keyboard",
+                pad ? "off" : "on");
+        }
+        return !pad;
+    }
+
     void send(DWORD flags, LONG dx = 0, LONG dy = 0)
     {
+        if (!mouseAllowed())
+        {
+            return;
+        }
         INPUT in{};
         in.type = INPUT_MOUSE;
         in.mi.dx = dx;
@@ -44,6 +66,10 @@ bool Mouse::moveToUi(float x, float y)
     const int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN);
     const int vh = GetSystemMetrics(SM_CYVIRTUALSCREEN);
     if (vw <= 1 || vh <= 1)
+    {
+        return false;
+    }
+    if (!mouseAllowed())
     {
         return false;
     }

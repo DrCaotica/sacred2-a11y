@@ -82,11 +82,26 @@ namespace World
         float health = 0;
         bool hostile = false;
         std::string name;          // in the game's language; empty if the game has none
+        uint32_t owner = 0;        // +0x414: the ref of the creature it serves (from the code; a summoned minion's)
+        uint32_t group = 0;        // +0x308: its group's id (the game's portrait list is the hero's group)
+        bool mine = false;         // the hero's: his minion, carrier or escort (owner or group); never an enemy
     };
+
+    // The order the hero's minions have (hero +0x2F8 -> byte +0x100, kept as minion_behavior in options.txt):
+    // `range` 0 near the hero, 1 medium, 2 spread out; `focus`: attack as a group (else each his own target).
+    // False when it cannot be read.
+    bool minionOrders(int& range, bool& focus);
 
     // Finds the game's functions; false when something is missing (the log says what).
     bool init();
     bool ready();
+    // What the game has under the mouse pointer (the hero left out): its ref and kind (low byte 2: a creature, 1: a
+    // thing of the world list). The game's interaction hint is about it. False when the pointer is on nothing.
+    bool hovered(uint32_t& ref, uint32_t& kind);
+    // An entity's position as the game keeps it; false when it cannot be read.
+    bool posOf(const void* entity, Pos& out);
+    // The game's input device: 1 the gamepad (from the code), 3 seen with mouse and keyboard; 0 when unknown.
+    int inputDevice();
     // The hero (null outside the game world).
     const void* hero();
     bool heroPos(Pos& out);

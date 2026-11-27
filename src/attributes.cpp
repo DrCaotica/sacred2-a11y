@@ -7,6 +7,7 @@
 #include "speech.h"
 #include "tooltip.h"
 #include "util.h"
+#include "world.h"
 
 #include <windows.h>
 #include <RmlUi/Core.h>
@@ -24,6 +25,7 @@ namespace
         std::string groupName;
         Rml::Element* hover = nullptr;  // the pointer goes here (tooltip, click)
         std::string tipSkip;            // a tooltip line already said
+        Rml::Element* pad = nullptr;    // what the game marks for this line when driven by the gamepad
     };
 
     bool g_open = false;
@@ -129,7 +131,7 @@ namespace
             {
                 s += Lang::tr(", steigerbar", ", can be raised");
             }
-            out.push_back({s, 0, gAttr, bg, name});
+            out.push_back({s, 0, gAttr, bg, name, plus});
         }
 
         Rml::ElementDocument* p = panelDoc();
@@ -201,8 +203,12 @@ namespace
             return Lang::tr("nicht verfügbar", "not available");
         }
         // Other states the game marks (seen so far only "not-available"): say the class as it is, for the log.
-        std::string cls = icon->GetClassNames();
-        LOG("Attributes: skill icon classes '{}'", cls);
+        static std::string logged;
+        if (const std::string cls = icon->GetClassNames(); cls != logged)
+        {
+            logged = cls;
+            LOG("Attributes: skill icon classes '{}'", cls);
+        }
         return {};
     }
 
@@ -225,7 +231,7 @@ namespace
                 {
                     Rml::Element* lv = firstWithClass(s, "skill-level-text");
                     out.push_back({std::format("{}, {} {}", Lang::tr("Gesperrt", "Locked"), Lang::tr("ab Stufe", "from level"),
-                        lv ? Util::squeeze(Rmlx::text(lv)) : std::string()), 1, g});
+                        lv ? Util::squeeze(Rmlx::text(lv)) : std::string()), 1, g, nullptr, {}, s});
                 }
                 else
                 {
@@ -236,7 +242,7 @@ namespace
                     {
                         t = Lang::tr("Freier Platz", "Free slot");
                     }
-                    out.push_back({t, 1, g, frame ? frame : s});
+                    out.push_back({t, 1, g, frame ? frame : s, {}, s});
                 }
             }
         }
@@ -267,7 +273,7 @@ namespace
                     {
                         t += ", " + st;
                     }
-                    out.push_back({t, group, g, frames[k]});
+                    out.push_back({t, group, g, frames[k], {}, frames[k]});
                 }
                 ++group;
             }
@@ -288,6 +294,8 @@ namespace
         return out;
     }
 
+    bool g_padTip = false;   // the line said is the one the game chose: its tooltip is the one shown
+
     void sayLine(bool interrupt = true)
     {
         const std::vector<Line> list = lines();
@@ -306,8 +314,9 @@ namespace
         g_lastGroup = l.groupName;
         s += l.text;
         Speech::say(s, interrupt, "attr");
-        if (!l.hover)
+        if (!l.hover || (World::inputDevice() == 1 && !g_padTip))
         {
+            // No tooltip of its own; with the gamepad the tooltip shown is the one of the game's selection.
             g_watch.stop();
             return;
         }
@@ -377,11 +386,154 @@ namespace
     }
 
     bool g_tabNamed = false;   // whether the next sayTab names the tab
+
+    // ---- With the gamepad -----------------------------------------------------------------------------------
+    //
+    // The game has a selection of its own then (D-pad): the plus buttons of the attributes, the two buttons of the
+    // enemy panel; on the skills tab the learned slots and the skills to choose. It marks the chosen element with
+    // :hover and shows its tooltip. L2 / R2 change the tab; Cross presses the button (spends a point). The mod says
+    // what the game chose; the lines the game's selection never reaches are read with the mod's own list.
+    Rml::Element* g_padEl = nullptr;
+    std::string g_padKey;
+    int g_padStable = 0;
+    Rml::Element* g_padSaidEl = nullptr;
+    std::string g_padSaid;
+    bool g_padFirst = true;
+
+    // The deepest element of the window the game marks; null when none.
+    Rml::Element* marked()
+    {
+        Rml::Element* found = nullptr;
+        if (Rml::ElementDocument* d = doc())
+        {
+            for (int i = 0; i < d->GetNumChildren(false); ++i)
+            {
+                walk(d->GetChild(i), [&](Rml::Element* e) {
+                    if (e->IsPseudoClassSet("hover") && e->IsVisible(true))
+                    {
+                        found = e;   // a child comes after its parent
+                    }
+                });
+            }
+        }
+        return found;
+    }
+
+    bool within(Rml::Element* e, Rml::Element* box)
+    {
+        for (; e; e = e->GetParentNode())
+        {
+            if (e == box)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void padFollow()
+    {
+        if (skillsShown() != g_skills && g_sayTabIn == 0)
+        {
+            // L2 / R2: the other tab.
+            g_watch.stop();
+            g_sayTabIn = 4;
+            g_tabNamed = true;
+            g_padSaid.clear();
+            g_padSaidEl = nullptr;
+            g_padFirst = true;   // the selection there is said after the tab's name
+        }
+        if (g_sayTabIn > 0)
+        {
+            return;
+        }
+        Rml::Element* el = marked();
+        if (!el)
+        {
+            g_padEl = nullptr;
+            g_padStable = 0;
+            return;
+        }
+        const std::vector<Line> list = lines();
+        int line = -1;
+        for (size_t i = 0; i < list.size() && line < 0; ++i)
+        {
+            if (list[i].pad && (within(el, list[i].pad) || within(list[i].pad, el)))
+            {
+                line = static_cast<int>(i);
+            }
+        }
+        std::string text;
+        if (line >= 0)
+        {
+            text = list[static_cast<size_t>(line)].text;
+        }
+        else if (const std::string id = el->GetId(); id.starts_with("enemy-"))
+        {
+            // The buttons of the enemy panel: the enemies met last, one after the other.
+            text = el->IsClassSet("arrow-right") ? Lang::tr("Nächster Gegner, Schaltfläche", "Next enemy, button")
+                                                 : Lang::tr("Voriger Gegner, Schaltfläche", "Previous enemy, button");
+            if (const std::string name = textOf(doc(), "enemy-name"); !name.empty())
+            {
+                text += std::format(". {}: {}, {} {}", Lang::tr("Gezeigt", "Shown"), name, Lang::tr("Stufe", "level"), textOf(doc(), "enemy-level"));
+            }
+        }
+        else
+        {
+            return;   // a panel or the like
+        }
+        g_padStable = el == g_padEl && text == g_padKey ? g_padStable + 1 : 0;
+        g_padEl = el;
+        g_padKey = text;
+        if (g_padStable != 2 || (el == g_padSaidEl && text == g_padSaid))
+        {
+            return;
+        }
+        const bool sameElement = el == g_padSaidEl;
+        g_padSaidEl = el;
+        g_padSaid = text;
+        const bool interrupt = !g_padFirst;
+        g_padFirst = false;
+        if (line < 0)
+        {
+            g_watch.stop();
+            Speech::say(text, interrupt, "attr");
+            return;
+        }
+        g_line = line;
+        if (sameElement)
+        {
+            // The value changed under the selection (a point was spent): the line and the points left.
+            Speech::say(std::format("{}. {}", text, list.front().text), true, "attr");
+            return;
+        }
+        g_padTip = true;
+        sayLine(interrupt);
+        g_padTip = false;
+    }
 }
 
 bool Attributes::active()
 {
     return g_open;
+}
+
+void Attributes::step(int delta)
+{
+    if (delta > 0)
+    {
+        ++g_line;
+    }
+    else
+    {
+        g_line = g_line <= 0 ? -1 : g_line - 1;
+    }
+    sayLine();
+}
+
+void Attributes::jump(int delta)
+{
+    jumpGroup(delta);
 }
 
 bool Attributes::sayCurrent()
@@ -404,6 +556,10 @@ void Attributes::frame()
         g_skills = skillsShown();
         g_sayTabIn = 2;
         g_tabNamed = false;
+        g_padSaid.clear();
+        g_padSaidEl = nullptr;
+        g_padEl = nullptr;
+        g_padFirst = true;
     }
     g_open = open;
     if (!open)
@@ -433,6 +589,13 @@ void Attributes::frame()
             Speech::say(std::format("{}. {}", list[static_cast<size_t>(g_line)].text, pts), true, "attr");
         }
     }
+    if (World::inputDevice() == 1)
+    {
+        padFollow();   // the game's own selection; the keys below are the keyboard's
+        return;
+    }
+    g_padSaid.clear();
+    g_padSaidEl = nullptr;
     if (!Keys::gameHasFocus() || Keys::ctrl() || Keys::alt())
     {
         return;
@@ -448,8 +611,8 @@ void Attributes::frame()
         g_sayTabIn = 4;
         g_tabNamed = true;
     }
-    else if (Keys::repeated(VK_DOWN)) { ++g_line; sayLine(); }
-    else if (Keys::repeated(VK_UP)) { g_line = g_line <= 0 ? -1 : g_line - 1; sayLine(); }
+    else if (Keys::repeated(VK_DOWN)) { step(1); }
+    else if (Keys::repeated(VK_UP)) { step(-1); }
     else if (Keys::pressed(VK_HOME)) { g_line = 0; g_lastGroup.clear(); sayLine(); }
     else if (Keys::pressed(VK_END)) { g_line = -1; g_lastGroup.clear(); sayLine(); }
     else if (Keys::pressed(VK_TAB)) { jumpGroup(Keys::shift() ? -1 : 1); }

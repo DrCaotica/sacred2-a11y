@@ -1,0 +1,204 @@
+#include "order.h"
+#include "config.h"
+#include "gamecode.h"
+#include "log.h"
+#include "world.h"
+
+#include <windows.h>
+#include <detours/detours.h>
+
+#include <cstddef>
+#include <cstring>
+
+namespace
+{
+    // The hero's input command as the game passes it (0x46 bytes).
+    #pragma pack(push, 1)
+    struct Command
+    {
+        uint32_t ref = 0;          // the target
+        uint8_t kind = 0;          // 2: of the object manager, 1: of the world list
+        uint8_t pad0[3] = {};
+        uint32_t ref2 = 0;         // what the pointer is on: the same
+        uint8_t kind2 = 0;
+        uint8_t pad1[3] = {};
+        World::Pos at;             // where the pointer is in the world: the target's place
+        World::Pos at2;
+        // [1] = 1: the left button went down (2: the right one). The game sets it in that one frame and, while the
+        // button stays down on an enemy, [0] = 1 in the frames after; the mod sends [1] = 1 in every frame of an
+        // order (with [0] = 1 after one frame of [1] the hero did not set off to someone to talk to).
+        // [2] and [3]: what the pointer is on - 0 someone to talk to, 1 an enemy, 2 a door or a container (4, 0x20,
+        // 0x30 seen on other things).
+        uint8_t flags[4] = {};
+        uint8_t gamepad = 0;
+        uint8_t walking = 0;
+        uint8_t rest[10] = {};
+    };
+    #pragma pack(pop)
+    static_assert(offsetof(Command, at) == 0x10 && offsetof(Command, at2) == 0x28 && offsetof(Command, flags) == 0x40);
+
+    constexpr uint32_t kSetCommand = 0x14E;
+    constexpr uint32_t kGetCommand = 0x14F;
+
+    using MessageFn = int64_t(__fastcall*)(void* self, uint32_t message, uint64_t a, void* b, uint64_t c);
+    MessageFn g_message = nullptr;
+    bool g_ready = false;
+
+    // Each frame the game stores a command twice (movement keys, then the mouse), reads it back to send it on and
+    // stores an empty one. The order takes the place of what is stored until it was read; the empty one passes.
+    Command g_order;
+    int g_frames = 0;          // frames the order still stands
+    bool g_placed = false;     // stored in this round, not read yet
+    bool g_read = false;       // read: the next store is the empty one
+
+    // Log level 2: the commands the game itself stores with a flag set (a click, a held button), once per change.
+    void trace(const void* data)
+    {
+        static uint8_t last[14] = {};
+        const auto* p = static_cast<const uint8_t*>(data);
+        uint8_t now[14];
+        std::memcpy(now, p, 5);
+        std::memcpy(now + 5, p + 8, 5);
+        std::memcpy(now + 10, p + 0x40, 4);
+        if (std::memcmp(now, last, sizeof(now)) == 0 || (now[10] | now[11] | now[12] | now[13]) == 0)
+        {
+            return;
+        }
+        std::memcpy(last, now, sizeof(now));
+        uint32_t ref = 0;
+        uint32_t ref2 = 0;
+        std::memcpy(&ref, p, 4);
+        std::memcpy(&ref2, p + 8, 4);
+        LOG("Order: the game's command: target {} kind {}, pointer on {} kind {}, flags {:02x} {:02x} {:02x} {:02x}, gamepad {}, walking {}",
+            ref, p[4], ref2, p[12], p[0x40], p[0x41], p[0x42], p[0x43], p[0x44], p[0x45]);
+    }
+
+    int64_t __fastcall messageHook(void* self, uint32_t message, uint64_t a, void* b, uint64_t c)
+    {
+        if (message == kSetCommand && Config::settings.logLevel >= 2 && b && self == World::hero())
+        {
+            trace(b);
+        }
+        if (g_frames > 0 && (message == kSetCommand || message == kGetCommand) && self == World::hero())
+        {
+            if (message == kSetCommand)
+            {
+                if (g_read)
+                {
+                    g_read = false;   // the empty one after the read
+                    --g_frames;
+                }
+                else
+                {
+                    g_placed = true;
+                    Command mine = g_order;
+                    return g_message(self, message, a, &mine, c);
+                }
+            }
+            else if (g_placed)
+            {
+                g_placed = false;
+                g_read = true;
+            }
+        }
+        return g_message(self, message, a, b, c);
+    }
+}
+
+bool Order::install()
+{
+    if (g_ready)
+    {
+        return true;
+    }
+    const uintptr_t vt = GameCode::vtableOf("cEntityCreature");
+    if (!vt)
+    {
+        LOG("Order: no vtable of cEntityCreature");
+        return false;
+    }
+    g_message = reinterpret_cast<MessageFn>(GameCode::followJumps(*reinterpret_cast<uintptr_t*>(vt)));
+    const uintptr_t at = reinterpret_cast<uintptr_t>(g_message);
+    if (!at || !GameCode::readable(g_message, 16))
+    {
+        LOG("Order: no message function");
+        return false;
+    }
+    DetourTransactionBegin();
+    DetourUpdateThread(GetCurrentThread());
+    DetourAttach(reinterpret_cast<void**>(&g_message), reinterpret_cast<void*>(&messageHook));
+    const LONG err = DetourTransactionCommit();
+    g_ready = err == NO_ERROR;
+    LOG("Order: creature message function +{:x}: {}", at - GameCode::base(), g_ready ? "hooked" : "FAILED");
+    return g_ready;
+}
+
+bool Order::ready()
+{
+    return g_ready;
+}
+
+namespace
+{
+    bool fill(Command& c, const void* target, uint32_t ref, int kind, bool hostile)
+    {
+        if (!g_ready || !World::hero() || !target || !World::posOf(target, c.at))
+        {
+            return false;
+        }
+        c.ref = c.ref2 = ref;
+        c.kind = c.kind2 = static_cast<uint8_t>(kind);
+        c.at2 = c.at;
+        c.flags[2] = c.flags[3] = kind == 1 ? 2 : hostile ? 1 : 0;
+        c.gamepad = World::inputDevice() == 1;
+        return true;
+    }
+}
+
+bool Order::leftClick(const void* target, uint32_t ref, int kind, bool hostile, int frames)
+{
+    Command c;
+    if (frames <= 0 || !fill(c, target, ref, kind, hostile))
+    {
+        return false;
+    }
+    c.flags[1] = 1;
+    g_frames = 0;
+    g_order = c;
+    g_placed = false;
+    g_read = false;
+    g_frames = frames;
+    return true;
+}
+
+bool Order::hold(const void* target, uint32_t ref, int kind, bool hostile, int frames)
+{
+    Command c;
+    if (g_frames <= 0 || g_order.ref != ref)
+    {
+        return leftClick(target, ref, kind, hostile, frames);   // nothing under way: a new click
+    }
+    if (frames <= 0 || !fill(c, target, ref, kind, hostile))
+    {
+        return false;
+    }
+    // The order under way goes on: where the target is now, and for longer.
+    g_order.at = c.at;
+    g_order.at2 = c.at2;
+    g_order.flags[2] = c.flags[2];
+    g_order.flags[3] = c.flags[3];
+    g_frames = frames;
+    return true;
+}
+
+void Order::stop()
+{
+    g_frames = 0;
+    g_placed = false;
+    g_read = false;
+}
+
+bool Order::active()
+{
+    return g_frames > 0;
+}

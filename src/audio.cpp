@@ -1,4 +1,5 @@
 #include "audio.h"
+#include "speakers.h"
 #include "log.h"
 
 #include <windows.h>
@@ -16,6 +17,7 @@ namespace
     IXAudio2* g_engine = nullptr;
     IXAudio2MasteringVoice* g_master = nullptr;
     UINT32 g_channels = 2;
+    DWORD g_mask = 0;
     bool g_failed = false;
 
     // A few voices used in turn: a ping still sounding is not cut by the next one.
@@ -70,6 +72,10 @@ namespace
         XAUDIO2_VOICE_DETAILS d{};
         g_master->GetVoiceDetails(&d);
         g_channels = d.InputChannels;
+        if (FAILED(g_master->GetChannelMask(&g_mask)))
+        {
+            g_mask = 0;
+        }
         WAVEFORMATEX wf{};
         wf.wFormatTag = WAVE_FORMAT_PCM;
         wf.nChannels = 1;
@@ -92,7 +98,7 @@ namespace
         return true;
     }
 
-    void play(const std::vector<int16_t>& samples, float pan, float ratio, float volume)
+    void play(const std::vector<int16_t>& samples, float pan, float depth, float ratio, float volume)
     {
         if (!init())
         {
@@ -102,15 +108,11 @@ namespace
         g_next = (g_next + 1) % kVoices;
         v->Stop();
         v->FlushSourceBuffers();
-        // Equal-power pan of a mono voice onto the first two output channels.
-        const float a = (std::clamp(pan, -1.0f, 1.0f) + 1.0f) * 0.785398f;
-        std::vector<float> matrix(g_channels, 0.0f);
-        matrix[0] = std::cos(a) * volume;
-        if (g_channels > 1)
-        {
-            matrix[1] = std::sin(a) * volume;
-        }
-        v->SetOutputMatrix(g_master, 1, g_channels, matrix.data());
+        // Stereo, or with the rear speakers when the device has them and the game is set to use them.
+        const Speakers::Layout layout = Speakers::layout(g_channels, g_mask);
+        float matrix[Speakers::kMaxChannels] = {};
+        Speakers::gains(layout, pan, depth, volume, matrix);
+        v->SetOutputMatrix(g_master, 1, layout.channels, matrix);
         v->SetFrequencyRatio(std::clamp(ratio, 0.25f, 4.0f));
         XAUDIO2_BUFFER b{};
         b.AudioBytes = static_cast<UINT32>(samples.size() * sizeof(int16_t));
@@ -121,15 +123,15 @@ namespace
     }
 }
 
-void Audio::ping(float pan, float ratio, float volume)
+void Audio::ping(float pan, float depth, float ratio, float volume)
 {
-    play(g_ping, pan, ratio, volume);
+    play(g_ping, pan, depth, ratio, volume);
 }
 
 void Audio::arrive()
 {
     if (init())
     {
-        play(g_chord, 0.0f, 1.0f, 0.8f);
+        play(g_chord, 0.0f, 0.0f, 1.0f, 0.8f);
     }
 }

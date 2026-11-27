@@ -1,4 +1,5 @@
 #include "menu.h"
+#include "smith.h"
 #include "worldmap.h"
 #include "inventory.h"
 #include "logbook.h"
@@ -1520,7 +1521,7 @@ namespace
         }
         // A window with its own reading (the world map) has the arrows, Home, End and Enter; the tab bar above it
         // keeps Page Up / Page Down.
-        const bool windowKeys = WorldMap::active() || Inventory::ownsArrows() || Logbook::active() || CombatArts::active() || Attributes::active();
+        const bool windowKeys = WorldMap::active() || Inventory::ownsArrows() || Logbook::active() || CombatArts::active() || Attributes::active() || Smith::alone();
         if (windowKeys)
         {
             g_dirQueue.clear();
@@ -1729,7 +1730,7 @@ bool Menu::takeGameKey(int key)
     case Rml::Input::KI_RIGHT: dir = 4; break;
     default: return false;
     }
-    if (WorldMap::active() || Inventory::ownsArrows() || Logbook::active() || CombatArts::active() || Attributes::active())
+    if (WorldMap::active() || Inventory::ownsArrows() || Logbook::active() || CombatArts::active() || Attributes::active() || Smith::alone())
     {
         return true;   // the window's own reading has the arrows (its module reads them from the keyboard)
     }

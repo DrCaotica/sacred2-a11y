@@ -92,6 +92,9 @@ std::string Bindings::spoken(const std::string& action)
         {"binding_heal", "Heiltrank", "healing potion"},
         {"binding_godspell", "Göttliche Gabe", "divine gift"},
         {"binding_autocollect", "Aufsammeln", "collect"},
+        {"binding_toggle_minion_attackrange", "Vasallen Reichweite ändern", "toggle minion range"},
+        {"binding_toggle_minion_attackmode", "Vasallen Angriffsmodus ändern", "toggle minion attack mode"},
+        {"binding_minion_status", "Befehlsstatus der Vasallen anzeigen", "show minion order status"},
     };
     for (const Name& n : names)
     {

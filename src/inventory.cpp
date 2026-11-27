@@ -1,4 +1,5 @@
 #include "inventory.h"
+#include "smith.h"
 #include "bindings.h"
 #include "keys.h"
 #include "lang.h"
@@ -8,19 +9,22 @@
 #include "speech.h"
 #include "tooltip.h"
 #include "util.h"
+#include "world.h"
 
 #include <windows.h>
 #include <RmlUi/Core.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <format>
+#include <iterator>
 #include <string>
 #include <vector>
 
 namespace
 {
-    enum Area { Backpack, Equipment, Trader, Buttons, AreaCount };
+    enum Area { Backpack, Equipment, Trader, Forge, Buttons, AreaCount };   // Forge: the blacksmith (smith.cpp)
 
     struct Item
     {
@@ -141,10 +145,154 @@ namespace
         return any ? n : -1;
     }
 
+    // ---- Comparing ------------------------------------------------------------------------------------------
+    //
+    // The left Alt key is the game's switch for comparing: every press turns it on or off, in the world as well, and
+    // it stays as it is when the backpack closes (the right Alt key does nothing; a new start of the game begins
+    // with it off). While it is on, an item of the backpack or of a trader's goods that has an equipped
+    // counterpart gets a second items_Tooltip document beside its own: the equipped item's tooltip, with its
+    // prompts hidden. The line "Vergleichen" in a tooltip does not tell whether there is a counterpart: a shield has
+    // it with no shield equipped, and so has the weapon in a weapon slot that is not the active one; neither is
+    // compared. The second tooltip follows a press at once or only when the pointer comes onto the item anew, so
+    // after a press the pointer is taken off the item and put back.
+    //
+    // What the switch is at shows only on an item with a counterpart, so the presses are counted, and what is seen
+    // in the backpack or in a trader's goods corrects the count. The equipment is left out of that: a press on a
+    // weapon slot can show a second tooltip for a moment whatever the switch is at.
+    bool g_compare = false;
+    constexpr int kRunDelay = 7;            // frames: surely before the game saw the key
+    int g_equippedRun[kRunDelay + 1] = {};  // frames in a row the second tooltip stood, now and the frames before
+    bool g_tipForSwitch = false;            // the tooltip waited for is only looked at for the switch, not said
+    int g_switchFrames = 0;                 // after a press: frames until the pointer is back on the item
+    bool g_comparedAtPress = false;         // the item had the second tooltip before the key was pressed
+    int g_equippedFrames = 0;               // after a tooltip: frames left for the equipped item's tooltip to show
+    bool g_equippedAnnounce = false;        // say what the switch is at with it
+    std::string g_equippedLast;
+    int g_equippedStable = 0;
+
+    // The pointer moves on, or the window closed.
+    void cancelCompare()
+    {
+        g_tipForSwitch = false;
+        g_switchFrames = 0;
+        g_equippedFrames = 0;
+        std::fill(std::begin(g_equippedRun), std::end(g_equippedRun), 0);
+    }
+
+    bool shows(Rml::ElementDocument* d, const char* id)
+    {
+        Rml::Element* e = d ? d->GetElementById(id) : nullptr;
+        return e && e->IsVisible(true);
+    }
+
+    struct Tips
+    {
+        Rml::ElementDocument* own = nullptr;        // the item under the pointer
+        Rml::ElementDocument* equipped = nullptr;   // its equipped counterpart, while comparing
+    };
+
+    Tips tips()
+    {
+        Tips t;
+        for (Rml::ElementDocument* d : Rmlx::visibleDocuments("items_Tooltip"))
+        {
+            if (!shows(d, "tooltip-panel"))
+            {
+                continue;
+            }
+            if (!t.own)
+            {
+                t.own = d;
+            }
+            else if (!t.equipped)
+            {
+                t.equipped = d;
+            }
+        }
+        // The equipped item's is the one without prompts.
+        if (t.equipped && !shows(t.own, "input-prompts-panel") && shows(t.equipped, "input-prompts-panel"))
+        {
+            std::swap(t.own, t.equipped);
+        }
+        return t;
+    }
+
+    std::string switchText()
+    {
+        std::string word = Rmlx::translate("3670332394");   // "Vergleichen"
+        if (word.empty())
+        {
+            word = Lang::tr("Vergleichen", "Compare");
+        }
+        return std::format("{} {}", word, g_compare ? Lang::tr("an", "on") : Lang::tr("aus", "off"));
+    }
+
+    // After an item's tooltip: the equipped item's tooltip, once it stands.
+    void watchEquipped()
+    {
+        if (g_equippedFrames <= 0)
+        {
+            return;
+        }
+        --g_equippedFrames;
+        const Tips t = tips();
+        const std::string text = t.equipped ? Tooltip::join(Tooltip::lines(t.equipped, false)) : std::string();
+        g_equippedStable = (!text.empty() && text == g_equippedLast) ? g_equippedStable + 1 : 0;
+        g_equippedLast = text;
+        if (g_equippedStable >= 2)
+        {
+            g_equippedFrames = 0;
+            g_compare = true;   // seen
+            const std::string said = std::format("{}: {}", Lang::tr("Angelegt", "Equipped"), text);
+            if (g_equippedAnnounce)
+            {
+                Speech::say(std::format("{}. {}", switchText(), said), true, "compare");
+            }
+            else
+            {
+                Speech::say(said, false, "compare");   // after the item's own tooltip
+            }
+            return;
+        }
+        // Without the line "Vergleichen" there is never a second tooltip; with it, it had its time.
+        if (g_equippedFrames > 0 && shows(t.own, "compare-item-line"))
+        {
+            return;
+        }
+        g_equippedFrames = 0;
+        if (!g_equippedAnnounce)
+        {
+            return;
+        }
+        if (g_comparedAtPress)
+        {
+            g_compare = false;   // seen: this item was compared before the press
+        }
+        std::string said = switchText();
+        if (g_compare && t.own)
+        {
+            said += std::format(", {}", Lang::tr("kein Vergleich für diesen Gegenstand", "no comparison for this item"));
+        }
+        LOG("Inventory: compare {}, no second tooltip", g_compare ? "on" : "off");
+        Speech::say(said, true, "compare");
+    }
+
+    // ---- With the gamepad -------------------------------------------------------------------------------------
+    //
+    // Driven by the gamepad the game has a selection of its own in these windows (the D-pad moves it) and shows the
+    // tooltip of what is selected. The mod sends no mouse events then (see Mouse) and has no cursor of its own: it
+    // says the game's tooltip whenever it changes.
+    std::string g_padLast;      // the tooltip in the last frame
+    std::string g_padSaid;      // the tooltip last said ("": none shown)
+    int g_padStable = 0;
+
+    void padFollow();
+
     // ---- The tooltip ------------------------------------------------------------------------------------------
 
     void waitForTip(const std::string& prefix, const std::string& suffix)
     {
+        cancelCompare();
         g_tipPrefix = prefix;
         g_tipSuffix = suffix;
         g_watch.start({"items_Tooltip"}, [](std::vector<std::string>& lines) {
@@ -166,17 +314,58 @@ namespace
         {
             return;
         }
+        const bool forSwitch = g_tipForSwitch;
+        g_tipForSwitch = false;
         if (t.empty())
         {
             LOG("Inventory: no tooltip appeared");
-            Speech::say(g_tipPrefix.empty() ? Lang::tr("Kein Tooltip", "No tooltip") : g_tipPrefix, true, "item");
+            Speech::say(forSwitch ? switchText() : g_tipPrefix.empty() ? Lang::tr("Kein Tooltip", "No tooltip") : g_tipPrefix,
+                true, forSwitch ? "compare" : "item");
             return;
         }
         if (!g_watch.lastLines().empty())
         {
             g_lastName = g_watch.lastLines().front();
         }
+        if (!forSwitch)
+        {
+            Speech::say(t, true, "item");
+        }
+        if (g_area != Equipment)   // equipped items are not compared
+        {
+            g_equippedFrames = 30;
+            g_equippedAnnounce = forSwitch;
+            g_equippedLast.clear();
+            g_equippedStable = 0;
+        }
+    }
+
+    void padFollow()
+    {
+        g_watch.stop();
+        g_switchFrames = 0;
+        g_tipForSwitch = false;
+        const std::vector<std::string> lines = Tooltip::lines("items_Tooltip");
+        const std::string t = Tooltip::join(lines);
+        g_padStable = t == g_padLast ? g_padStable + 1 : 0;
+        g_padLast = t;
+        // A tooltip that stands; none for a while (between two items it is gone for a moment).
+        if (t == g_padSaid || g_padStable != (t.empty() ? 20 : 2))
+        {
+            return;
+        }
+        g_padSaid = t;
+        if (t.empty())
+        {
+            Speech::say(Lang::tr("leer", "empty"), true, "item");
+            return;
+        }
+        g_lastName = lines.front();
         Speech::say(t, true, "item");
+        g_equippedFrames = 30;      // the equipped counterpart when the game compares
+        g_equippedAnnounce = false;
+        g_equippedLast.clear();
+        g_equippedStable = 0;
     }
 
     // ---- The backpack ----------------------------------------------------------------------------------------
@@ -344,6 +533,7 @@ namespace
         }
         Mouse::moveToUi(g.x + (at.col + 0.5f) * g.cell, g.y + (at.row + 0.5f) * g.cell);
         g_watch.stop();
+        cancelCompare();
         Speech::say(std::format("{}, {}", Lang::tr("leer", "empty"), cellName(at.col, at.row)), true, "item");
     }
 
@@ -505,8 +695,34 @@ namespace
         else
         {
             g_watch.stop();
+            cancelCompare();
             Speech::say(std::format("{}, {}, {}", s.name, Lang::tr("leer", "empty"), pos), true, "item");
         }
+    }
+
+    // The item the mod's cursor is on, null on an empty cell or slot.
+    Rml::Element* currentItem()
+    {
+        if (g_area == Backpack || g_area == Trader)
+        {
+            Grid g;
+            if (!readGrid(g))
+            {
+                return nullptr;
+            }
+            const Cell& at = cell();
+            const Item* it = itemAt(g, at.col, at.row);
+            return it ? it->el : nullptr;
+        }
+        if (g_area == Equipment)
+        {
+            const std::vector<Slot> all = slots();
+            if (g_slot >= 0 && g_slot < static_cast<int>(all.size()) && all[static_cast<size_t>(g_slot)].filled)
+            {
+                return all[static_cast<size_t>(g_slot)].el;
+            }
+        }
+        return nullptr;
     }
 
     std::string countText(size_t n)
@@ -523,6 +739,7 @@ namespace
         {
         case Equipment: return hasEquipment();
         case Trader: return traderDocument() != nullptr;
+        case Forge: return Smith::active();
         default: return true;
         }
     }
@@ -546,6 +763,11 @@ namespace
         {
             Speech::say(Lang::tr("Ausrüstung", "Equipment"), true, "area");
             saySlot();
+        }
+        else if (g_area == Forge)
+        {
+            g_watch.stop();
+            Smith::enter();
         }
         else
         {
@@ -572,7 +794,13 @@ namespace
                     Lang::tr("mit Tab", "with Tab"));
             }
             Speech::say(text, false, "area");
-            sayCell(g);
+            g_padSaid.clear();
+            g_padLast.clear();
+            g_padStable = 0;
+            if (World::inputDevice() != 1)   // with the gamepad the game's own selection is followed (padFollow)
+            {
+                sayCell(g);
+            }
         }
     }
 
@@ -615,6 +843,7 @@ namespace
             g_fromSlot = g_slot;
             g_putDownFrames = 0;
             g_watch.stop();
+            cancelCompare();
             LOG("Inventory: carrying '{}'", g_carriedName);
             Speech::say(std::format("{}: {}", Lang::tr("Aufgenommen", "Taken"), g_carriedName), true, "item");
         }
@@ -722,11 +951,27 @@ bool Inventory::ownsArrows()
     return g_open && g_area != Buttons;
 }
 
+bool Inventory::atSmith()
+{
+    return g_open && g_area == Forge;
+}
+
+std::string Inventory::carriedName()
+{
+    return g_carriedName;
+}
+
 bool Inventory::sayCurrent()
 {
-    if (!ownsArrows())
+    if (!ownsArrows() || g_area == Forge)
     {
         return false;
+    }
+    if (World::inputDevice() == 1)
+    {
+        // With the gamepad: what the game's own selection is on.
+        Speech::say(g_padSaid.empty() ? Lang::tr("leer", "empty") : g_padSaid, true, "item");
+        return true;
     }
     if (g_area == Backpack || g_area == Trader)
     {
@@ -745,6 +990,12 @@ bool Inventory::sayCurrent()
 
 void Inventory::frame()
 {
+    // The game's compare switch turns with every press of the left Alt key, whatever is open.
+    const bool altPressed = Keys::pressed(VK_LMENU);
+    if (altPressed)
+    {
+        g_compare = !g_compare;
+    }
     // Another grid in place of the backpack (the chest's tabs): a new window.
     static Rml::ElementDocument* shown = nullptr;
     Rml::ElementDocument* now = inventoryDocument();
@@ -759,6 +1010,7 @@ void Inventory::frame()
     if (!open)
     {
         g_watch.stop();
+        cancelCompare();
         g_carrying = false;
         g_clickFrames = 0;
         g_putDownFrames = 0;
@@ -770,12 +1022,73 @@ void Inventory::frame()
     {
         g_area = Backpack;   // the trader's grid went away
     }
-    watchTip();
+    const bool pad = World::inputDevice() == 1;
+    if (pad)
+    {
+        padFollow();
+    }
+    else
+    {
+        g_padSaid.clear();
+        g_padLast.clear();
+        watchTip();
+    }
+    watchEquipped();
     watchCarrying();
     watchTrade();
+    if (pad)
+    {
+        return;   // the game moves its own selection
+    }
     if (g_clickFrames > 0 && --g_clickFrames == 0)
     {
         Mouse::click(0);
+    }
+    if (g_switchFrames > 0)
+    {
+        --g_switchFrames;
+        if (g_switchFrames == 6)
+        {
+            Mouse::moveToUi(2, 2);   // off the item
+        }
+        else if (g_switchFrames == 0)
+        {
+            if (Rml::Element* item = currentItem())
+            {
+                const std::string prefix = g_tipPrefix;
+                const std::string suffix = g_tipSuffix;
+                Mouse::moveToElement(item);
+                waitForTip(prefix, suffix);
+                g_tipForSwitch = true;
+            }
+            else
+            {
+                Speech::say(switchText(), true, "compare");
+            }
+        }
+    }
+    // How long the second tooltip has stood, with the frames before (see kRunDelay).
+    std::copy_backward(std::begin(g_equippedRun), std::end(g_equippedRun) - 1, std::end(g_equippedRun));
+    g_equippedRun[0] = tips().equipped ? g_equippedRun[1] + 1 : 0;
+    if (altPressed)
+    {
+        g_comparedAtPress = g_area != Equipment && g_equippedRun[kRunDelay] >= 10;
+        cancelCompare();
+        LOG("Inventory: left Alt, compare by count {}{}", g_compare ? "on" : "off", g_comparedAtPress ? " (was compared)" : "");
+        if (g_area == Equipment && !g_carrying && currentItem())
+        {
+            Speech::say(std::format("{}{}", switchText(), g_compare ? Lang::tr(", kein Vergleich für angelegte Gegenstände",
+                ", no comparison for equipped items") : ""), true, "compare");
+        }
+        else if (g_carrying || !currentItem())
+        {
+            Speech::say(switchText(), true, "compare");   // nothing here shows what the switch is at
+        }
+        else
+        {
+            g_watch.stop();
+            g_switchFrames = 8;
+        }
     }
     if (!Keys::gameHasFocus() || Keys::alt())
     {
@@ -789,6 +1102,11 @@ void Inventory::frame()
             g_area = static_cast<Area>(((g_area + step) % AreaCount + AreaCount) % AreaCount);
         } while (!available(g_area));
         sayArea();
+        return;
+    }
+    if (g_area == Forge)
+    {
+        Smith::keys();
         return;
     }
     if (g_area == Buttons)

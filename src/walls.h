@@ -8,6 +8,8 @@ namespace Walls
 {
     // Once per frame on the game's thread.
     void frame();
+    // Walls on / off (the key V); takes effect in the next frame.
+    void toggle();
     // True when an obstacle of the navigation mesh lies on the straight line from a to b (game thread).
     bool blocked(const World::Vec3& a, const World::Vec3& b, int layer);
 }

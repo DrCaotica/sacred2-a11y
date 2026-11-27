@@ -5,6 +5,7 @@
 #include "rml.h"
 #include "util.h"
 
+#include <cstring>
 #include <windows.h>
 #include <cmath>
 #include <algorithm>
@@ -30,6 +31,50 @@ namespace
     uint32_t g_refOffset = 0xA0;        // entity: its ref
     bool g_ready = false;
     bool g_tried = false;
+
+    // The game's state for this client (mouse position +0x260, input device +0x198: 1 the gamepad, 3 the mouse).
+    // +0x2CC: what the mouse pointer is on, the hero left out - a ref and its kind (low byte 2: a creature, 1: a
+    // thing of the world list); the interaction hint is about it while the mouse is the input device.
+    using StateFn = const uint8_t*(__fastcall*)();
+    StateFn g_state = nullptr;
+    constexpr uint32_t kStateDevice = 0x198;
+    constexpr uint32_t kStateHover = 0x2CC;
+
+    // "sub rsp, 28h; call state; cmp dword ptr [rax+198h], 1; sete al": is the gamepad the input device?
+    uintptr_t findStateGetter()
+    {
+        static const uint8_t head[] = {0x48, 0x83, 0xEC, 0x28, 0xE8};
+        static const uint8_t tail[] = {0x83, 0xB8, 0x98, 0x01, 0x00, 0x00, 0x01, 0x0F, 0x94, 0xC0};
+        const GameCode::Section text = GameCode::section(".text");
+        const auto* p = reinterpret_cast<const uint8_t*>(text.start);
+        uintptr_t found = 0;
+        for (size_t i = 0; text.size > 32 && i + 32 < text.size; ++i)
+        {
+            if (std::memcmp(p + i, head, sizeof(head)) != 0 || std::memcmp(p + i + 9, tail, sizeof(tail)) != 0)
+            {
+                continue;
+            }
+            const uintptr_t getter = GameCode::nthCall(text.start + i, 0);
+            if (found && getter != found)
+            {
+                return 0;   // not what it was taken for
+            }
+            found = getter;
+        }
+        return found;
+    }
+
+    const uint8_t* callState()
+    {
+        __try
+        {
+            return g_state ? g_state() : nullptr;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return nullptr;
+        }
+    }
 
     void* callMgr()
     {
@@ -203,6 +248,8 @@ bool World::init()
     LOG("World: mgr=+{:x} hero=+{:x} pos=+{:x} obj=+{:x} heroRef@{:x} vector@{:x} ref@{:x}",
         reinterpret_cast<uintptr_t>(g_mgr) - b, reinterpret_cast<uintptr_t>(g_hero) - b, reinterpret_cast<uintptr_t>(g_pos) - b,
         reinterpret_cast<uintptr_t>(g_obj) - b, g_heroRefOffset, g_vectorOffset, g_refOffset);
+    g_state = reinterpret_cast<StateFn>(findStateGetter());
+    LOG("World: state getter +{:x}", g_state ? reinterpret_cast<uintptr_t>(g_state) - b : 0);
     g_ready = g_mgr && g_hero && g_pos;
     return g_ready;
 }
@@ -210,6 +257,52 @@ bool World::init()
 bool World::ready()
 {
     return g_ready;
+}
+
+bool World::hovered(uint32_t& ref, uint32_t& kind)
+{
+    const uint8_t* s = callState();
+    if (!s || !GameCode::readable(s + kStateHover, 8))
+    {
+        return false;
+    }
+    std::memcpy(&ref, s + kStateHover, 4);
+    std::memcpy(&kind, s + kStateHover + 4, 4);
+    return ref != 0;
+}
+
+bool World::posOf(const void* entity, Pos& out)
+{
+    if (!g_pos || !entity)
+    {
+        return false;
+    }
+    __try
+    {
+        const Pos* p = g_pos(entity);
+        if (!p)
+        {
+            return false;
+        }
+        out = *p;
+        return true;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return false;
+    }
+}
+
+int World::inputDevice()
+{
+    const uint8_t* s = callState();
+    if (!s || !GameCode::readable(s + kStateDevice, 4))
+    {
+        return 0;
+    }
+    int device = 0;
+    std::memcpy(&device, s + kStateDevice, 4);
+    return device;
 }
 
 const void* World::hero()
@@ -339,6 +432,9 @@ namespace
     constexpr uint32_t kFaction = 0x15C;      // the faction now (quests change it)
     constexpr uint32_t kHealth = 0x1B0;       // float
     constexpr uint32_t kTaskId = 0x1D8;       // quest.txt task creature id, 0 if none
+    // From the code (messages 0xC6 and 0x193 of cEntityCreature), not seen filled in the game yet:
+    constexpr uint32_t kGroup = 0x308;        // the group's id (cGroupMgr); the hero's group is the game's portrait list
+    constexpr uint32_t kOwner = 0x414;        // the ref of the creature a minion serves
 
 
     // ---- Names --------------------------------------------------------------------------------------------
@@ -559,6 +655,8 @@ std::vector<World::Creature> World::creatures()
         readFactions();
     }
     const uint32_t heroFaction = readU32(h, kFaction);
+    const uint32_t heroRef = readU32(h, g_refOffset);
+    const uint32_t heroGroup = readU32(h, kGroup);
     for (const Entity& e : entities())
     {
         if (e.ptr == h || e.cls != "cEntityCreature" || (e.pos.sx == 0 && e.pos.sy == 0))
@@ -580,6 +678,13 @@ std::vector<World::Creature> World::creatures()
         c.taskId = readU32(e.ptr, kTaskId);
         c.faction = readU32(e.ptr, kFaction);
         c.hostile = g_enemies.contains({heroFaction, c.faction});
+        c.owner = readU32(e.ptr, kOwner);
+        c.group = readU32(e.ptr, kGroup);
+        c.mine = (heroRef != 0 && c.owner == heroRef) || (heroGroup != 0 && c.group == heroGroup);
+        if (c.mine)
+        {
+            c.hostile = false;
+        }
         c.name = creatureName(c.taskId, c.creatureId);
         out.push_back(std::move(c));
     }
@@ -602,6 +707,13 @@ void World::dump(std::string& out)
     out += std::format("=== World: hero {} ref {} faction {} at ({:.0f}, {:.0f}, {:.0f}) sector ({}, {}, {}) camera {}\n", h,
         readU32(h, g_refOffset), readU32(h, kFaction), hg.x, hg.y, hg.z, hp.sx, hp.sy, hp.sz,
         cam ? std::format("cos {:.3f} sin {:.3f}", c, s) : std::string("unknown"));
+    {
+        int range = -1;
+        bool focus = false;
+        const bool ok = minionOrders(range, focus);
+        out += std::format("=== Minions: hero group {} owner {} orders {}\n", readU32(h, kGroup), readU32(h, kOwner),
+            ok ? std::format("range {} focus {}", range, focus) : std::string("unreadable"));
+    }
     std::vector<Creature> cs = creatures();
     std::sort(cs.begin(), cs.end(), [&](const Creature& a, const Creature& b) {
         return std::hypot(a.at.x - hg.x, a.at.y - hg.y) < std::hypot(b.at.x - hg.x, b.at.y - hg.y);
@@ -611,9 +723,9 @@ void World::dump(std::string& out)
     {
         const double dx = cr.at.x - hg.x;
         const double dy = cr.at.y - hg.y;
-        out += std::format("{:6} {:<30} {} id {} task {} faction {} hp {:.0f} d {:.0f} dz {:.0f}\n", cr.ref,
-            cr.name.empty() ? std::string("?") : cr.name, cr.hostile ? "enemy " : "friend", cr.creatureId, cr.taskId, cr.faction,
-            cr.health, std::hypot(dx, dy), cr.at.z - hg.z);
+        out += std::format("{:6} {:<30} {} id {} task {} faction {} hp {:.0f} d {:.0f} dz {:.0f} owner {} group {}\n", cr.ref,
+            cr.name.empty() ? std::string("?") : cr.name, cr.mine ? "mine  " : cr.hostile ? "enemy " : "friend", cr.creatureId,
+            cr.taskId, cr.faction, cr.health, std::hypot(dx, dy), cr.at.z - hg.z, cr.owner, cr.group);
     }
     const std::vector<Entity> all = entities();
     out += std::format("=== Other entities: {}\n", all.size());
@@ -625,6 +737,31 @@ void World::dump(std::string& out)
         }
         const Vec3 g = global(e.pos);
         out += std::format("{:6} {:<20} at ({:.0f}, {:.0f}, {:.0f}) type {}\n", e.ref, e.cls, g.x, g.y, g.z, readU32(e.ptr, 0xb0));
+    }
+}
+
+bool World::minionOrders(int& range, bool& focus)
+{
+    const void* h = hero();
+    if (!h)
+    {
+        return false;
+    }
+    __try
+    {
+        const uintptr_t block = *reinterpret_cast<const uintptr_t*>(static_cast<const char*>(h) + 0x2F8);
+        if (block < 0x10000 || block > 0x00007FFFFFFFFFFFull)
+        {
+            return false;
+        }
+        const uint8_t b = *reinterpret_cast<const uint8_t*>(block + 0x100);
+        range = b & 3;
+        focus = (b & 4) != 0;
+        return range <= 2;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return false;
     }
 }
 

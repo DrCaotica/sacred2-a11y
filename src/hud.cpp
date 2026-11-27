@@ -7,6 +7,8 @@
 #include "speech.h"
 #include "util.h"
 
+#include <windows.h>
+
 #include <string>
 #include <unordered_map>
 
@@ -14,6 +16,7 @@ namespace
 {
     std::unordered_map<Rml::Element*, std::string> g_fading;   // document -> text said
     std::string g_lastMessage;
+    ULONGLONG g_lastMessageAt = 0;
     bool g_loading = false;
     bool g_cutscene = false;
     int g_cutsceneFrames = 0;
@@ -53,6 +56,7 @@ namespace
             {
                 said = text;
                 g_lastMessage = text;
+                g_lastMessageAt = GetTickCount64();
                 Speech::say(text, false, "message");
             }
         }
@@ -156,6 +160,11 @@ void Hud::frame()
     watchLoading(ctx);
     watchCutscene(ctx);
     watchFadingTexts(ctx);
+}
+
+bool Hud::saidLately(const std::string& text)
+{
+    return GetTickCount64() - g_lastMessageAt < 2000 && g_lastMessage.find(text) != std::string::npos;
 }
 
 void Hud::sayLastMessage()

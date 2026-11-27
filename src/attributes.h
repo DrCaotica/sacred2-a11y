@@ -11,4 +11,8 @@ namespace Attributes
     void frame();
     bool active();
     bool sayCurrent();
+    // What Down / Up and Tab / Shift+Tab do, for other ways in (the gamepad): next / previous line, next / previous
+    // group.
+    void step(int delta);
+    void jump(int delta);
 }

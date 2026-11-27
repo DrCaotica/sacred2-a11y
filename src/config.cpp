@@ -25,6 +25,10 @@ namespace
         L"[World]\r\n"
         L"; Directions in lists and announcements: compass (Norden, Osten ...) or camera (vorn, links ...)\r\n"
         L"Directions=compass\r\n"
+        L"; J in the world. 1 = J tells the hero directly whom to attack or talk to and which chest to open (no mouse\r\n"
+        L"; pointer needed, the target need not be on the screen); items on the screen are clicked with the mouse.\r\n"
+        L"; 2 = items directly as well (not tried yet). 0 = J always clicks with the mouse, as it used to.\r\n"
+        L"DirectOrders=1\r\n"
         L"; 1 = walls within about 2.5 m sound as a quiet wind from their direction (V turns it on and off)\r\n"
         L"WallSounds=1\r\n"
         L"; Volume of the walls, 0 to 100\r\n"
@@ -35,6 +39,11 @@ namespace
         L"Volume=80\r\n"
         L"; 1 = people, enemies, chests and items on the screen sound from their place (Shift+V turns it on and off)\r\n"
         L"WorldSounds=1\r\n"
+        L"\r\n"
+        L"[Gamepad]\r\n"
+        L"; 1 = R3 (right stick pressed) held + a button = the mod's functions; the game does not get those buttons.\r\n"
+        L"; R3 alone, pressed shortly, stays the game's (camera reset). 0 = the mod leaves the gamepad to the game.\r\n"
+        L"Modifier=1\r\n"
         L"\r\n"
         L"[Debug]\r\n"
         L"; 0 = quiet, 1 = everything said, 2 = verbose\r\n"
@@ -69,7 +78,10 @@ void Config::load()
     settings.hover = GetPrivateProfileIntW(L"Menu", L"SpeakHover", 0, ini.c_str()) != 0;
     settings.compass = readString(ini, L"World", L"Directions", L"compass") != L"camera";
     settings.logLevel = static_cast<int>(GetPrivateProfileIntW(L"Debug", L"Log", 1, ini.c_str()));
+    settings.testPad = GetPrivateProfileIntW(L"Debug", L"TestPad", 0, ini.c_str()) != 0;
+    settings.padModifier = GetPrivateProfileIntW(L"Gamepad", L"Modifier", 1, ini.c_str()) != 0;
     settings.wallSounds = GetPrivateProfileIntW(L"World", L"WallSounds", 1, ini.c_str()) != 0;
+    settings.directOrders = std::clamp(static_cast<int>(GetPrivateProfileIntW(L"World", L"DirectOrders", 1, ini.c_str())), 0, 2);
     settings.wallVolume = std::clamp(static_cast<int>(GetPrivateProfileIntW(L"World", L"WallVolume", 60, ini.c_str())), 0, 100) / 100.0f;
     settings.worldSounds = GetPrivateProfileIntW(L"Sound", L"WorldSounds", 1, ini.c_str()) != 0;
     settings.soundVolume =std::clamp(static_cast<int>(GetPrivateProfileIntW(L"Sound", L"Volume", 80, ini.c_str())), 0, 100) / 100.0f;

@@ -109,6 +109,16 @@ namespace
     }
 }
 
+namespace
+{
+    bool g_toggle = false;   // asked for from outside (the gamepad)
+}
+
+void Walls::toggle()
+{
+    g_toggle = World::hero() != nullptr;
+}
+
 void Walls::frame()
 {
     if (!g_configRead)
@@ -118,9 +128,10 @@ void Walls::frame()
     }
     static ULONGLONG last = 0;
     static bool sounding = false;
-    if (Keys::pressed('V') && Keys::gameHasFocus() && !Keys::ctrl() && !Keys::alt() && !Keys::shift() && !Menu::active() &&
-        World::hero())
+    if ((Keys::pressed('V') && Keys::gameHasFocus() && !Keys::ctrl() && !Keys::alt() && !Keys::shift() && !Menu::active() &&
+        World::hero()) || g_toggle)
     {
+        g_toggle = false;
         g_on = !g_on;
         Speech::say(g_on ? Lang::tr("Wände an", "Walls on") : Lang::tr("Wände aus", "Walls off"), true, "walls");
     }
@@ -198,6 +209,7 @@ void Walls::frame()
         const double a = k * 6.283185307179586 / Cues::kLoopSlots;
         const float closeness = static_cast<float>(1.0 - nearest[k] / range);
         loops[k].pan = static_cast<float>(std::sin(a));
+        loops[k].depth = static_cast<float>(std::cos(a));
         loops[k].ratio = std::cos(a) < -0.3 ? 0.5f : 1.0f;
         loops[k].volume = closeness > 0 ? closeness * Config::settings.wallVolume : 0.0f;
         any |= closeness > 0;

@@ -25,7 +25,7 @@ namespace
     // Said as "oben" / "unten" from here on (about 3 m).
     constexpr double kHeightSaid = 120.0;
 
-    enum Group { All, Enemies, Others, Things, GroupCount };
+    enum Group { All, Enemies, Companions, Others, Things, GroupCount };
 
     // Chests (from the world list, own refs) get this bit in the cursor's key; items share the creatures' refs.
     constexpr uint32_t kContainerBit = 0x40000000u;
@@ -40,6 +40,7 @@ namespace
         {
         case All: return Lang::tr("Alles", "Everything");
         case Enemies: return Lang::tr("Gegner", "Enemies");
+        case Companions: return Lang::tr("Begleiter", "Companions");
         case Others: return Lang::tr("Figuren", "Characters");
         case Things: return Lang::tr("Truhen und Gegenstände", "Chests and items");
         default: return "";
@@ -88,14 +89,22 @@ namespace
             if (cr.name.empty())
             {
                 // An unnamed friendly creature says nothing a seeing player would read; an unnamed enemy still
-                // matters.
-                if (!cr.hostile)
+                // matters, and so does one of the hero's own.
+                if (cr.mine)
+                {
+                    cr.name = Lang::tr("Begleiter", "Companion");
+                }
+                else if (!cr.hostile)
                 {
                     continue;
                 }
-                cr.name = Lang::tr("Gegner", "Enemy");
+                else
+                {
+                    cr.name = Lang::tr("Gegner", "Enemy");
+                }
             }
-            if ((g_group == Enemies && !cr.hostile) || (g_group == Others && cr.hostile) || g_group == Things)
+            if ((g_group == Enemies && !cr.hostile) || (g_group == Others && (cr.hostile || cr.mine)) ||
+                (g_group == Companions && !cr.mine) || g_group == Things)
             {
                 continue;
             }
@@ -154,6 +163,12 @@ namespace
         {
             s += std::string(", ") + Lang::tr("Gegner", "enemy");
         }
+        else if (e.c.mine)
+        {
+            // In the companions' own group the word is the group's name already; the life points instead.
+            s += g_group == Companions ? std::format(", {} {:.0f}", Lang::tr("Leben", "life"), e.c.health)
+                                       : std::string(", ") + Lang::tr("Begleiter", "companion");
+        }
         if (e.distance / World::kUnitsPerMetre >= 2)
         {
             s += ", " + Directions::of(e.dx, e.dy);
@@ -176,6 +191,7 @@ namespace
         switch (g_group)
         {
         case Enemies: return Lang::tr("Keine Gegner in der Nähe", "No enemies nearby");
+        case Companions: return Lang::tr("Keine Begleiter in der Nähe", "No companions nearby");
         case Others: return Lang::tr("Niemand in der Nähe", "Nobody nearby");
         case Things: return Lang::tr("Keine Truhen oder Gegenstände in der Nähe", "No chests or items nearby");
         default: return Lang::tr("Nichts in der Nähe", "Nothing nearby");
@@ -213,6 +229,8 @@ namespace
         const std::string text = describe(list[at], at, n);
         Speech::say(prefix.empty() ? text : prefix + ". " + text, true, reason);
     }
+
+    bool g_sayFacing = false;   // asked for from outside (the gamepad)
 
     void step(int delta)
     {
@@ -305,8 +323,9 @@ void Nearby::frame()
                 said = f;
                 Speech::say(std::format("{} {}", Lang::tr("Blick nach", "Facing"), f), true, "facing");
             }
-            if (Keys::pressed(VK_HOME) && !Keys::ctrl() && !Keys::alt())
+            if ((Keys::pressed(VK_HOME) && !Keys::ctrl() && !Keys::alt()) || g_sayFacing)
             {
+                g_sayFacing = false;
                 said = f;
                 Speech::say(std::format("{} {}", Lang::tr("Blick nach", "Facing"), f), true, "facing");
             }
@@ -338,24 +357,49 @@ void Nearby::frame()
     }
     else if (Keys::pressed(VK_RETURN))
     {
-        // The chosen creature becomes the guide's target.
-        std::vector<Entry> list;
-        const int i = snapshot(list) ? indexOfCursor(list) : -1;
-        if (i < 0)
-        {
-            Speech::say(Lang::tr("Erst mit den Pfeilen eine Figur wählen", "First choose a creature with the arrows"), true, "nearby");
-            return;
-        }
-        const Entry& e = list[static_cast<size_t>(i)];
-        if (e.thing)
-        {
-            Guide::setPlace(e.c.at, e.c.name);   // chests and items stay where they are
-        }
-        else
-        {
-            Guide::setCreature(e.c.ref, e.c.at, e.c.name);
-        }
+        setTarget();
     }
+}
+
+void Nearby::step(int delta)
+{
+    ::step(delta);
+}
+
+void Nearby::switchGroup(int delta)
+{
+    ::switchGroup(delta);
+}
+
+void Nearby::repeat()
+{
+    ::repeat();
+}
+
+void Nearby::setTarget()
+{
+    // The chosen creature becomes the guide's target.
+    std::vector<Entry> list;
+    const int i = snapshot(list) ? indexOfCursor(list) : -1;
+    if (i < 0)
+    {
+        Speech::say(Lang::tr("Erst eine Figur aus der Liste wählen", "First choose a creature from the list"), true, "nearby");
+        return;
+    }
+    const Entry& e = list[static_cast<size_t>(i)];
+    if (e.thing)
+    {
+        Guide::setPlace(e.c.at, e.c.name);   // chests and items stay where they are
+    }
+    else
+    {
+        Guide::setCreature(e.c.ref, e.c.at, e.c.name);
+    }
+}
+
+void Nearby::sayFacing()
+{
+    g_sayFacing = true;   // said by frame(), which knows the camera
 }
 
 bool Nearby::selected(uint32_t& ref)

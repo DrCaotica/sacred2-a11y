@@ -4,7 +4,9 @@
 #include "lang.h"
 #include "log.h"
 #include "rml.h"
+#include "pad.h"
 #include "speech.h"
+#include "world.h"
 
 #include <windows.h>
 #include <RmlUi/Core.h>
@@ -387,11 +389,106 @@ namespace
         Speech::say(std::format("{}, {} {}", tabName(next), n, n == 1 ? Lang::tr("Eintrag", "entry") : Lang::tr("Einträge", "entries")),
             true, "logbook");
     }
+
+    // ---- With the gamepad -----------------------------------------------------------------------------------
+    //
+    // L2 / R2 change the tab. In the quests (and books) the game has a selection of its own, moved with the D-pad;
+    // it marks the entry with the class "hover" and shows its page at once. Cross chooses the quest (the game's
+    // click). The statistics have no selection: they are read with the mod's own list.
+    std::string g_padSaid;
+    std::string g_padKey;
+    int g_padStable = 0;
+    int g_padTabStable = 0;
+    bool g_padFirst = true;
+
+    void padFollow()
+    {
+        const Tab tab = currentTab();
+        if (tab != g_lastTab)
+        {
+            if (++g_padTabStable < 2)
+            {
+                return;
+            }
+            g_lastTab = tab;
+            g_index = -1;
+            g_readIn = 0;
+            g_padSaid.clear();
+            g_padFirst = true;   // the entry chosen there is said after the tab's name
+            const size_t n = entries(tab).size();
+            Speech::say(std::format("{}, {} {}", tabName(tab), n, n == 1 ? Lang::tr("Eintrag", "entry") : Lang::tr("Einträge", "entries")),
+                true, "logbook");
+        }
+        g_padTabStable = 0;
+        const std::vector<Entry> list = entries(tab);
+        int at = -1;
+        for (size_t i = 0; i < list.size() && at < 0; ++i)
+        {
+            Rml::Element* e = list[i].el;
+            if (e && list[i].opens && (e->IsClassSet("hover") || e->IsPseudoClassSet("hover")))
+            {
+                at = static_cast<int>(i);
+            }
+        }
+        if (at < 0)
+        {
+            g_padStable = 0;
+            g_padKey.clear();
+            return;
+        }
+        const Entry& e = list[static_cast<size_t>(at)];
+        const std::string key = std::format("{} {}", static_cast<const void*>(e.el), e.text);
+        g_padStable = key == g_padKey ? g_padStable + 1 : 0;
+        g_padKey = key;
+        if (g_padStable == 2 && key != g_padSaid)
+        {
+            const bool interrupt = !g_padFirst;
+            g_padFirst = false;
+            g_padSaid = key;
+            g_index = at;
+            Speech::say(std::format("{}, {} {} {}", e.text, at + 1, Lang::tr("von", "of"), list.size()), interrupt, "logbook");
+            g_readIn = 4;   // its page is shown already
+        }
+        // Cross on a quest: the game chooses it, and the guide follows it as with Enter.
+        if (Pad::pressedAlone(Pad::Cross) && tab == Quests)
+        {
+            g_index = at;
+            LOG("Logbook: Cross on a quest: the guide follows it");
+            trackQuest();
+        }
+    }
 }
 
 bool Logbook::active()
 {
     return g_open;
+}
+
+void Logbook::step(int delta)
+{
+    if (delta > 0)
+    {
+        ++g_index;
+    }
+    else
+    {
+        g_index = g_index < 0 ? -1 : g_index - 1;
+    }
+    sayEntry(false);
+}
+
+void Logbook::switchTab(int delta)
+{
+    ::switchTab(delta);
+}
+
+void Logbook::activate()
+{
+    if (g_index >= 0)
+    {
+        sayEntry(true);
+        trackQuest();
+    }
 }
 
 bool Logbook::sayCurrent()
@@ -415,6 +512,8 @@ void Logbook::frame()
     {
         g_index = -1;
         g_lastTab = currentTab();
+        g_padSaid.clear();
+        g_padFirst = true;
         const size_t n = entries(g_lastTab).size();
         Speech::say(std::format("{}, {} {}", tabName(g_lastTab), n, n == 1 ? Lang::tr("Eintrag", "entry") : Lang::tr("Einträge", "entries")),
             false, "logbook");
@@ -429,19 +528,27 @@ void Logbook::frame()
     {
         readPage();
     }
+    if (World::inputDevice() == 1)
+    {
+        padFollow();
+    }
+    else
+    {
+        g_padSaid.clear();
+        g_padTabStable = 0;
+    }
     if (!Keys::gameHasFocus() || Keys::ctrl() || Keys::alt())
     {
         return;
     }
     if (Keys::pressed(VK_RIGHT)) switchTab(1);
     else if (Keys::pressed(VK_LEFT)) switchTab(-1);
-    else if (Keys::repeated(VK_DOWN)) { ++g_index; sayEntry(false); }
-    else if (Keys::repeated(VK_UP)) { g_index = g_index < 0 ? -1 : g_index - 1; sayEntry(false); }
+    else if (Keys::repeated(VK_DOWN)) { step(1); }
+    else if (Keys::repeated(VK_UP)) { step(-1); }
     else if (Keys::pressed(VK_HOME)) { g_index = 0; sayEntry(false); }
     else if (Keys::pressed(VK_END)) { g_index = -1; sayEntry(false); }
-    else if (Keys::pressed(VK_RETURN) && g_index >= 0)
+    else if (Keys::pressed(VK_RETURN))
     {
-        sayEntry(true);
-        trackQuest();
+        activate();
     }
 }

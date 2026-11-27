@@ -5,4 +5,6 @@
 namespace Timers
 {
     void frame();
+    // Health, shield, buffs, combat arts recharging and ready (the key B).
+    void sayStatus();
 }

@@ -11,4 +11,8 @@ namespace Logbook
     void frame();
     bool active();
     bool sayCurrent();
+    // What the keys do, for other ways in (the gamepad): next / previous entry, next / previous tab, Enter.
+    void step(int delta);
+    void switchTab(int delta);
+    void activate();
 }

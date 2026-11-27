@@ -63,14 +63,27 @@ kurz still steht. Wer lieber „vorn, links, hinten“ bezogen auf die Kamera h�
 | J | Linksklick auf das Ziel: angreifen, ansprechen, Truhe öffnen (gedrückt halten = weiter angreifen); liegt ein Gegenstand direkt beim Helden, sammelt J ihn auf |
 | N | Rechtsklick auf das Ziel: die gewählte Kampfkunst |
 
+**J ohne Mauszeiger:** Bei Gegnern, bei Figuren, mit denen man spricht, und bei Truhen, Fässern und Krügen sagt J
+dem Helden direkt, was er tun soll: Er läuft selbst hin (auch um Hindernisse und durch Türen) und greift an, spricht
+die Figur an bzw. öffnet den Behälter. Das Ziel muss dafür nicht auf dem Bildschirm sein, und der Mauszeiger spielt
+keine Rolle. Ein kurzer Druck auf J ist ein Schlag, gehaltenes J kämpft weiter, bis der Gegner besiegt ist. **Nach dem
+J-Druck nicht selbst loslaufen:** Eigene Bewegung (W, S, U, O) bricht den Befehl ab; steht man dann beim Ziel, einfach
+noch einmal J drücken. Im Spiel geprüft bis 30 Meter; bei 47 Metern reagierte der Held nicht mehr. Bleibt er bei einer
+Figur oder einem Behälter stehen, sagt die Mod nach etwa einer Sekunde „… zu weit entfernt oder kein Weg dorthin“.
+Gegenstände am Boden klickt J weiterhin mit der Maus an, solange sie auf dem Bildschirm sind (der direkte Weg ist für
+sie noch nicht geprüft); liegt etwas direkt beim Helden, hebt J es wie bisher auf. In `Sacred2A11y.ini` unter
+`[World]`: `DirectOrders=1` (wie beschrieben), `2` (auch Gegenstände immer direkt, zum Ausprobieren), `0` (J klickt
+immer mit der Maus, wie früher).
+
 **Ziel von J und N:** der in der Liste gewählte Eintrag (Figur, Truhe oder Gegenstand), solange er auf dem Bildschirm
-ist; ist nichts gewählt und zeigt das Spiel gerade einen Interaktionshinweis („Aktivieren: Absolvent der
-Magierschule“), die Figur, um die es geht; sonst der nächste Gegner auf dem Bildschirm (in Reichweite der Liste); gibt es keinen, die nächste ungeöffnete
+ist; ist nichts gewählt und zeigt das Spiel gerade einen Interaktionshinweis („Reden: Sklave“, „Aktivieren: Absolvent
+der Magierschule“), genau das, was der Hinweis meint (das Spiel meint damit, worauf der Mauszeiger steht; J klickt
+dort, ohne den Zeiger zu versetzen); sonst der nächste Gegner auf dem Bildschirm (in Reichweite der Liste); gibt es keinen, die nächste ungeöffnete
 Truhe oder der nächste Gegenstand im Umkreis von 10 Metern. So öffnet J die Truhe am Startpunkt gleich nach dem Laden,
 ein zweites J sammelt die Beute auf. Gegenstände direkt beim Helden kann man nicht anklicken (der Klick trifft den
 Helden); dann drückt J die Aufsammeln-Taste des Spiels (Q), die alles in der Nähe aufhebt. Ein neues Ziel wird mit Namen angesagt. Die Mod setzt dafür den
-Mauszeiger auf die Figur und klickt, wie ein Sehender es täte. Liegt eine Truhe oder ein Gegenstand auf der anderen Seite einer Hauswand (man selbst drinnen, das Ziel draußen oder
-umgekehrt), klickt J nicht – der Klick träfe die Wand oder die Tür – und sagt „Fass ist draußen, erst aus dem Haus
+Mauszeiger auf die Figur und klickt, wie ein Sehender es täte. Liegt ein Gegenstand auf der anderen Seite einer Hauswand (man selbst drinnen, das Ziel draußen oder
+umgekehrt; für Truhen gilt das nicht mehr, zu ihnen läuft der Held selbst durch die Tür), klickt J nicht – der Klick träfe die Wand oder die Tür – und sagt „Fass ist draußen, erst aus dem Haus
 gehen“. Ohne Ziel sagt J „Kein Ziel“ und tut nichts; N wirkt
 dann auf den Helden (für Kampfkünste ohne Ziel, z. B. Buffs). In Fenstern des Spiels (Inventar usw.) klicken J
 und N dort, wo der Mauszeiger steht. Belegt das Spiel J oder N (Optionen → Tastenbelegung), lässt die Mod die Taste
@@ -119,6 +132,15 @@ Ziel sucht dann den Weg auf dieser Ebene.
 Was auf dem Bildschirm ist (die Sicht des Spielers, auf der eigenen Ebene), klingt von seinem Ort: links/rechts wie
 auf dem Bildschirm, tiefer, wenn es unterhalb des Helden liegt (hinter ihm), leiser und seltener, je weiter weg.
 
+**Stereo und Raumklang:** Die Mod richtet sich nach der Einstellung des Spiels (Optionen → Audio → „Anzahl der
+Lautsprecher“) und nach dem Windows-Ausgabegerät. Mit Kopfhörern oder zwei Lautsprechern, oder wenn das Spiel auf
+„Stereo“ steht, bleibt alles wie beschrieben. Hat das Ausgabegerät hintere Lautsprecher (4.0, 5.1, 7.1) und steht das
+Spiel auf „Systemeinstellung“ oder auf mehr als zwei Lautsprecher, kommen die Klänge der Mod (Figuren, Gegner, Truhen,
+Gegenstände, Wände, Leitton) zusätzlich aus der Richtung, in der ihre Quelle liegt: was hinter dem Helden ist, aus den
+hinteren Lautsprechern. Die tiefere Tonhöhe für „hinten“ bleibt als zweiter Hinweis. Ändert man die Einstellung im
+Spiel („Änderungen übernehmen“), folgt die Mod nach wenigen Sekunden; ein anderes Ausgabegerät gilt erst nach einem
+Neustart des Spiels. Mit einer echten Raumklang-Anlage konnte das noch nicht angehört werden.
+
 | Klang | Wofür |
 |---|---|
 | `NPC.wav` | Figuren, mit denen man sprechen kann (Aufgaben-Figuren, der Trägersklave), und Pferde. Tiere bleiben still. |
@@ -138,7 +160,8 @@ Rucksack (Raster, Tooltips; Reiter oben: Inventar / Kiste). Ist die Truhe auf- u
 („Trägersklave fort“).
 
 **Interaktionshinweis:** Steht der Held nah genug an etwas, das man benutzen kann, blendet das Spiel einen Hinweis
-ein (Gamepad: „Kreuz / R1: Öffnen“). Die Mod sagt ihn an, mit dem, was dem Helden am nächsten ist: „Öffnen: Truhe“,
+ein (Gamepad: „Kreuz / R1: Öffnen“). Die Mod sagt ihn an, mit dem, was das Spiel damit meint (das Objekt unter dem Mauszeiger; kennt die Mod es nicht, das,
+was dem Helden am nächsten ist): „Öffnen: Truhe“,
 „Sprechen: Händler“. Bei Dingen, die die Mod nicht kennt (z. B. Brunnen), nur das Wort („Benutzen“).
 
 **Zwischensequenzen:** Während Intro, Zwischensequenzen, Überblendungen und Ladebildschirm schweigen alle Klänge der
@@ -196,6 +219,19 @@ sichtbaren Kartenausschnitt liegt (die Mod fährt dafür mit der Maus darüber; 
 | Enter oder J | Linksklick: Gegenstand aufnehmen (er hängt dann am Mauszeiger) bzw. ablegen |
 | N | Rechtsklick: benutzen, ausrüsten |
 | Rücktaste | aufgenommenen Gegenstand an seinen Platz zurücklegen |
+| Linke Alt-Taste | Vergleichen an- oder ausschalten (Taste des Spiels) |
+
+**Vergleichen:** Die linke Alt-Taste ist im Spiel ein Schalter, man muss sie nicht halten. Ist das Vergleichen an,
+zeigt das Spiel neben dem Tooltip eines Gegenstands den Tooltip des angelegten Gegenstücks, etwa der aktiven Waffe.
+Die Mod liest ihn nach dem Gegenstand vor: „Angelegt: Gehärtete Klinge der Hoffnung, Level: 1, … Schaden, 24 - 28“
+(ohne Preis). Das Spiel rechnet keine Unterschiede aus, es stellt nur beide nebeneinander. Beim Druck auf Alt sagt
+die Mod „Vergleichen an“ mit dem angelegten Gegenstück oder „Vergleichen aus“; gibt es zu dem Gegenstand nichts
+Angelegtes, „Vergleichen an, kein Vergleich für diesen Gegenstand“. Das gilt im Rucksack und in der Ware eines
+Händlers; angelegte Gegenstände selbst werden nicht verglichen. Die Zeile „Alt: Vergleichen“ im Tooltip zeigt das
+Spiel auch bei Gegenständen ohne Gegenstück (z. B. einem Schild, wenn kein Schild angelegt ist). Der Schalter bleibt
+an, bis man ihn wieder ausschaltet, auch wenn das Inventar zu ist; die linke Alt-Taste schaltet ihn auch in der
+Spielwelt um, dort ohne Ansage. Nach einem Neustart des Spiels ist er aus. Die Mod nimmt beim Umschalten den
+Mauszeiger kurz vom Gegenstand und setzt ihn zurück, weil das Spiel die Anzeige sonst nicht immer erneuert.
 
 In der Ausrüstung stehen am Ende die Waffenplätze 1–5 („Waffenplatz 2, Taste F2, aktiv, Aufspießer …“; gesperrte
 Plätze werden genannt). Ein aufgenommener Gegenstand lässt sich dort mit Enter ablegen.
@@ -222,8 +258,40 @@ Preis); jeder Bereich merkt sich sein Feld.
 
 Nach jedem Verkauf oder Kauf sagt die Mod, was es war und was sich am Gold geändert hat: „Verkauft: Entsetzen,
 12 Gold, jetzt 173 Gold“. Achtung: Beim Schließen des Händlers speichert das Spiel von selbst. Die Spielertruhe (des
-Trägersklaven) funktioniert genauso: „Spielertruhe“ ist dann der zweite Bereich. Schmied, Pferdehändler und
-Runentausch liest zurzeit das allgemeine Menü (Schaltflächen der Reihe nach).
+Trägersklaven) funktioniert genauso: „Spielertruhe“ ist dann der zweite Bereich. Pferdehändler und Runentausch liest
+zurzeit das allgemeine Menü (Schaltflächen der Reihe nach).
+
+### Schmied
+
+**Aus den Spieldateien und dem Programmcode gebaut; an einem echten Schmied noch nicht ausprobiert.** Geprüft ist
+nur, dass die Mod das Fenster des Spiels richtig liest und bedient (mit einem Testaufbau des echten Fensters).
+
+Das Fenster ist eine Liste: Pfeil runter / hoch nächste / vorige Zeile, Pos1 / Ende erste / letzte, F6 wiederholt,
+Enter oder J klickt auf die Zeile. Ist der Rucksack daneben offen, wechselt Tab zwischen Rucksack, Ausrüstung und
+„Schmied“. Die Zeilen:
+
+1. **Gegenstandsplatz:** „Gegenstandsplatz, leer. Wähle einen Gegenstand für das Schmieden aus.“ oder
+   „Gegenstand: Name“. Einen Gegenstand legt man hinein, indem man ihn im Rucksack mit Enter aufnimmt, mit Tab zum
+   Schmied wechselt und auf dieser Zeile Enter drückt. Enter auf dem gefüllten Platz (ohne etwas zu tragen) nimmt ihn
+   zurück.
+2. **Sockel** des Gegenstands: „Sockel 1 von 3, Bronze, leer“. Arten: Bronze (Runen und Schmiedekünste), Silber
+   (zusätzlich Ringe), Gold (zusätzlich Amulette), Schadenskanal (Trophäen: Lavabrocken, Eiskristall, Giftzahn,
+   Magische Perle). Trägt man etwas, hört man „passt“ oder „passt nicht“. Enter mit getragenem Gegenstand schmiedet
+   ihn ein. Auf einem belegten Sockel liest die Mod den Tooltip des eingeschmiedeten Gegenstands.
+   **Ausschmieden:** Enter auf einem belegten Sockel, ohne etwas zu tragen. Dabei kommt nur der Gegenstand dieses
+   Sockels zurück, die der anderen Sockel gehen verloren; die Mod fragt deshalb nach („Enter noch einmal bestätigt“).
+3. **Drei Schmiedekünste** (Schärfen, Härten, Veredeln) mit ihren Werten; Enter nimmt die Kunst auf, danach auf einem
+   leeren Sockel Enter.
+4. Die **Werte des Gegenstands**.
+5. **„Schmieden, Preis N Gold“** (erscheint erst, wenn es etwas zu schmieden gibt; „zu teuer“, wenn das Gold nicht
+   reicht): Enter führt die Arbeit aus.
+6. „Auf Wiedersehen“ schließt, darunter die **Hilfe** des Spiels zu den Sockeln.
+
+Was das Spiel nach einem Klick ändert (Gegenstand eingelegt, Sockel belegt, Preis), sagt die Mod von selbst an. Mit
+dem Gamepad folgt die Mod der Auswahl des Spiels (Steuerkreuz); R3 + L2 / R2 geht durch alle Zeilen.
+
+In jedem Gegenstands-Tooltip sagt die Mod außerdem die Sockel an, sofern der Gegenstand welche hat („2 Sockel: Bronze
+leer, Silber belegt“). Auch das ist noch an keinem Gegenstand mit Sockeln geprüft.
 
 Hinweis: Umschalt+Tab öffnet auch das Steam-Overlay, wenn es in Steam eingeschaltet ist (Steam → Einstellungen →
 Im Spiel). Ist es offen, schließt ein weiteres Umschalt+Tab es wieder.
@@ -289,6 +357,34 @@ lebende Figur der Quest (zu besiegen, zu retten, die etwas fallen lässt; die n�
 läuft), einen Questgegenstand, einen Ort, den man erreichen soll, sonst die Figur, bei der man abgibt, oder den
 Questgeber.
 
+## Begleiter (Vasallen)
+
+Begleiter sind beschworene Diener, der Trägersklave und Figuren, die einen in Quests begleiten. Im Spiel geprüft mit
+dem Trägersklaven; beschworene Diener und Quest-Begleiter erkennt die Mod auf dieselbe Weise, das ist aber noch nicht
+im Spiel bestätigt.
+
+- **Umgebungsliste:** eigene Gruppe „Begleiter“ (Pfeil rechts / links), mit Leben, Richtung und Entfernung. In
+  „Alles“ steht „Begleiter“ hinter dem Namen. Begleiter zählen nie als Gegner.
+- **Umschalt+B** (Gamepad: R3 + L3): „1 Begleiter: Trägersklave, Leben 30, Südosten, 7 Meter. Befehl: Geht auf
+  Halbdistanz, Einzeln angreifen“.
+- Die Mod meldet, wenn ein Begleiter wenig Leben hat und wenn er nicht mehr da ist.
+
+**Befehle** gibt das Spiel selbst, es sind drei Tasten (im Spiel geprüft):
+
+| Taste | Gamepad | Befehl |
+|---|---|---|
+| Punkt | Dreieck | Reichweite wechseln: Bleibt in meiner Nähe → Geht auf Halbdistanz → Ausschwärmen |
+| Minus | Dreieck halten (nicht geprüft) | Angriffsmodus wechseln: Einzeln angreifen ↔ Greift als Gruppe an |
+| Komma | – | aktuellen Befehl anzeigen |
+
+Das Spiel blendet den neuen Befehl ein, die Mod liest ihn vor („Befehl: Ausschwärmen“). Der Befehl gilt für alle
+Begleiter zugleich und bleibt gespeichert. Einen einzelnen Gegner greifen die Begleiter an, wenn man ihn mit
+gedrückter Strg-Taste anklickt (von der Mod aus noch nicht bedienbar). „Folgen“, „Warten“ oder Befehle an einzelne
+Begleiter gibt es im Spiel nicht.
+
+Achtung: Die Taste # (neben Ä) öffnet die Konsole des Spiels; solange sie offen ist, schluckt sie alle Tasten.
+Noch einmal # schließt sie.
+
 ## Namensfeld
 
 Wer auf dem Namensfeld steht, tippt direkt. Der vorgegebene Name ist markiert und wird beim ersten Buchstaben ersetzt.
@@ -303,7 +399,93 @@ neue Belegung angesagt. Escape bricht ab.
 ## Gamepad
 
 Das Spiel führt die Menüs selbst mit dem Gamepad. Die Mod liest vor, was den Fokus bekommt, und nimmt die Richtungen
-des Steuerkreuzes wie die Pfeiltasten (alle Elemente der Reihe nach). **Noch nicht mit einem echten Gamepad getestet.**
+des Steuerkreuzes wie die Pfeiltasten (alle Elemente der Reihe nach).
+
+Stand 27.11.2026, geprüft mit einem Test-Gamepad (nicht mit einem echten):
+
+- Solange das Spiel vom Gamepad gesteuert wird, schickt die Mod keine Mausereignisse (sonst schaltet das Spiel auf
+  Maus um, baut seine Fenster neu und stürzt beim nächsten Mausereignis ab).
+- **Inventar, Händlerware, Truhe:** Das Spiel hat mit dem Gamepad eine eigene Auswahl (Steuerkreuz) und zeigt deren
+  Tooltip. Die Mod liest ihn bei jeder Änderung vor, mit den Tasten des Gamepads („Kreuz: Benutzen“, „Dreieck:
+  Ablegen“; die Namen kommen aus den Tastensymbolen, die das Spiel gerade zeigt).
+- **Wechsel zwischen Gamepad und Tastatur bei offenem Fenster:** Hier hat das Spiel einen Fehler, der es beenden
+  konnte („pure virtual function call“). Die Mod fängt ihn ab; im Log steht dann eine Zeile „Guard: …“.
+- **Noch nicht für das Gamepad gebaut:** der Angriff auf den in der Umgebungsliste gewählten Eintrag (Kreuz nimmt
+  das Ziel, das das Spiel wählt).
+
+### Funktionen der Mod: R3 halten und eine Taste drücken
+
+R3 ist der rechte Stick als Taste. **Erst R3 drücken und halten, dann die zweite Taste.** Solange R3 gehalten ist,
+bekommt das Spiel die anderen Tasten nicht (R3+Viereck löst keine Kampfkunst aus, R3+L1 öffnet keine Karte). R3 allein
+kurz gedrückt bleibt die Funktion des Spiels: Kamera zurücksetzen (Blick nach Norden); das Spiel bekommt den Druck
+beim Loslassen.
+
+| Kombination | Funktion | Tastatur |
+|---|---|---|
+| R3 + Viereck | Gesundheit und Status | B |
+| R3 + Kreuz | gewählter Eintrag der Umgebungsliste bzw. gewählte Markierung der Karte wird Ziel der Führung | Enter |
+| R3 + Kreis | Ziel ansagen: Name, Richtung, Entfernung | Umschalt+Ende |
+| R3 + Dreieck | Ziel löschen | Rücktaste |
+| R3 + L1 / R1 | vorige / nächste Gruppe (Welt: Umgebungsliste; Karte: Markierungsgruppen) | Pfeil links / rechts |
+| R3 + L2 / R2 | voriger / nächster Eintrag der Gruppe (gehalten: weiterblättern) | Pfeil hoch / runter |
+| R3 + Steuerkreuz hoch | aktuellen Eintrag noch einmal | Ende |
+| R3 + Steuerkreuz runter | Blickrichtung der Kamera (nur Welt) | Pos1 |
+| R3 + Steuerkreuz links | Wände an/aus (nur Welt) | V |
+| R3 + Steuerkreuz rechts | letzte Meldung des Spiels | Strg+F6 |
+| R3 + L3 | Begleiter und ihr Befehl | Umschalt+B |
+
+In den Fenstern des Spiels: R3 + Steuerkreuz hoch wiederholt die aktuelle Ansage (Inventar, Kampfkünste,
+Charakterwerte, Logbuch); R3 + Viereck, Kreis, Dreieck und Steuerkreuz rechts gehen überall.
+
+Abschalten: `[Gamepad] Modifier=0` in `Sacred2A11y.ini`.
+
+### Kampfkünste, Charakterwerte und Logbuch mit dem Gamepad
+
+Das Spielmenü öffnet man mit Create (Inventar); L1 / R1 wechseln zwischen Optionen, Attribute, Inventar, Weltkarte,
+Kampfkünste und Logbuch; Kreis schließt. In diesen Fenstern hat das Spiel eine eigene Auswahl, die man mit dem
+Steuerkreuz bewegt. Die Mod sagt an, was das Spiel gewählt hat, samt Tooltip.
+
+**Kampfkünste.** Beim Öffnen steht die Auswahl auf Kombo 1. Die Kombos liegen links untereinander, rechts davon die
+fünf Kampfkünste des Aspekts, darunter die Schnellplätze (von Kombo 4 oder der untersten Kampfkunst aus nach unten
+bzw. links).
+- L2 / R2: Aspekt wechseln („Aspekt Himmelsmagie, 0 von 3, 5 Kampfkünste“); die Auswahl springt dabei auf Kombo 1.
+- Kreuz auf einer erlernten Kampfkunst nimmt sie auf („Aufgenommen: Schlaghagel“). Dann zu einem Schnellplatz oder
+  Kombo-Platz gehen (passende Plätze werden mit „passt“ angesagt) und mit Kreuz ablegen („Abgelegt: …“, der Platz wird
+  neu angesagt). Kreis legt die aufgenommene Kunst zurück.
+- Kreuz auf einer Kombo öffnet ihre Plätze („Combo I: Plätze offen, links von den Kombos“); Steuerkreuz links führt
+  hinein.
+- Für Schnellplätze zeigt das Spiel keinen Tooltip; angesagt werden Platz, Taste und die Kunst darauf.
+
+**Charakterwerte.** Die Auswahl des Spiels geht über die Plus-Schaltflächen der Attribute („Stärke 27, steigerbar“
+mit Tooltip); Kreuz verteilt einen Punkt, die Mod sagt den neuen Wert und die restlichen Punkte. Rechts davon liegen
+die Schaltflächen der Gegner-Info. L2 / R2 wechseln zwischen Attributen und Fertigkeiten; dort geht die Auswahl über
+die erlernten Plätze und die wählbaren Fertigkeiten.
+- Schaden, Rüstung, Charakterstatistik und Gegner-Info erreicht die Auswahl des Spiels nicht. Dafür: **R3 + L2 / R2**
+  voriger / nächster Wert der Liste der Mod, **R3 + L1 / R1** vorige / nächste Gruppe. Tooltips gibt es in dieser
+  Liste mit dem Gamepad nicht.
+
+**Logbuch.** L2 / R2 wechseln zwischen Quests, Büchern und Statistik (wird angesagt). In den Quests sagt die Mod die
+vom Spiel gewählte Quest an und liest ihre Seite. **Kreuz** auf einer Quest wählt sie im Spiel, und die Führung der
+Mod folgt ihr („Ziel gesetzt: …“).
+- Die Statistik und die Erfolge haben im Spiel keine Auswahl: **R3 + L2 / R2** geht durch die Liste der Mod,
+  **R3 + L1 / R1** wechselt den Reiter, **R3 + Kreuz** wirkt wie Enter.
+
+### Weltkarte mit dem Gamepad
+
+L1 öffnet die Karte, Kreis schließt sie. Das Spiel hat dort ein Fadenkreuz in der Bildmitte: **R2 setzt die nächste,
+L2 die vorige Markierung darunter** (L2 steht nicht in der Tastenleiste des Spiels), der linke Stick verschiebt die
+Karte. Die Mod sagt die Markierung unter dem Fadenkreuz an, sobald die Karte steht („Fragezeichen, Hauptquest,
+Südosten, 25 Meter, 1 von 14, Ende einer Reise - Beginn einer Reise“; den Quest-Namen nur, wenn das Spiel ihn
+einblendet). Das Spiel geht mit R2/L2 nicht durch alle Markierungen, sondern nur durch die, die es für anwählbar hält.
+
+- **Kreuz allein** gehört dem Spiel: auf einem aktiven Teleporter oder Seelenstein reist man dorthin; auf einem
+  Quest-Symbol verfolgt das Spiel die Quest im Kompass, und die Mod setzt zusätzlich das Ziel der Führung („Ziel
+  gesetzt: Fragezeichen, Hauptquest: Ende einer Reise - Beginn einer Reise“). Eine eigene Markierung kann das Spiel
+  nicht setzen.
+- **R3 + Kreuz** setzt das Ziel der Führung auf die gewählte Markierung, ohne dass das Spiel etwas tut.
+- **R3 + L1 / R1** wechselt die Gruppe (Alles, Quests, Händler und Lehrer, Reisen, Gegner, Gruppe), **R3 + L2 / R2**
+  blättert in der Gruppe. Das ist die Liste der Mod mit allen Markierungen; das Fadenkreuz des Spiels bewegt sich
+  dabei nicht, und Quest-Namen gibt es in dieser Liste mit dem Gamepad nicht.
 
 ## Einstellungen (`Sacred2A11y.ini`)
 

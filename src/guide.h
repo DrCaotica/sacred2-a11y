@@ -18,6 +18,8 @@ namespace Guide
     void setCreature(uint32_t ref, const World::Vec3& at, const std::string& name);
     void clear();
     bool active();
+    // Says the target: name, direction, distance (the way's length when it is a detour).
+    void sayTarget();
     // Once per frame on the game's thread (world only).
     void frame();
 }

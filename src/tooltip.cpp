@@ -1,6 +1,10 @@
 #include "tooltip.h"
 #include "lang.h"
 #include "rml.h"
+#include "world.h"
+
+#include <format>
+#include <set>
 
 #include <RmlUi/Core.h>
 
@@ -24,17 +28,70 @@ namespace
         return true;
     }
 
-    // Hidden on the PC (opacity 0): dropping and scrapping by key.
+    // Hidden on the PC (opacity 0): dropping and scrapping by key. With the gamepad they are shown.
     bool hiddenPrompt(Rml::Element* e)
     {
+        if (World::inputDevice() == 1)
+        {
+            return false;
+        }
         const std::string c = e->GetClassNames();
         return c.find("item-inventory-drop") != std::string::npos || c.find("item-inventory-scrap") != std::string::npos;
+    }
+
+    // Labels made for prompts (with their colon), so a label without its text can be told and dropped.
+    std::set<std::string> g_keyLabels;
+
+    // With the gamepad: the button a prompt's picture shows, from the picture's name in the game's prompt styles
+    // (PlaystationPrompts.rcss, XboxPrompts.rcss: "decorator: image(Ps-Ex contain)").
+    std::string padKey(Rml::Element* e)
+    {
+        struct Name { const char* image; const char* de; const char* en; };
+        static const Name names[] = {
+            {"Ps-Ex", "Kreuz", "Cross"}, {"Ps-Circle", "Kreis", "Circle"}, {"Ps-Square", "Quadrat", "Square"},
+            {"Ps-Triangle", "Dreieck", "Triangle"}, {"Ps-L1", "L1", "L1"}, {"Ps-L2", "L2", "L2"}, {"Ps-R1", "R1", "R1"},
+            {"Ps-R2", "R2", "R2"}, {"Ps-LStick-click", "L3", "L3"}, {"Ps-RStick-click", "R3", "R3"},
+            {"Ps-Dpad-d", "Steuerkreuz runter", "D-pad down"}, {"Ps-Dpad-l", "Steuerkreuz links", "D-pad left"},
+            {"Ps-Dpad-r", "Steuerkreuz rechts", "D-pad right"}, {"Ps-Dpad-t", "Steuerkreuz hoch", "D-pad up"},
+            {"Ps5-Options", "Options", "Options"}, {"Ps5-Share", "Create", "Create"}, {"Ps5-touch", "Touchpad", "Touchpad"},
+            {"Xbox-A", "A", "A"}, {"Xbox-B", "B", "B"}, {"Xbox-X", "X", "X"}, {"Xbox-Y", "Y", "Y"}, {"Xbox-LB", "LB", "LB"},
+            {"Xbox-RB", "RB", "RB"}, {"Xbox-LT", "LT", "LT"}, {"Xbox-RT", "RT", "RT"},
+            {"Xbox-LStick-click", "linker Stick, drücken", "left stick click"},
+            {"Xbox-RStick-click", "rechter Stick, drücken", "right stick click"},
+            {"Xbox-Dpad-d", "Steuerkreuz runter", "D-pad down"}, {"Xbox-Dpad-l", "Steuerkreuz links", "D-pad left"},
+            {"Xbox-Dpad-r", "Steuerkreuz rechts", "D-pad right"}, {"Xbox-Dpad-t", "Steuerkreuz hoch", "D-pad up"},
+            {"Xbox-Settings", "Menü-Taste", "Menu button"}, {"Xbox-Status", "Ansicht-Taste", "View button"},
+            {"Controller-LStick", "linker Stick", "left stick"}, {"Controller-RStick-lr", "rechter Stick", "right stick"},
+            {"Controller-RStick-td", "rechter Stick", "right stick"},
+        };
+        const Rml::Property* p = e->GetProperty("decorator");
+        const std::string value = p ? p->ToString() : std::string();
+        const size_t at = value.find("image(");
+        if (at == std::string::npos)
+        {
+            return {};
+        }
+        const size_t from = at + 6;
+        const size_t to = value.find_first_of(" ,)", from);
+        const std::string image = value.substr(from, to == std::string::npos ? std::string::npos : to - from);
+        for (const Name& n : names)
+        {
+            if (image == n.image)
+            {
+                return Lang::tr(n.de, n.en);
+            }
+        }
+        return image;   // a picture the mod has no word for: its name
     }
 
     // The key a prompt's picture shows, in the mod's terms (the mouse buttons are J and N).
     std::string promptKey(Rml::Element* e)
     {
         const std::string c = e->GetClassNames();
+        if (World::inputDevice() == 1)
+        {
+            return padKey(e);
+        }
         if (c.find("-move") != std::string::npos || c.find("left-click") != std::string::npos)
         {
             return "J";
@@ -56,13 +113,57 @@ namespace
 
     bool isKey(const std::string& l)
     {
+        if (g_keyLabels.contains(l))
+        {
+            return true;
+        }
         return l.ends_with(":") && (l.size() <= 5 || ((l.starts_with("Strg+") || l.starts_with("Ctrl+")) && l.size() <= 8));
     }
 
-    void collect(Rml::Element* e, std::vector<std::string>& out)
+    // Laid out but not drawn (opacity 0), as the "Setwerte" title of an item that belongs to no set.
+    bool transparent(Rml::Element* e)
     {
-        if (!e->IsVisible(false) || hiddenPrompt(e))
+        const Rml::Property* p = Rmlx::isTextNode(e) ? nullptr : e->GetProperty("opacity");
+        return p && p->Get<float>() <= 0.0f;
+    }
+
+    void collect(Rml::Element* e, std::vector<std::string>& out, bool price)
+    {
+        if (!e->IsVisible(false) || hiddenPrompt(e) || transparent(e) || (!price && e->GetId() == "price-panel"))
         {
+            return;
+        }
+        if (e->GetId() == "weapon-slots-panel")
+        {
+            // The item's sockets for the blacksmith: drawn as shapes only (class rune-<kind>-big, a picture inside
+            // when something is forged in).
+            std::string s;
+            int n = 0;
+            for (int i = 0; i < e->GetNumChildren(false); ++i)
+            {
+                Rml::Element* c = e->GetChild(i);
+                if (!c || Rmlx::isTextNode(c) || !c->IsVisible(false))
+                {
+                    continue;
+                }
+                const std::string cls = c->GetClassNames();
+                const char* kind = cls.find("rune-bronze") != std::string::npos ? "Bronze"
+                                 : cls.find("rune-silver") != std::string::npos ? Lang::tr("Silber", "silver")
+                                 : cls.find("rune-gold") != std::string::npos ? "Gold"
+                                 : cls.find("rune-damage") != std::string::npos ? Lang::tr("Schadenskanal", "damage channel")
+                                 : nullptr;
+                if (!kind)
+                {
+                    continue;
+                }
+                ++n;
+                s += std::format("{}{} {}", s.empty() ? "" : ", ", kind,
+                    c->GetNumChildren(false) > 0 ? Lang::tr("belegt", "filled") : Lang::tr("leer", "empty"));
+            }
+            if (n > 0)
+            {
+                out.push_back(std::format("{}: {}", n == 1 ? Lang::tr("1 Sockel", "1 socket") : std::format("{} {}", n, Lang::tr("Sockel", "sockets")), s));
+            }
             return;
         }
         if (e->IsClassSet("nav-button"))
@@ -75,6 +176,7 @@ namespace
             }
             else if (!k.empty())
             {
+                g_keyLabels.insert(k + ":");
                 out.push_back(k + ":");
             }
             return;
@@ -92,7 +194,22 @@ namespace
             }
             if (!t.empty())
             {
-                if (!out.empty() && isKey(out.back()))
+                // After a key, and after a key with a word of its own ("Dreieck: halten:" + "Schreddern").
+                const auto keyed = [](const std::string& l) {
+                    if (!l.ends_with(":"))
+                    {
+                        return false;
+                    }
+                    for (const std::string& k : g_keyLabels)
+                    {
+                        if (l.starts_with(k))
+                        {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+                if (!out.empty() && (isKey(out.back()) || keyed(out.back())))
                 {
                     out.back() += " " + t;
                 }
@@ -107,7 +224,7 @@ namespace
         {
             if (Rml::Element* c = e->GetChild(i))
             {
-                collect(c, out);
+                collect(c, out, price);
             }
         }
     }
@@ -115,14 +232,18 @@ namespace
 
 std::vector<std::string> Tooltip::lines(const char* title)
 {
+    return lines(Rmlx::visibleDocument(title));
+}
+
+std::vector<std::string> Tooltip::lines(Rml::ElementDocument* d, bool price)
+{
     std::vector<std::string> out;
-    Rml::ElementDocument* d = Rmlx::visibleDocument(title);
     Rml::Element* panel = d ? d->GetElementById("tooltip-panel") : nullptr;
     if (!panel || !panel->IsVisible(true))
     {
         return out;
     }
-    collect(panel, out);
+    collect(panel, out, price);
     std::erase_if(out, isKey);   // a key without its text
     return out;
 }

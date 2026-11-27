@@ -12,6 +12,13 @@ namespace Nearby
 {
     // Once per frame on the game's thread.
     void frame();
+    // What the keys do, for other ways in (the gamepad): next / previous entry, next / previous group, the current
+    // entry again, the chosen entry as the guide's target, the camera's facing.
+    void step(int delta);
+    void switchGroup(int delta);
+    void repeat();
+    void setTarget();
+    void sayFacing();
     // The creature the list's cursor is on (its ref), false when none was chosen.
     bool selected(uint32_t& ref);
     // Puts the cursor on a creature (the carrier slave when he comes: J then opens the chest).

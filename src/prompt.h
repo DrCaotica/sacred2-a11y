@@ -5,7 +5,10 @@
 namespace Prompt
 {
     void frame();
-    // While the hint is shown: the creature it is about (the nearest friendly one close to the hero), for J. False
-    // when the hint is not shown or it is about a thing (then J's own fallback takes the nearest thing).
+    // The hint is shown and the game has something under the mouse pointer: the hint is about that (with the mouse
+    // as the input device the game takes what the pointer is on), and a click where the pointer is acts on it.
+    bool underPointer();
+    // While the hint is shown: the creature it is about (the one under the mouse pointer; when the game has none
+    // there, the nearest friendly one close to the hero). False when the hint is not shown or it is about a thing.
     bool subject(uint32_t& creatureRef);
 }

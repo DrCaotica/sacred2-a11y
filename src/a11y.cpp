@@ -27,6 +27,12 @@
 #include "prompt.h"
 #include "region.h"
 #include "indoors.h"
+#include "order.h"
+#include "minions.h"
+#include "pad.h"
+#include "smith.h"
+#include "padkeys.h"
+#include "testpad.h"
 
 #include <windows.h>
 #include <vector>
@@ -36,7 +42,7 @@ namespace
     bool g_started = false;
     int g_frames = 0;
 
-    void writeDump()
+    void writeDump(bool quiet = false)
     {
         std::string out;
         World::dump(out);
@@ -51,7 +57,10 @@ namespace
             fclose(f);
         }
         LOG("Dump written: {} ({} bytes)", Util::utf8(name), out.size());
-        Speech::say(Lang::tr("Dump geschrieben", "Dump written"), true, "dump");
+        if (!quiet)
+        {
+            Speech::say(Lang::tr("Dump geschrieben", "Dump written"), true, "dump");
+        }
     }
 
     void frame()
@@ -62,12 +71,24 @@ namespace
         {
             Lang::detect();
             World::init();
+            LOG("Pad: {} input actions of the game seen", Pad::registered());
+        Order::install();
             GameData::start();
             Cues::start(Util::gameDir() + L"\\Sacred2A11y\\Sounds", Config::settings.soundVolume);
         }
         // Keys only count while the game has the focus (Keys reports none otherwise); what the game shows is said
         // either way.
+        TestPad::frame();
+        if (TestPad::takeDumpRequest())
+        {
+            writeDump(true);
+        }
+        if (TestPad::takeMockRequest())
+        {
+            Smith::mock();
+        }
         Keys::poll();
+        PadKeys::frame();
         Mouse::frame();
         // F6 (free in the game; F12 is the game's fourth orb and Steam's screenshot key) or F12 where it arrives.
         if (Keys::pressed(VK_F6) || Keys::pressed(VK_F12))
@@ -84,7 +105,8 @@ namespace
             {
                 Hud::sayLastMessage();
             }
-            else if (!Inventory::sayCurrent() && !Logbook::sayCurrent() && !CombatArts::sayCurrent() && !Attributes::sayCurrent())
+            else if (!Inventory::sayCurrent() && !Smith::sayCurrent() && !Logbook::sayCurrent() && !CombatArts::sayCurrent() &&
+                     !Attributes::sayCurrent())
             {
                 Menu::sayCurrent();
             }
@@ -99,6 +121,7 @@ namespace
         Nearby::frame();
         WorldMap::frame();
         Inventory::frame();
+        Smith::frame();
         Logbook::frame();
         CombatArts::frame();
         Attributes::frame();
@@ -107,6 +130,7 @@ namespace
         Walls::frame();
         WorldSounds::frame();
         Timers::frame();
+        Minions::frame();
         Weapons::frame();
         Prompt::frame();
         Region::frame();
@@ -120,6 +144,7 @@ void A11y::onContextUpdated(Rml::Context* context)
     {
         g_started = true;
         Speech::start();
+        TestPad::install();
         Speech::say("Sacred 2 Barrierefreiheit geladen", false, "start");
     }
     if (context == Rml::GetContext(0))

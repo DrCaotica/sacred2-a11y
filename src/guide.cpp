@@ -186,6 +186,11 @@ void Guide::setCreature(uint32_t ref, const World::Vec3& at, const std::string& 
     g_target.ref = ref;
 }
 
+void Guide::sayTarget()
+{
+    announce();
+}
+
 void Guide::clear()
 {
     if (g_target.set)
@@ -339,6 +344,6 @@ void Guide::frame()
     const float ratio = static_cast<float>(0.875 + 0.125 * (forward / len));
     if (!Hud::quiet())
     {
-        Audio::ping(pan, ratio, 0.7f);   // not during cut scenes
+        Audio::ping(pan, static_cast<float>(forward / len), ratio, 0.7f);   // not during cut scenes
     }
 }

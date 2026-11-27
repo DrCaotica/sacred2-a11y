@@ -8,6 +8,7 @@
 #include "speech.h"
 #include "util.h"
 #include "world.h"
+#include "worldsounds.h"
 
 #include <RmlUi/Core.h>
 
@@ -45,7 +46,63 @@ namespace
         return Util::squeeze(Rmlx::text(text));
     }
 
+    // What the mouse pointer is on, as the game has it: with the mouse as the input device the hint is about that,
+    // not about what is nearest. False when the game has nothing there. `name` stays empty for what the mod has no
+    // name for; `creature` is set when it is a creature.
+    bool hoveredThing(std::string& name, uint32_t& creature, std::string& what)
+    {
+        uint32_t ref = 0;
+        uint32_t kind = 0;
+        creature = 0;
+        if (!World::hovered(ref, kind))
+        {
+            return false;
+        }
+        what = std::format("ref {} kind {:x}", ref, kind);
+        if ((kind & 0xff) == 2)   // the object manager's
+        {
+            for (const World::Creature& c : World::creatures())
+            {
+                if (c.ref == ref)
+                {
+                    name = c.name;
+                    creature = ref;
+                    return true;
+                }
+            }
+            for (const World::GroundItem& it : World::groundItems())
+            {
+                if (it.ref == ref)
+                {
+                    name = WorldSounds::itemName(it);
+                    return true;
+                }
+            }
+        }
+        else if ((kind & 0xff) == 1)   // the world list's
+        {
+            for (const World::WorldObject& o : World::worldObjects())
+            {
+                if (o.ref == ref)
+                {
+                    what += " " + o.cls;
+                    if (o.cls == "cEntityDoor")
+                    {
+                        name = Lang::tr("Tür", "Door");
+                    }
+                    else if (WorldSounds::isContainer(o))
+                    {
+                        name = WorldSounds::containerName(o);
+                    }
+                    return true;
+                }
+            }
+        }
+        return true;
+    }
+
     // The nearest thing (chest, item) or friendly creature close to the hero; `creature` set when it is a creature.
+    // A guess, for when the game does not tell what the hint is about.
     std::string whatIsNear(uint32_t* creature = nullptr)
     {
         World::Pos hp;
@@ -123,9 +180,22 @@ void Prompt::frame()
         return;
     }
     g_said = t;
-    const std::string what = whatIsNear();
-    LOG("Prompt: '{}' ({})", t, what);
+    uint32_t ref = 0;
+    std::string what;
+    std::string seen = "nothing under the pointer";
+    if (!hoveredThing(what, ref, seen))
+    {
+        what = whatIsNear();
+    }
+    LOG("Prompt: '{}' ({}), {}", t, what, seen);
     Speech::say(what.empty() ? t : std::format("{}: {}", t, what), false, "prompt");
+}
+
+bool Prompt::underPointer()
+{
+    uint32_t ref = 0;
+    uint32_t kind = 0;
+    return g_shownNow && World::hovered(ref, kind);
 }
 
 bool Prompt::subject(uint32_t& creatureRef)
@@ -135,6 +205,12 @@ bool Prompt::subject(uint32_t& creatureRef)
         return false;
     }
     creatureRef = 0;
+    std::string name;
+    std::string seen;
+    if (hoveredThing(name, creatureRef, seen))
+    {
+        return creatureRef != 0;
+    }
     whatIsNear(&creatureRef);
     return creatureRef != 0;
 }

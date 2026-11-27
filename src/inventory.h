@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 // The inventory window (I): the backpack as a grid, cell by cell, and the equipment slots, each read with the game's
 // own tooltip (name, values, bonuses, set, price, what the mouse buttons do).
 //
@@ -17,4 +18,8 @@ namespace Inventory
     bool ownsArrows();
     // F6: the current cell or slot with its tooltip again. False when the inventory does not have the keys.
     bool sayCurrent();
+    // True while Tab is on the area "blacksmith" (smith.cpp has the keys then).
+    bool atSmith();
+    // The name of the item at the pointer, as its tooltip gave it when it was picked up ("" when unknown).
+    std::string carriedName();
 }

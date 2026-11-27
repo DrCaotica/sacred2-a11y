@@ -13,4 +13,10 @@ namespace WorldMap
     void frame();
     // True while the map is shown: the arrows, Home, End and Enter are its.
     bool active();
+    // What the keys do, for other ways in (the gamepad): next / previous marker of the group, next / previous
+    // group, the current marker again, the current marker as the guide's target.
+    void step(int delta);
+    void switchGroup(int delta);
+    void sayCurrent();
+    void setTarget();
 }

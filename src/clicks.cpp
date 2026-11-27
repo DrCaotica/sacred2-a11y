@@ -1,4 +1,5 @@
 #include "clicks.h"
+#include "config.h"
 #include "bindings.h"
 #include "indoors.h"
 #include "keys.h"
@@ -6,6 +7,7 @@
 #include "log.h"
 #include "menu.h"
 #include "nearby.h"
+#include "order.h"
 #include "prompt.h"
 #include "speech.h"
 #include "world.h"
@@ -125,18 +127,21 @@ namespace
         return true;
     }
 
+    // Set while a target is looked for that need not be on the screen (the order goes to the hero directly).
+    bool g_anywhere = false;
+
     bool visibleAt(const World::Vec3& p, double up)
     {
         double nx = 0;
         double ny = 0;
-        return World::toScreen({p.x, p.y, p.z + up}, nx, ny) && onScreen(nx, ny);
+        return g_anywhere || World::toScreen({p.x, p.y, p.z + up}, nx, ny) && onScreen(nx, ny);
     }
 
     bool visible(const World::Creature& c)
     {
         double nx = 0;
         double ny = 0;
-        return World::toScreen({c.at.x, c.at.y, c.at.z + kBodyHeight}, nx, ny) && onScreen(nx, ny);
+        return g_anywhere || (World::toScreen({c.at.x, c.at.y, c.at.z + kBodyHeight}, nx, ny) && onScreen(nx, ny));
     }
 
     // `only`: the creature held on to while the key stays down (0: choose anew).
@@ -181,6 +186,14 @@ namespace
         // A thing on the other side of a house wall: the click would hit the wall or the door (and open or close the
         // door) instead.
         const auto otherSide = [&]() {
+            if (g_anywhere)
+            {
+                return false;   // an order names the thing itself: the hero finds the way through the door
+            }
+            if ((chosen & 0x40000000u) == 0 && std::hypot(at.x - h.x, at.y - h.y) < kCollectReach)
+            {
+                return false;   // an item at the hero's feet is collected by key, wall or not
+            }
             const uint32_t mine = Indoors::buildingOf(h, hp.sz);
             const uint32_t its = Indoors::buildingOf(at, hp.sz);
             if (mine == its)
@@ -278,9 +291,156 @@ namespace
         return false;
     }
 
-    void press(Button& b)
+    // J while the game shows its hint ("Reden") and nothing is chosen in the list: the hint is about what the game
+    // has under the pointer, so the click goes right there. The game looks under the pointer only on real mouse
+    // events (the mod aims with SetCursorPos), so the pointer is first stirred where it stands; a few frames later
+    // the click follows if the game still has something there, else J aims as usual.
+    int g_hintClick = 0;
+
+    // J without the mouse (Order): the hero is told to act on the target as on a left click on it. The target is
+    // the one J would click on, and it need not be on the screen. False when there is no target or no order is to be
+    // given (then J clicks with the mouse as before). `only`: the target held on to while the key stays down.
+    //
+    // Tried in the game: talking to people (25 m away), attacking enemies (next to the hero and 16 m away; a short
+    // press is one blow, the held key goes on), opening containers (30 m away, into a house); no effect at 47 m.
+    // Not tried: items on the ground away from the hero - those are clicked with the mouse while they are on the
+    // screen, as before, and get an order only when they are not ([World] DirectOrders=2: always an order).
+    constexpr int kOrderFrames = 3;
+    bool g_ordering = false;   // J is down and gives orders
+
+    // After an order: did the hero set off? Said when not (too far, or no way).
+    constexpr double kNear = 300.0;        // 7.5 m: close enough to act without walking
+    constexpr double kSetOff = 40.0;       // 1 m
+    constexpr int kWatchFrames = 90;
+    int g_watchFrames = 0;
+    World::Vec3 g_watchFrom;
+    World::Vec3 g_watchTarget;
+    std::string g_watchName;
+
+    void watchOrder()
     {
-        if (!Menu::active())
+        if (g_watchFrames <= 0 || --g_watchFrames > 0)
+        {
+            return;
+        }
+        World::Pos hp;
+        if (Menu::active() || !World::heroPos(hp))
+        {
+            return;   // a conversation, a trader's window
+        }
+        const World::Vec3 h = World::global(hp);
+        if (std::hypot(h.x - g_watchFrom.x, h.y - g_watchFrom.y) < kSetOff && std::hypot(h.x - g_watchTarget.x, h.y - g_watchTarget.y) > kNear)
+        {
+            LOG("Clicks: the hero did not set off to '{}'", g_watchName);
+            Speech::say(std::format("{}: {}", g_watchName, Lang::tr("zu weit entfernt oder kein Weg dorthin", "too far away, or no way there")),
+                false, "target");
+        }
+    }
+
+    bool order(uint32_t only)
+    {
+        if (!Order::ready() || Config::settings.directOrders <= 0)
+        {
+            return false;
+        }
+        g_collect = false;
+        g_why.clear();
+        g_anywhere = true;
+        const std::optional<World::Creature> t = findTarget(only);
+        g_anywhere = false;
+        if (!t || g_collect)
+        {
+            return false;
+        }
+        const bool item = t->creatureId == kThing && (t->ref & 0x40000000u) == 0;
+        if (item && Config::settings.directOrders < 2 && visibleAt(t->at, kThingHeight))
+        {
+            return false;   // an item on the screen: the mouse click, as before
+        }
+        const void* entity = t->ptr;
+        uint32_t ref = t->ref;
+        int kind = 2;
+        if (t->creatureId == kThing)
+        {
+            entity = nullptr;
+            if (ref & 0x40000000u)   // a chest of the world list
+            {
+                ref &= ~0x40000000u;
+                kind = 1;
+                for (const World::WorldObject& o : World::worldObjects())
+                {
+                    if (o.ref == ref)
+                    {
+                        entity = o.ptr;
+                    }
+                }
+            }
+            else
+            {
+                for (const World::GroundItem& it : World::groundItems())
+                {
+                    if (it.ref == ref)
+                    {
+                        entity = it.ptr;
+                    }
+                }
+            }
+        }
+        if (!entity || !(only ? Order::hold(entity, ref, kind, t->hostile, kOrderFrames)
+                              : Order::leftClick(entity, ref, kind, t->hostile, kOrderFrames)))
+        {
+            return false;
+        }
+        if (!g_hadTarget || t->ref != g_lastTarget)
+        {
+            Speech::say(t->name.empty() ? Lang::tr("Gegner", "Enemy") : t->name, true, "target");
+            LOG("Clicks: J orders the hero to '{}' (ref {}, kind {})", t->name, ref, kind);
+        }
+        World::Pos hp;
+        if (!only && !t->hostile && World::heroPos(hp))
+        {
+            g_watchFrom = World::global(hp);
+            g_watchTarget = t->at;
+            g_watchName = t->name;
+            g_watchFrames = kWatchFrames;
+        }
+        g_lastTarget = t->ref;
+        g_hadTarget = true;
+        return true;
+    }
+
+    void stirPointer()
+    {
+        for (LONG dx : {1, -1})
+        {
+            INPUT in{};
+            in.type = INPUT_MOUSE;
+            in.mi.dx = dx;
+            in.mi.dwFlags = MOUSEEVENTF_MOVE;
+            SendInput(1, &in, sizeof(in));
+        }
+    }
+
+    void press(Button& b, bool afterHint = false)
+    {
+        uint32_t chosen = 0;
+        if (!afterHint && !Menu::active() && b.vk == 'J' && !Nearby::selected(chosen) && Prompt::underPointer())
+        {
+            stirPointer();
+            g_hintClick = 4;
+            return;
+        }
+        if (afterHint && Prompt::underPointer())
+        {
+            g_hadTarget = false;   // held: nothing to follow
+            LOG("Clicks: J on what the game's hint is about (under the pointer)");
+        }
+        else if (!Menu::active() && b.vk == 'J' && order(0))
+        {
+            g_ordering = true;
+            return;
+        }
+        else if (!Menu::active())
         {
             g_collect = false;
             g_why.clear();
@@ -343,12 +503,31 @@ void Clicks::frame()
         checkBindings();
     }
     g_inWorld = inWorld;
-    const bool allowed = inWorld && Keys::gameHasFocus() && !Menu::typing() && !Keys::alt();
+    // Not while the gamepad drives the game: the mod's mouse events would switch it to the mouse (see Mouse).
+    const bool allowed = inWorld && Keys::gameHasFocus() && !Menu::typing() && !Keys::alt() && World::inputDevice() != 1;
+    watchOrder();
     for (Button& b : g_buttons)
     {
         // Ctrl+J only in the game's windows: Ctrl and a click sell an item at a trader at once.
         const bool ctrlOk = !Keys::ctrl() || (b.vk == 'J' && Menu::active());
         const bool held = allowed && ctrlOk && b.free && Keys::down(b.vk);
+        if (b.vk == 'J' && g_hintClick > 0 && --g_hintClick == 0 && allowed && !Menu::active())
+        {
+            press(b, true);   // let go below once the key is up
+            continue;
+        }
+        if (b.vk == 'J' && g_ordering)
+        {
+            // Held: the order stands as long as the key is down and the target is there.
+            if (!held || Menu::active() || Keys::pressed(b.vk) || !order(g_lastTarget))
+            {
+                g_ordering = false;
+            }
+            if (g_ordering)
+            {
+                continue;
+            }
+        }
         if (!held)
         {
             release(b);

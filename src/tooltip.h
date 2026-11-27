@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 
+namespace Rml { class ElementDocument; }
+
 // The game's tooltips (items_Tooltip, combatArts_Tooltip, caModification_Tooltip ...): documents with a
 // #tooltip-panel that the game shows for what the mouse pointer is on. Read as lines: an element holding only a name
 // and its value is one line ("Level: 1"); a key's picture is said with the text after it ("N: Benutzen").
@@ -10,6 +12,9 @@ namespace Tooltip
 {
     // The visible tooltip's lines; empty when that tooltip is not shown.
     std::vector<std::string> lines(const char* title);
+    // The lines of one tooltip document (the game shows a second items_Tooltip when comparing); `price`: with the
+    // price line.
+    std::vector<std::string> lines(Rml::ElementDocument* document, bool price = true);
     // Lines joined with ", ".
     std::string join(const std::vector<std::string>& lines);
 

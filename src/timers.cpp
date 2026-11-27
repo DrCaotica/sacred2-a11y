@@ -316,7 +316,7 @@ namespace
         std::string t = health + buffs;
         if (!recharging.empty())
         {
-            t = Lang::tr("Lädt: ", "Recharging: ");
+            t += Lang::tr("Lädt: ", "Recharging: ");   // after the health and the buffs
             for (size_t i = 0; i < recharging.size(); ++i)
             {
                 t += (i ? ", " : "") + recharging[i];
@@ -333,6 +333,11 @@ namespace
         }
         Speech::say(t, true, "timers");
     }
+}
+
+void Timers::sayStatus()
+{
+    sayAll();
 }
 
 void Timers::frame()
