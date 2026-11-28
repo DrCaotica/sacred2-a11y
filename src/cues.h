@@ -22,6 +22,7 @@ namespace Cues
         QuestNpc,   // NPC-Quest.wav: an NPC the game marks with a quest sign (see WorldSounds' npcMarker)
         Companion,  // NPC.wav again: a companion (a volume of its own)
         Ready,      // the arrival chime again: a combat art recharged (played a fifth up)
+        EnemyInRange, // two rising notes made here (or Objects\Enemy_InRange.wav): an enemy the hero's ranged weapon reaches
         Count,
     };
 
@@ -47,6 +48,7 @@ namespace Cues
         ItemRare,       // Objects\Item_Loop_Rare.wav: yellow
         ItemLegendary,  // Objects\Item_Loop_Legendary.wav: orange (unique) or green (set)
         Portal,         // Portals\Portal.wav: a portal stone
+        Soulstone,      // Objects\Soulstone.wav: a soul stone (resurrection monolith), activated or not
         Count,
     };
     struct LoopSource
@@ -88,7 +90,7 @@ namespace Cues
     {
         Enemy, Npc, QuestNpc, Companion, Container, Door,
         Guide, Arrive, Ready, Junction, Bend, Wall,
-        Gold, Potion, ItemNormal, ItemMagic, ItemRare, ItemLegendary, Portal,
+        Gold, Potion, ItemNormal, ItemMagic, ItemRare, ItemLegendary, Portal, EnemyInRange, Soulstone,
         Count,
     };
     Cue cueOf(Kind kind);
@@ -102,6 +104,9 @@ namespace Cues
     // A cue's volume (0..1, 0: silent), times the master. The walls' own volume is Config's WallVolume (Terrain).
     void setGain(Cue cue, float volume);
     float gain(Cue cue);
+    // One volume for all the objects' sounds together (people, chests, doors, items, gold, potions, portals, soul
+    // stones; 0..2, 1 as they are): not the enemies', the guide's or the walls'.
+    void setObjectGain(float volume);
 
     // The cue once, centered, as it sounds now (a loop: its first 1.5 s, faded in and out); for the glossary.
     void preview(Cue cue);

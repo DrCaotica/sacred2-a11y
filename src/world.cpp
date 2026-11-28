@@ -375,7 +375,7 @@ std::vector<World::GroundItem> World::groundItems()
     return out;
 }
 
-std::vector<World::WorldObject> World::worldObjects()
+std::vector<World::WorldObject> World::worldObjects(bool all)
 {
     std::vector<WorldObject> out;
     if (!g_ready)
@@ -398,7 +398,7 @@ std::vector<World::WorldObject> World::worldObjects()
             continue;
         }
         const std::string cls = GameCode::className(e);
-        if (cls != "cEntityObject" && cls != "cEntityMount" && cls != "cEntityDoor" && cls != "cEntityMultiState")
+        if (!all && cls != "cEntityObject" && cls != "cEntityMount" && cls != "cEntityDoor" && cls != "cEntityMultiState")
         {
             continue;
         }
@@ -642,7 +642,7 @@ bool World::toScreen(const Vec3& p, double& nx, double& ny)
     }
 }
 
-std::vector<World::Creature> World::creatures()
+std::vector<World::Creature> World::creatures(bool all)
 {
     std::vector<Creature> out;
     const void* h = hero();
@@ -685,10 +685,78 @@ std::vector<World::Creature> World::creatures()
         {
             c.hostile = false;
         }
+        // Seen in the game: 105 of 162 creatures around the hero stood at the height 1 exactly, the nearest 34 m
+        // away; nothing else in their first 0x600 bytes tells them from the placed ones.
+        c.active = !(e.pos.pz == 0.0f || e.pos.pz == 1.0f);
+        if (!c.active && c.hostile && !all)
+        {
+            continue;
+        }
         c.name = creatureName(c.taskId, c.creatureId);
         out.push_back(std::move(c));
     }
     return out;
+}
+
+double World::weaponReach()
+{
+    // The weapon in the hero's hand: an item of his (+0xAC the owner's ref) that is worn (+0xA4 bit 2; seen: 0x84
+    // worn, 0x80 in the backpack). Looked up twice a second.
+    static ULONGLONG last = 0;
+    static double reach = 0;
+    const ULONGLONG now = GetTickCount64();
+    if (last != 0 && now - last < 500)
+    {
+        return reach;
+    }
+    last = now;
+    reach = 0;
+    const void* h = hero();
+    if (!h)
+    {
+        return reach;
+    }
+    const uint32_t heroRef = readU32(h, g_refOffset);
+    static std::string said;
+    std::string found = "none";
+    for (const Entity& e : entities())
+    {
+        if (e.cls != "cEntityWeapon" || readU32(e.ptr, 0xAC) != heroRef || (readU32(e.ptr, 0xA4) & 4) == 0)
+        {
+            continue;
+        }
+        const GameData::Type* t = GameData::type(e.type);
+        if (!t)
+        {
+            continue;
+        }
+        const std::string& s = t->subfamily;
+        double r = 0;
+        if (s == "SUBFAM_PRI_SHORTBOW" || s == "SUBFAM_PRI_LONGBOW" || s == "SUBFAM_PRI_BLOWGUN" ||
+            s == "SUBFAM_PRI_ENERGY_PISTOL" || s == "SUBFAM_PRI_ENERGY_WEAPON")
+        {
+            r = 525;
+        }
+        else if (s.starts_with("SUBFAM_PRI_THROW_"))
+        {
+            r = 300;
+        }
+        else if (s.starts_with("SUBFAM_PRI_MAGESTAFF"))
+        {
+            r = 325;
+        }
+        if (r > reach || found == "none")
+        {
+            found = std::format("{} (ref {}, reach {:.0f})", s, e.ref, r);
+        }
+        reach = std::max(reach, r);
+    }
+    if (found != said)
+    {
+        said = found;
+        LOG("World: the hero's weapon: {}", found);
+    }
+    return reach;
 }
 
 void World::dump(std::string& out)
@@ -714,7 +782,7 @@ void World::dump(std::string& out)
         out += std::format("=== Minions: hero group {} owner {} orders {}\n", readU32(h, kGroup), readU32(h, kOwner),
             ok ? std::format("range {} focus {}", range, focus) : std::string("unreadable"));
     }
-    std::vector<Creature> cs = creatures();
+    std::vector<Creature> cs = creatures(true);
     std::sort(cs.begin(), cs.end(), [&](const Creature& a, const Creature& b) {
         return std::hypot(a.at.x - hg.x, a.at.y - hg.y) < std::hypot(b.at.x - hg.x, b.at.y - hg.y);
     });
@@ -724,8 +792,30 @@ void World::dump(std::string& out)
         const double dx = cr.at.x - hg.x;
         const double dy = cr.at.y - hg.y;
         out += std::format("{:6} {:<30} {} id {} task {} faction {} hp {:.0f} d {:.0f} dz {:.0f} owner {} group {}\n", cr.ref,
-            cr.name.empty() ? std::string("?") : cr.name, cr.mine ? "mine  " : cr.hostile ? "enemy " : "friend", cr.creatureId,
+            cr.name.empty() ? std::string("?") : cr.name, cr.mine ? "mine  " : !cr.active ? "unplaced" : cr.hostile ? "enemy " : "friend", cr.creatureId,
             cr.taskId, cr.faction, cr.health, std::hypot(dx, dy), cr.at.z - hg.z, cr.owner, cr.group);
+    }
+    {
+        // The world list around the hero (25 m), every class.
+        std::vector<WorldObject> close;
+        for (WorldObject& o : worldObjects(true))
+        {
+            if (std::hypot(o.at.x - hg.x, o.at.y - hg.y) < 1000)
+            {
+                close.push_back(std::move(o));
+            }
+        }
+        std::sort(close.begin(), close.end(), [&](const WorldObject& a, const WorldObject& b) {
+            return std::hypot(a.at.x - hg.x, a.at.y - hg.y) < std::hypot(b.at.x - hg.x, b.at.y - hg.y);
+        });
+        out += std::format("=== World list within 25 m: {}\n", close.size());
+        for (const WorldObject& o : close)
+        {
+            const GameData::Type* t = GameData::type(o.type);
+            out += std::format("{:6} {:<20} type {} {} d {:.0f} at ({:.0f}, {:.0f}, {:.0f}) layer {} closed {} loot {}\n", o.ref, o.cls,
+                o.type, t ? t->subfamily : std::string("?"), std::hypot(o.at.x - hg.x, o.at.y - hg.y), o.at.x, o.at.y, o.at.z,
+                o.layer, o.closed, o.loot);
+        }
     }
     const std::vector<Entity> all = entities();
     out += std::format("=== Other entities: {}\n", all.size());

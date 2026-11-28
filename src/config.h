@@ -19,6 +19,7 @@ namespace Config
         bool wallSounds = true;             // [World] WallSounds = 1: walls near the hero sound (V toggles)
         float wallVolume = 0.6f;            // [World] WallVolume = 0..100 (percent)
         float soundVolume = 0.8f;           // [Sound] Volume = 0..100: all of the mod's sounds
+        float objectVolume = 1.0f;          // [Sound] ObjectVolume = 0..200 (percent): the objects' sounds together
         // [World] DirectOrders = 0: J clicks with the mouse | 1: J tells the hero directly (items on the screen: the
         // mouse) | 2: always directly
         int directOrders = 1;

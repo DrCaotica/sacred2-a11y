@@ -29,6 +29,7 @@
 #include "indoors.h"
 #include "order.h"
 #include "minions.h"
+#include "potions.h"
 #include "pad.h"
 #include "smith.h"
 #include "padkeys.h"
@@ -75,6 +76,7 @@ namespace
         Order::install();
             GameData::start();
             Cues::start(Util::gameDir() + L"\\Sacred2A11y\\Sounds", Config::settings.soundVolume);
+            Cues::setObjectGain(Config::settings.objectVolume);
         }
         // Keys only count while the game has the focus (Keys reports none otherwise); what the game shows is said
         // either way.
@@ -131,6 +133,7 @@ namespace
         WorldSounds::frame();
         Timers::frame();
         Minions::frame();
+        Potions::frame();
         Weapons::frame();
         Prompt::frame();
         Region::frame();

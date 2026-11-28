@@ -1,4 +1,5 @@
 #include "timers.h"
+#include "potions.h"
 #include "bindings.h"
 #include "combatarts.h"
 #include "cues.h"
@@ -308,6 +309,7 @@ namespace
             }
             buffs += ". ";
         }
+        buffs += Potions::status();   // potions still working, with the time left
         if (recharging.empty() && ready.empty())
         {
             Speech::say(health + buffs + Lang::tr("Keine Kampfkünste auf den Plätzen", "No combat arts on the slots"), true, "timers");

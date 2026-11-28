@@ -85,7 +85,15 @@ namespace World
         uint32_t owner = 0;        // +0x414: the ref of the creature it serves (from the code; a summoned minion's)
         uint32_t group = 0;        // +0x308: its group's id (the game's portrait list is the hero's group)
         bool mine = false;         // the hero's: his minion, carrier or escort (owner or group); never an enemy
+        // False while the game has not placed it yet: creatures far from the hero wait at the height 0 or 1 (not
+        // drawn, not to be pointed at or attacked) and get their real height when the hero comes near.
+        bool active = true;
     };
+
+    // How far the hero's weapon reaches, in world units: 525 with a bow, a blowgun or an energy weapon, 300 with a
+    // throwing weapon, 325 with a mage staff (balance.txt RangeDistance / RangeMidrange and the ranges of the hero's
+    // projectile spells); 0 with a melee weapon or bare hands.
+    double weaponReach();
 
     // The order the hero's minions have (hero +0x2F8 -> byte +0x100, kept as minion_behavior in options.txt):
     // `range` 0 near the hero, 1 medium, 2 spread out; `focus`: attack as a group (else each his own target).
@@ -112,12 +120,14 @@ namespace World
     // Where a point of the world is on the screen, in the projection's terms: x from -1 (left) to 1 (right), y from
     // -1 (bottom) to 1 (top). False while the camera is unknown or the point is behind it.
     bool toScreen(const Vec3& p, double& nx, double& ny);
-    // Living creatures but the hero, with names and hostility.
-    std::vector<Creature> creatures();
+    // Living creatures but the hero, with names and hostility. Enemies the game has not placed yet (see
+    // Creature::active) are left out unless `all`.
+    std::vector<Creature> creatures(bool all = false);
     // Every entity of the object manager (with class names), for the dump.
     std::vector<Entity> entities();
     std::vector<GroundItem> groundItems();
     // The world list's chests, barrels, doors and mounts (trees and the like are left out).
-    std::vector<WorldObject> worldObjects();
+    // `all`: everything the world list holds, whatever its class.
+    std::vector<WorldObject> worldObjects(bool all = false);
     void dump(std::string& out);
 }

@@ -81,11 +81,11 @@ namespace
         }
         else if ((kind & 0xff) == 1)   // the world list's
         {
-            for (const World::WorldObject& o : World::worldObjects())
+            for (const World::WorldObject& o : World::worldObjects(true))
             {
                 if (o.ref == ref)
                 {
-                    what += " " + o.cls;
+                    what += std::format(" {} type {}", o.cls, o.type);
                     if (o.cls == "cEntityDoor")
                     {
                         name = Lang::tr("Tür", "Door");
@@ -93,6 +93,10 @@ namespace
                     else if (WorldSounds::isContainer(o))
                     {
                         name = WorldSounds::containerName(o);
+                    }
+                    else
+                    {
+                        name = WorldSounds::landmarkName(o.type);
                     }
                     return true;
                 }
@@ -138,19 +142,41 @@ namespace
                 *creature = 0;   // a thing is nearer
             }
         }
-        // Doors ("Öffnen" / "Schliessen" at a house door).
-        for (const World::WorldObject& o : World::worldObjects())
+        // Doors ("Öffnen" / "Schliessen" at a house door) and the other things to use: soul stones ("Aktivieren"),
+        // portals, the player chest ... (WorldSounds::landmarkName). The nearest thing without a name goes to the log,
+        // to be given one.
+        std::string unnamed;
+        double unnamedD = kReach;
+        for (const World::WorldObject& o : World::worldObjects(true))
         {
             const double d = std::hypot(o.at.x - h.x, o.at.y - h.y);
-            if (o.cls == "cEntityDoor" && o.layer == hp.sz && d < bestD)
+            if (o.layer != hp.sz || d >= kReach || std::abs(o.at.z - h.z) > 200)
+            {
+                continue;
+            }
+            std::string name = o.cls == "cEntityDoor" ? Lang::tr("Tür", "Door") : WorldSounds::landmarkName(o.type);
+            if (name.empty())
+            {
+                if (d < unnamedD && o.cls != "cEntityTree3D" && o.cls != "cEntityTriggerVol" && !WorldSounds::isContainer(o))
+                {
+                    unnamedD = d;
+                    unnamed = std::format("{} type {} at {:.0f}", o.cls, o.type, d);
+                }
+                continue;
+            }
+            if (d < bestD)
             {
                 bestD = d;
-                best = Lang::tr("Tür", "Door");
+                best = std::move(name);
                 if (creature)
                 {
                     *creature = 0;
                 }
             }
+        }
+        if (best.empty() && !unnamed.empty() && !creature)
+        {
+            LOG("Prompt: nothing with a name near; the nearest thing of the world list: {}", unnamed);
         }
         return best;
     }

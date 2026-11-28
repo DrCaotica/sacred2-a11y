@@ -112,7 +112,7 @@ Raster um die Wände herum den Weg zur Tür hinaus bzw. hinein. Bewegliches
 Laufen muss man selbst (W/S/U/O, A/D drehen die Kamera). Der Ton bezieht sich immer auf die Kamera (links im Ohr =
 links auf dem Bildschirm), auch wenn die Ansagen Himmelsrichtungen nennen.
 
-Angesagt wird: Name (so wie das Spiel ihn nennt), „Gegner“ bei Feinden, Himmelsrichtung, Entfernung in Metern, „oben“/„unten“ bei deutlichem Höhenunterschied,
+Angesagt wird: Name (so wie das Spiel ihn nennt), „Gegner“ bei Feinden, „in Reichweite“, wenn die angelegte Fernwaffe ihn erreicht, Himmelsrichtung, Entfernung in Metern, „oben“/„unten“ bei deutlichem Höhenunterschied,
 Position in der Liste. Die Liste reicht 30 Meter weit und darüber hinaus so weit, wie der Bildschirm zeigt (also alles, was man hört), und nennt nur, was auf der eigenen Ebene ist (in einer
 Höhle nur die Höhle). In der Gruppe „Truhen und Gegenstände“ (und unter „Alles“) stehen Behälter, die sich öffnen lassen und noch zu sind (Truhe, Fass, Kiste, Sarg, Sarkophag, Korb, Krug; reine Deko-Truhen und -Fässer nicht),
 und die Gegenstände am Boden. Noch nicht in der Liste: Türen, Teleporter.
@@ -146,10 +146,17 @@ Neustart des Spiels. Mit einer echten Raumklang-Anlage konnte das noch nicht ang
 | `NPC.wav` | Figuren, mit denen man sprechen kann (Aufgaben-Figuren, der Trägersklave), und Pferde. Tiere bleiben still. |
 | `NPC-Quest.wav` | Figuren, die **jetzt** eine Quest für dich haben (im Spiel „!“) oder bei denen du eine erledigte Quest abgeben kannst („?“); die Mod fragt dafür den Quest-Zustand des Spiels ab |
 | `Enemy.wav` | Gegner |
+| zwei kurze, aufsteigende Töne (eigene Datei möglich: `Enemy_InRange.wav`) | Gegner **in Reichweite der Fernwaffe**: Mit Bogen, Blasrohr oder Energiewaffe (13 Meter), Wurfwaffe (7,5 Meter) oder Magierstab (8 Meter) in der Hand klingt ein Gegner so, sobald die Heldin ihn von ihrem Platz aus treffen kann, ohne einen Schritt zu tun. Mit Nahkampfwaffe gibt es diesen Ton nicht. |
 | `Chest.wav` | Truhen und Fässer, die noch nicht geöffnet sind |
 | `Door.wav` | Türen (von Häusern, Türmen), die man anklicken kann |
 | `Gold.wav`, `Potion_loop.wav` | Gold und Tränke am Boden (Dauerklang) |
 | `Item_Loop_Normal/Magic/Rare/Legendary.wav` | andere Gegenstände am Boden, nach Seltenheit (Legendär = Unikate, Sets, Legendäres) |
+| `Soulstone.wav` | Seelensteine (Dauerklang), aktiviert oder nicht. Sie stehen auch in der Umgebungsliste unter „Truhen und Gegenstände“ („Seelenstein“) und lassen sich als Ziel setzen. |
+
+Die Klang-Dateien der Objekte (Figuren, Truhen, Türen, Gegenstände, Gold, Tränke, Seelensteine) sind unterschiedlich
+laut aufgenommen; die Mod hebt sie beim Laden auf einen gemeinsamen Pegel an (Einzelklänge so laut wie `Enemy.wav`,
+Dauerklänge etwas darunter). Mit `[Sound] ObjectVolume` (0 bis 200, Standard 100) stellt man alle Objekt-Klänge
+zusammen lauter oder leiser; Gegner-, Wegführungs- und Wandklänge bleiben davon unberührt.
 
 Beim Aufheben sagt die Mod, was es war („Aufgehoben: Wurfsterne“). **Umschalt+V** schaltet alle diese Klänge ein und
 aus (`[Sound] WorldSounds`).
@@ -158,6 +165,10 @@ aus (`[Sound] WorldSounds`).
 ihn in der Umgebungsliste als Ziel: J klickt ihn an und öffnet die Spielertruhe. Die Truhe liest die Mod wie den
 Rucksack (Raster, Tooltips; Reiter oben: Inventar / Kiste). Ist die Truhe auf- und zugemacht, geht er wieder
 („Trägersklave fort“).
+
+**Was der Hinweis nennt:** Neben Figuren, Truhen, Gegenständen und Türen auch Seelensteine („Aktivieren:
+Seelenstein“), Portale, die Spielertruhe, Runensteine, Altäre, Bücher, Konsolen und Schalter. Am Gamepad sagt das
+Spiel nicht, was es meint; die Mod nennt dann das Nächste davon in gut 6 Metern Umkreis.
 
 **Interaktionshinweis:** Steht der Held nah genug an etwas, das man benutzen kann, blendet das Spiel einen Hinweis
 ein (Gamepad: „Kreuz / R1: Öffnen“). Die Mod sagt ihn an, mit dem, was das Spiel damit meint (das Objekt unter dem Mauszeiger; kennt die Mod es nicht, das,
@@ -371,6 +382,20 @@ im Spiel bestätigt.
 
 **Befehle** gibt das Spiel selbst, es sind drei Tasten (im Spiel geprüft):
 
+**Tränke:** Nimmt man einen Trank (Heiltrank mit der Leertaste, die anderen mit ihren Trank-Tasten oder am Gamepad),
+sagt die Mod, welcher es war und wie viele davon übrig sind („Schwacher Trank des Mentors genommen. Noch 2. Wirkt 90
+Sekunden“). Tränke, die eine Zeit lang wirken (Trank des Mentors, Sog der Hölle), meldet sie am Ende („Schwacher Trank
+des Mentors: Wirkung beendet“), und die Status-Taste B nennt die Restzeit („…, noch 45 Sekunden“). Das Spiel selbst
+zeigt Sehenden, soweit aus seinen Dateien zu sehen, keine Dauer an; die Mod rechnet sie aus den Spieldaten (90
+Sekunden auf dem ersten Schwierigkeitsgrad) – auf höheren Graden wirken kleine Tränke kürzer, dann kommt die Meldung
+zu spät. Verkaufen, Ablegen oder Verschieben von Tränken in einem Fenster löst keine Ansage aus.
+
+**Ausrüstung und Heiltränke:** Begleitern kann man in Sacred 2 keine Ausrüstung geben; das Spiel hat dafür kein
+Fenster. Einen Heiltrank kann man ihnen auch nicht einzeln geben, aber laut Spieltipp heilt ein Heiltrank, den man
+selbst nimmt (Leertaste, am Gamepad die Trank-Taste), die Quest-Begleiter gleich mit. Nach einem genommenen Heiltrank
+sagt die Mod das Leben der Begleiter und die Zahl der übrigen Heiltränke an („Schwacher Heiltrank genommen. Till
+Spiegeleule, Leben 72. Noch 10“). Bei voller Gesundheit verbraucht das Spiel keinen Trank.
+
 | Taste | Gamepad | Befehl |
 |---|---|---|
 | Punkt | Dreieck | Reichweite wechseln: Bleibt in meiner Nähe → Geht auf Halbdistanz → Ausschwärmen |
@@ -496,6 +521,7 @@ einblendet). Das Spiel geht mit R2/L2 nicht durch alle Markierungen, sondern nur
 - `[World] WallSounds` = 1 | 0: Wände hörbar (V schaltet um); `[World] WallVolume` = 0–100 (Standard 60)
 - `[Sound] Volume` = 0–100: alle Klänge der Mod (Standard 80)
 - `[Sound] WorldSounds` = 1 | 0: Figuren, Gegner, Truhen, Gegenstände hörbar (Umschalt+V schaltet um)
+- `[Sound] ObjectVolume` = 0 bis 200 (Standard 100): Lautstärke aller Objekt-Klänge zusammen
 - `[Debug] Log` = 0 | 1 | 2 (2 = ausführlich)
 
 ## Bei Problemen

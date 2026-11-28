@@ -187,6 +187,46 @@ L1/R1 Reiter, Dreieck zurücksetzen/ablegen. Der Spieler meldet Kreis = Tränke 
 Feindlich: `scripts\server\faction.txt`, `addFactionRelation { id1, id2, relation = "FRT_ENEMY" }` (482 Paare),
 gegen die Fraktion des Helden.
 
+### Noch nicht gesetzte Figuren und Reichweite der Fernwaffen (28.11.2026, im Spiel geprüft)
+
+- **Höhe genau 0 oder 1 = vom Spiel noch nicht gesetzt.** Am Seelenstein bei den Wegelagerern standen 105 von 162
+  Kreaturen auf Höhe 1,0 (die nächste 34 m entfernt, alle anderen weiter); auf dem Bild sind sie nicht. In den ersten
+  0x600 Bytes unterscheidet sie nur die Höhe. Liegt der Held selbst tief (dort Höhe 351), fielen sie nicht durch den
+  Höhenfilter (±10 m) und klangen als Gegner („7 bis 10 Gegner“ statt 1 bis 3; in der Liste „unten“). Seit 28.11.:
+  `Creature::active`; `World::creatures()` lässt nicht gesetzte Gegner weg, Klänge und Liste auch die übrigen ohne
+  Aufgaben-Nummer. Echte Figuren nahe Meereshöhe haben krumme Höhen (1,99; 13), keine genaue 1.
+- **Angelegte Waffe:** Gegenstände des Helden tragen bei `+0xAC` seine Ref; `+0xA4` = 0x84 angelegt, 0x80 im
+  Rucksack (geprüft an Bogen, Helm, Brust, Stiefeln, Ring gegen Hammer, Blasrohr, Tränke im Rucksack). Mit mehreren
+  Waffenplätzen ungeprüft (die Mod nimmt dann die größte Reichweite).
+- **Reichweite:** `balance.txt` `RangeDistance = 525`, `RangeMidrange = 300`, `RangeNear = 45`. Der Held hat
+  Geschoss-Zauber mit Reichweite bei `+0x44` (Liste `cMagicSlotData`, je 0xA0 Bytes, Held `+0x380`; Name bei `+0x10`):
+  `Arrow` 525, `Throw_generic` 300, `magicstaff_projectile` 325, `tenergie-gun` / `-rifle` 525. Gemessen mit dem
+  Kurzbogen: auf einen Angriffsbefehl hin läuft die Dryade heran und bleibt 543 bis 555 Einheiten vor dem Gegner
+  stehen (525 + Figurengröße); weicht er zurück, rückt sie nach. Die Mod: „in Reichweite“ bis 545, wieder draußen ab 585.
+- **Hindernisse halten Schüsse nicht auf:** vom Podest des Seelensteins (rundum Hindernis-Umrisse des
+  Navigationsnetzes) traf die Dryade einen Gegner in 7 m ohne einen Schritt. Die Wandprüfung (`Walls::blocked`) taugt
+  dafür also nicht; die Mod geht nur nach der Entfernung. Ob eine Hauswand Schüsse aufhält, ist ungeprüft.
+- Kampfkünste haben eigene Reichweiten (z. B. `dr_vo_quaelen` 525, `dr_hu_wirbeln` 140); die Mod wertet sie nicht aus.
+
+### Seelensteine und andere benutzbare Weltobjekte (28.11.2026)
+
+- Der Seelenstein am Start der Dryade: Weltliste Ref 1937, `cEntityObject`, Typ 9641, genau am Ort aus
+  `scripts\server\worldobjects.txt` (`mgr.addWorldObject(id, { name=[[Respawn-Stone]], px, py, pz = Höhe, sx, sy,
+  sz, type })`). Die Namen dort sind Editor-Namen und je Typ uneinheitlich (258 von 583 Typen mehrdeutig); die Mod
+  führt deshalb eine feste Typ-Tabelle (`landmarkOf` in `src/worldsounds.cpp`): Seelenstein 8265, 9639, 9640, 9641,
+  11721; Portal 7544, 8682, 8684, 8685, 998; Spielertruhe 8957; Runenstein 8765, 8766, 12455, 12456; Altar 1443,
+  4038, 4040; Buch 2934, 622; Konsole 1894, 1895, 1907–1911; Schalter 7040. Im Spiel geprüft ist nur der Seelenstein
+  (Klang, Liste, „Aktivieren: Seelenstein“ im Gamepad-Betrieb); die anderen Typen stammen nur aus der Tabelle.
+- Der Hinweis erscheint am Gamepad erst nach einem kurzen Stick-Druck zum Stein hin (wie bei Figuren).
+- Strg+Umschalt+F6 listet jetzt auch die Weltliste im Umkreis von 25 m (alle Klassen: `cEntityTree3D`,
+  `cEntityTriggerVol` ...). Findet der Hinweis nichts mit Namen, steht das nächste Weltobjekt im Log („Prompt: nothing
+  with a name near ...“).
+- Pegel der Klangdateien (Spitze): Gold/Magic/Rare/Normal 0,04–0,05, Potion 0,07, Soulstone 0,05, Chest 0,12,
+  Legendary 0,18, NPC 0,34, NPC-Quest 0,33, Door 0,67; Enemy 0,90, Nav1–3 0,91–0,98. Die Mod normalisiert die
+  Objekt-Klänge beim Laden (Einzelklänge 0,9, Schleifen 0,4 × 0,7).
+- `Sounds\Portals\Portal.wav` hat der Spieler nach `Sounds\Objects\Soulstone.wav` verschoben; `LoopKind::Portal`
+  benutzt niemand.
+
 ## Namen
 
 - `locale\<sprache>\global.res` (vollständig entschlüsselt, `tools/s2texts.py`): `L10C`, Version 0x102, n (160 336),
@@ -453,6 +493,44 @@ Adressen als VA bei Basis 0x140000000 (das laufende Spiel lädt woanders, ASLR).
 - Strg + Klick auf einen Gegner (`binding_forced_attack`) = die Begleiter greifen ihn an; von der Mod aus nicht
   gebaut.
 - VK 0xBF (deutsche Taste #) öffnet die Konsole des Spiels, die dann alle Tasten schluckt.
+
+### Begleiter: Ausrüstung und Heiltrank (28.11.2026)
+
+- Ausrüstung für Begleiter gibt es nicht: kein Fenster unter `Remaster\ui`, `hud_hirelings` ohne Klick, die
+  Spieltipps nennen nur Befehle. Diener werden über Modifikationen der Kampfkunst stärker.
+- Spieltipp 223097533: der Heiltrank des Helden (`binding_heal`, Leertaste) heilt Questbegleiter mit. **Im Spiel nicht
+  bestätigt:** am Ladeort der Dryade verlor in mehreren Minuten niemand Leben, und bei voller Gesundheit verbraucht
+  die Leertaste keinen Trank (Zähler blieb 11).
+- Zahl der Heiltränke: `hud_taskBarCenter`, `#slot-l-0` > `div.stack-count` (geprüft: 11; Bild `002919a` = Typ 2919
+  `potion_heal_small`). Die übrigen Plätze `slot-l-1..5` sind die anderen Tränke (`SelectPotion(n)`).
+- `Minions::watchPotions`: sinkt der Zähler, sagt die Mod eine Sekunde später das Leben der Begleiter und den Rest
+  („Heiltrank. Till Spiegeleule, Leben 72; … Noch 10 Heiltränke“) und schreibt vorher/nachher ins Log („Minions: after
+  the potion …“). Dieser Weg lief im Spiel noch nie durch – beim ersten echten Trank des Spielers das Log ansehen.
+- Der Objektmanager-Vektor, den `tools`-Skripte über die Suche nach dem Heldenzeiger finden, ist nicht immer der
+  richtige (mehrere Listen enthalten den Helden; eine davon ist nicht nach Ref geordnet und zeigt starre Werte).
+
+### Tränke (28.11.2026)
+
+- Plätze: `hud_taskBarCenter`, `#slot-l-0 … #slot-l-5` (`SelectPotion(n)`), je `div.stack-count` und `img.icon-item`
+  mit `src` = `…/00<Typ>a.dds`. Bei der Dryade im Spiel gelesen: Platz 0 Typ 2919 „Schwacher Heiltrank“ 11, Platz 1
+  Typ 2910 „Schwacher Trank des Mentors“ 0, Platz 2 Typ 2916 „Schwacher Sog der Hölle“ 0, Platz 3 Typ 2918
+  „Heiltrank“ 0, Plätze 4 und 5 gesperrt.
+- Typ → Trank (`blueprint.txt`; groß, mittel, klein): Heiltrank 2917/2918/2919 (Blueprint 59/58/57); Trank des
+  Mentors 2908/2909/2910 (654/655/656, `BONUS_MENTOR` +50 % Erfahrung); Sog der Hölle 2914/2915/2916 (652/651/650,
+  `BONUS_BANISH_UNDEAD_POTENTIAL`); Elixier der Genesung 2911/2912/2913 (657/659/653, `SB_power_mend_dot`); Trank der
+  Konzentration 2920/2921/2922 (649/648/647, `SB_power_concentrate`).
+- Dauer: `balance.txt` `Potion_small_duration = {9000,8000,7000,5500,4000}`, `_middle_ = {9000,9000,8000,7000,6000}`,
+  `_big_ = {9000,9000,9000,9000,7500}` je Schwierigkeitsgrad. Die Mod nimmt 90 Sekunden (Bronze, Einheit als
+  Hundertstelsekunden **angenommen**) für Mentor und Sog der Hölle. Nicht im Spiel gemessen.
+- Anzeige für Sehende: in `Remaster\ui\HUD` kein Balken und keine Zahl für die Dauer. Die Plätze kennen
+  `.potionSlot:selected`; ob das die laufende Wirkung zeigt, ist offen (die Mod loggt bei `Log=2` „Potions: slot N …
+  selected a -> b“).
+- `src/potions.cpp`: sinkt ein Zähler außerhalb von Fenstern (`Menu::active()`), gilt der Trank als genommen. Im Spiel
+  geprüft ist nur das Lesen der Plätze; ein genommener Trank lief noch nie durch (bei voller Gesundheit verbraucht das
+  Spiel keinen Heiltrank; andere Tränke hatte die Dryade nicht; den Händler Ryean bekam ich mit J nicht geöffnet –
+  nach dem ersten J („J orders the hero to 'Händler Ryean'“) lief die Heldin hin, weitere J-Drücke hinterließen keine
+  „Clicks“-Zeile; Ursache nicht untersucht, der Mauszeiger stand dabei auf einem Objekt Typ 1036 mit Hinweis „Öffnen“).
+- Unbenannt beim Hinweis gesehen: Weltliste `cEntityObject` Typ 1036, Hinweis „Öffnen“ (beim Händler in Sektor 21/25).
 
 ## Noch offen
 

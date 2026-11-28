@@ -37,6 +37,9 @@ namespace
         L"[Sound]\r\n"
         L"; Volume of all of the mod's own sounds, 0 to 100 (the game's sound is not touched)\r\n"
         L"Volume=80\r\n"
+        L"; Volume of the objects' sounds together (people, chests, doors, items, gold, potions, soul stones), 0 to 200;\r\n"
+        L"; 100 = as they are. The enemies' and the guide's sounds are not touched.\r\n"
+        L"ObjectVolume=100\r\n"
         L"; 1 = people, enemies, chests and items on the screen sound from their place (Shift+V turns it on and off)\r\n"
         L"WorldSounds=1\r\n"
         L"\r\n"
@@ -85,6 +88,7 @@ void Config::load()
     settings.wallVolume = std::clamp(static_cast<int>(GetPrivateProfileIntW(L"World", L"WallVolume", 60, ini.c_str())), 0, 100) / 100.0f;
     settings.worldSounds = GetPrivateProfileIntW(L"Sound", L"WorldSounds", 1, ini.c_str()) != 0;
     settings.soundVolume =std::clamp(static_cast<int>(GetPrivateProfileIntW(L"Sound", L"Volume", 80, ini.c_str())), 0, 100) / 100.0f;
+    settings.objectVolume = std::clamp(static_cast<int>(GetPrivateProfileIntW(L"Sound", L"ObjectVolume", 100, ini.c_str())), 0, 200) / 100.0f;
     LOG("Config: backend={} language={} hover={} log={}", Util::utf8(backend), Util::utf8(lang), settings.hover,
         settings.logLevel);
 }

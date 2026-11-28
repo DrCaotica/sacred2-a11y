@@ -10,6 +10,7 @@
 #include "world.h"
 
 #include <windows.h>
+#include <RmlUi/Core.h>
 
 #include <cmath>
 #include <format>
@@ -30,6 +31,8 @@ namespace
     int g_range = -1;
     bool g_focus = false;
     int g_every = 0;
+
+    std::map<uint32_t, float> g_lifeBefore;   // the companions' life when a healing potion was taken (Potions)
 
     // The game's own words for the orders (UI_ATTACKRANGE_LOW / _MID / _HIGH, UI_MINION_ATTACK_SPREAD / _FOCUS).
     std::string rangeText(int range)
@@ -133,6 +136,29 @@ namespace
             }
         }
     }
+}
+
+void Minions::rememberLife()
+{
+    g_lifeBefore.clear();
+    for (const World::Creature& c : mine())
+    {
+        g_lifeBefore[c.ref] = c.health;
+    }
+}
+
+std::string Minions::lifeAfterPotion()
+{
+    std::string s;
+    for (const World::Creature& c : mine())
+    {
+        const auto before = g_lifeBefore.find(c.ref);
+        LOG("Minions: after the potion '{}' life {:.0f} -> {:.0f}", c.name, before != g_lifeBefore.end() ? before->second : -1.0f,
+            c.health);
+        s += std::format("{}{}, {} {:.0f}", s.empty() ? "" : "; ", c.name.empty() ? std::string(Lang::tr("Begleiter", "Companion")) : c.name,
+            Lang::tr("Leben", "life"), c.health);
+    }
+    return s;
 }
 
 void Minions::sayStatus()

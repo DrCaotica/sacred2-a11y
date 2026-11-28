@@ -36,6 +36,7 @@ namespace
         {800.0f, 2000.0f},  // quest NPC (its sound, 0.6 s, is longer than NPC.wav; a repeat cuts the one playing)
         {600.0f, 1800.0f},  // companion (as an NPC)
         {1000.0f, 1000.0f}, // ready (played once)
+        {150.0f, 1100.0f},  // enemy in range (as an enemy)
     };
     constexpr float kLoopFadeMs = 150.0f;   // a loop's volume moves 0 -> 1 in this long
 
@@ -202,6 +203,27 @@ namespace
         return true;
     }
 
+    // Raises (or lowers) a sound so its loudest sample is at `peak` (0..1): the objects' files are recorded very low
+    // (Gold.wav peaks at 0.04, Chest.wav at 0.12, NPC.wav at 0.34; Enemy.wav at 0.90).
+    void normalize(Sound& s, float peak, const wchar_t* name)
+    {
+        int top = 0;
+        for (int16_t v : s.samples)
+        {
+            top = std::max(top, std::abs(static_cast<int>(v)));
+        }
+        if (top < 16)
+        {
+            return;   // silence
+        }
+        const float factor = peak * 32767.0f / static_cast<float>(top);
+        for (int16_t& v : s.samples)
+        {
+            v = static_cast<int16_t>(std::clamp(static_cast<float>(v) * factor, -32767.0f, 32767.0f));
+        }
+        LOG("Cues: {} peak {:.2f} -> {:.2f} (x{:.1f})", Util::utf8(name), top / 32767.0f, peak, factor);
+    }
+
     // The enemy tone: 70 ms, 740 Hz with its octave, a quick attack and a decay; clearly not NPC.wav or Chest.wav.
     Sound enemyTone()
     {
@@ -214,6 +236,26 @@ namespace
             const double attack = std::min(1.0, t / 0.003);
             const double env = attack * std::exp(-t / 0.025);
             const double v = 0.65 * std::sin(2 * 3.14159265358979 * 740.0 * t) + 0.3 * std::sin(2 * 3.14159265358979 * 1480.0 * t);
+            s.samples[static_cast<size_t>(i)] = static_cast<int16_t>(v * env * 0.55 * 32767.0);
+        }
+        return s;
+    }
+
+    // An enemy within the weapon's reach: two short notes, the second a fourth higher (988 and 1319 Hz, 110 ms in all);
+    // higher and brighter than the enemy tone, told from it at once.
+    Sound enemyInRangeTone()
+    {
+        Sound s;
+        const int n = kRate * 110 / 1000;
+        s.samples.resize(static_cast<size_t>(n));
+        for (int i = 0; i < n; ++i)
+        {
+            const double t = static_cast<double>(i) / kRate;
+            const bool second = t >= 0.055;
+            const double u = second ? t - 0.055 : t;
+            const double f = second ? 1318.5 : 987.8;
+            const double env = std::min(1.0, u / 0.003) * std::exp(-u / 0.02);
+            const double v = 0.7 * std::sin(2 * 3.14159265358979 * f * u) + 0.25 * std::sin(2 * 3.14159265358979 * 2 * f * u);
             s.samples[static_cast<size_t>(i)] = static_cast<int16_t>(v * env * 0.55 * 32767.0);
         }
         return s;
@@ -530,13 +572,12 @@ namespace
         }
         setPlace(voice, pan, height);   // below the hero on the screen is behind
         // The guide stays loud however far its target: its pace tells the distance.
-        // Chest.wav peaks at a third of NPC.wav: raised to its level, and it fades less with distance (it was heard
-        // only right in front of a chest).
+        // A chest fades less with distance (it was heard only right in front of one).
         const bool container = kind == Cues::Kind::Container;
         const float fade = kind == Cues::Kind::Guide ? 1.0f
             : container ? std::clamp(1.0f - 0.5f * distance, 0.5f, 1.0f)
                         : std::clamp(1.0f - 0.75f * distance, 0.25f, 1.0f);
-        const float gain = fade * (container ? 2.9f : 1.0f) * cueGain;
+        const float gain = fade * cueGain;   // every object's file is brought to one level when loaded (normalize)
         voice->SetVolume(gain);
         voice->SetFrequencyRatio(ratio > 0.0f ? std::clamp(ratio, 0.25f, 2.0f)
                 : height < 0.0f    ? 1.0f - 0.25f * std::min(1.0f, -height)
@@ -568,7 +609,7 @@ namespace
         constexpr OneShotCue oneShots[] = {{C::Enemy, K::Enemy, 1.0f}, {C::Npc, K::Npc, 1.0f}, {C::QuestNpc, K::QuestNpc, 1.0f},
             {C::Companion, K::Companion, 1.0f}, {C::Container, K::Container, 1.0f}, {C::Door, K::Door, 1.0f},
             {C::Guide, K::Guide, 1.0f}, {C::Arrive, K::Arrive, 1.0f}, {C::Ready, K::Ready, 1.5f},
-            {C::Junction, K::Junction, 1.0f}, {C::Bend, K::Bend, 1.0f}};
+            {C::Junction, K::Junction, 1.0f}, {C::Bend, K::Bend, 1.0f}, {C::EnemyInRange, K::EnemyInRange, 1.0f}};
         for (const OneShotCue& o : oneShots)
         {
             if (o.cue == cue)
@@ -589,7 +630,7 @@ namespace
         {
             constexpr std::pair<C, L> loops[] = {{C::Gold, L::Gold}, {C::Potion, L::Potion}, {C::ItemNormal, L::ItemNormal},
                 {C::ItemMagic, L::ItemMagic}, {C::ItemRare, L::ItemRare}, {C::ItemLegendary, L::ItemLegendary},
-                {C::Portal, L::Portal}};
+                {C::Portal, L::Portal}, {C::Soulstone, L::Soulstone}};
             for (const auto& [c, l] : loops)
             {
                 if (c == cue)
@@ -640,6 +681,7 @@ namespace
         CoInitializeEx(nullptr, COINIT_MULTITHREADED);
         g_sounds[static_cast<int>(Cues::Kind::Enemy)] = enemyTone();
         g_sounds[static_cast<int>(Cues::Kind::Arrive)] = arriveChime();
+        g_sounds[static_cast<int>(Cues::Kind::EnemyInRange)] = enemyInRangeTone();
         const struct
         {
             Cues::Kind kind;
@@ -653,6 +695,12 @@ namespace
         {
             const bool ok = loadWav(g_dir + f.file, g_sounds[static_cast<int>(f.kind)]);
             LOG("Cues: sound {} {}", Util::utf8(g_dir + f.file), ok ? "loaded" : "NOT loaded");
+            // The objects' sounds as loud as the enemy's; the guide's own (Nav) stay as they are.
+            if (ok && (f.kind == Cues::Kind::Npc || f.kind == Cues::Kind::QuestNpc || f.kind == Cues::Kind::Container ||
+                          f.kind == Cues::Kind::Door))
+            {
+                normalize(g_sounds[static_cast<int>(f.kind)], 0.9f, f.file);
+            }
         }
         {
             // The player's own enemy sound, when there is one; else the tone made here.
@@ -660,6 +708,12 @@ namespace
             if (loadWav(g_dir + L"\\Objects\\Enemy.wav", enemy))
             {
                 g_sounds[static_cast<int>(Cues::Kind::Enemy)] = std::move(enemy);
+            }
+            // The same for the enemy within reach.
+            Sound inRange;
+            if (loadWav(g_dir + L"\\Objects\\Enemy_InRange.wav", inRange))
+            {
+                g_sounds[static_cast<int>(Cues::Kind::EnemyInRange)] = std::move(inRange);
             }
         }
         g_sounds[static_cast<int>(Cues::Kind::Companion)] = g_sounds[static_cast<int>(Cues::Kind::Npc)];
@@ -674,11 +728,15 @@ namespace
                 {Cues::LoopKind::ItemMagic, L"\\Objects\\Item_Loop_Magic.wav"},
                 {Cues::LoopKind::ItemRare, L"\\Objects\\Item_Loop_Rare.wav"},
                 {Cues::LoopKind::ItemLegendary, L"\\Objects\\Item_Loop_Legendary.wav"},
-                {Cues::LoopKind::Portal, L"\\Portals\\Portal.wav"}};
+                {Cues::LoopKind::Portal, L"\\Portals\\Portal.wav"}, {Cues::LoopKind::Soulstone, L"\\Objects\\Soulstone.wav"}};
             for (const auto& f : loops)
             {
                 const bool ok = loadWav(g_dir + f.file, g_objectSounds[static_cast<int>(f.kind)]);
                 LOG("Cues: sound {} {}", Util::utf8(g_dir + f.file), ok ? "loaded" : "NOT loaded");
+                if (ok)
+                {
+                    normalize(g_objectSounds[static_cast<int>(f.kind)], 0.4f, f.file);   // they sound all the time: under the cues
+                }
             }
         }
         {
@@ -717,6 +775,10 @@ namespace
                         if (const auto it = live.find(s.key); it != live.end() && it->second.source.kind == s.kind)
                         {
                             l.next = it->second.next;
+                        }
+                        else if (it != live.end() && s.kind == Cues::Kind::EnemyInRange)
+                        {
+                            l.next = now;   // an enemy just came into reach: heard at once
                         }
                         else
                         {
@@ -831,6 +893,7 @@ Cues::Cue Cues::cueOf(Kind kind)
     case Kind::Ready: return Cue::Ready;
     case Kind::Junction: return Cue::Junction;
     case Kind::Bend: return Cue::Bend;
+    case Kind::EnemyInRange: return Cue::EnemyInRange;
     default: return Cue::Count;
     }
 }
@@ -846,6 +909,7 @@ Cues::Cue Cues::cueOf(LoopKind kind)
     case LoopKind::ItemRare: return Cue::ItemRare;
     case LoopKind::ItemLegendary: return Cue::ItemLegendary;
     case LoopKind::Portal: return Cue::Portal;
+    case LoopKind::Soulstone: return Cue::Soulstone;
     default: return Cue::Count;
     }
 }
@@ -854,7 +918,7 @@ const wchar_t* Cues::cueKey(Cue cue)
 {
     constexpr const wchar_t* keys[] = {L"Enemy", L"Npc", L"QuestNpc", L"Companion", L"Container", L"Door", L"Guide", L"Arrive",
         L"Ready", L"Junction", L"Bend", L"Wall", L"Gold", L"Potion", L"ItemNormal", L"ItemMagic", L"ItemRare", L"ItemLegendary",
-        L"Portal"};
+        L"Portal", L"EnemyInRange", L"Soulstone"};
     static_assert(std::size(keys) == static_cast<size_t>(Cue::Count));
     return cue < Cue::Count ? keys[static_cast<int>(cue)] : L"";
 }
@@ -880,6 +944,15 @@ void Cues::setGain(Cue cue, float volume)
 float Cues::gain(Cue cue)
 {
     return cue < Cue::Count ? g_gains.v[static_cast<int>(cue)].load() : 0.0f;
+}
+
+void Cues::setObjectGain(float volume)
+{
+    for (Cue cue : {Cue::Npc, Cue::QuestNpc, Cue::Companion, Cue::Container, Cue::Door, Cue::Gold, Cue::Potion, Cue::ItemNormal,
+             Cue::ItemMagic, Cue::ItemRare, Cue::ItemLegendary, Cue::Portal, Cue::Soulstone})
+    {
+        setGain(cue, volume);
+    }
 }
 
 void Cues::preview(Cue cue)

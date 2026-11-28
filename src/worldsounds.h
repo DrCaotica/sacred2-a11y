@@ -5,7 +5,9 @@
 //
 // - People one can talk to (task creatures, the carrier slave, horses): Objects\NPC.wav; those who give a quest
 //   (quest.txt questgiver): NPC-Quest.wav. Animals say nothing.
-// - Enemies: Objects\Enemy.wav.
+// - Enemies: Objects\Enemy.wav. With a ranged weapon in the hero's hand (bow, blowgun, throwing weapon, mage staff),
+//   an enemy the weapon reaches from where he stands (he shoots without a step): two rising notes instead (or
+//   Objects\Enemy_InRange.wav).
 // - Chests and barrels not opened yet: Objects\Chest.wav.
 // - Items on the ground, looped: Gold.wav, Potion_loop.wav, Item_Loop_Normal / Magic / Rare / Legendary.wav (by the
 //   item's blueprint: "_magic", "_rare", unique / set / legendary).
@@ -21,7 +23,15 @@ namespace WorldSounds
 {
     void frame();
     // An item's name: from the game's label when one was seen, its blueprint's name, a generic word for its kind.
+    // True when the hero's ranged weapon reaches this enemy from where he stands: within `reach` (World::weaponReach;
+    // 0, a melee weapon: never), on his level.
+    bool inReach(const World::Vec3& hero, int layer, const World::Creature& c, double reach);
     std::string itemName(const World::GroundItem& item);
+    // A soul stone (resurrection monolith), activated or not: Objects\Soulstone.wav, looped.
+    bool isSoulStone(const World::WorldObject& o);
+    // A word for a thing of the world list one can use, by its type: "Seelenstein", "Portal", "Spielertruhe",
+    // "Runenstein", "Altar", "Buch", "Konsole", "Schalter". Empty for everything else.
+    std::string landmarkName(uint32_t type);
     // A chest or barrel not opened yet (a container that still holds something).
     bool isContainer(const World::WorldObject& o);
     // "Truhe" / "Fass".

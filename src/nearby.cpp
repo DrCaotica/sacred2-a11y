@@ -57,6 +57,7 @@ namespace
         double right = 0;
         double dz = 0;
         bool thing = false;   // a chest or an item (c holds its key, place and name)
+        bool landmark = false; // a thing that is neither opened nor picked up: a soul stone
     };
 
     // On the screen: what the player sees, and what sounds (WorldSounds) - farther than kRange when the view reaches.
@@ -80,7 +81,12 @@ namespace
             const double dx = cr.at.x - h.x;
             const double dy = cr.at.y - h.y;
             const double d = std::hypot(dx, dy);
-            const double dz = cr.at.z - h.z;
+            if (!cr.active && cr.taskId == 0)
+            {
+                continue;   // not placed by the game yet (see World::Creature::active); named people stay, for the guide
+            }
+            // Until it is placed its height is not known: taken as the hero's.
+            const double dz = cr.active ? cr.at.z - h.z : 0.0;
             // A cave lies under the same place as the land above it: only the hero's own level counts.
             if ((d > kRange && !onScreen(cr.at)) || std::abs(dz) > kHeightRange || cr.layer != hp.sz)
             {
@@ -119,7 +125,7 @@ namespace
         }
         if (g_group == All || g_group == Things)
         {
-            const auto add = [&](uint32_t key, const World::Vec3& at, int layer, std::string name) {
+            const auto add = [&](uint32_t key, const World::Vec3& at, int layer, std::string name, bool landmark = false) {
                 const double dx = at.x - h.x;
                 const double dy = at.y - h.y;
                 const double d = std::hypot(dx, dy);
@@ -129,6 +135,7 @@ namespace
                 }
                 Entry e;
                 e.thing = true;
+                e.landmark = landmark;
                 e.c.ref = key;
                 e.c.at = at;
                 e.c.layer = layer;
@@ -146,6 +153,10 @@ namespace
                 {
                     add(kContainerBit | o.ref, o.at, o.layer, WorldSounds::containerName(o));
                 }
+                else if (WorldSounds::isSoulStone(o))
+                {
+                    add(kContainerBit | o.ref, o.at, o.layer, WorldSounds::landmarkName(o.type), true);
+                }
             }
             for (const World::GroundItem& it : World::groundItems())
             {
@@ -162,6 +173,11 @@ namespace
         if (e.c.hostile)
         {
             s += std::string(", ") + Lang::tr("Gegner", "enemy");
+            World::Pos hp;
+            if (World::heroPos(hp) && WorldSounds::inReach(World::global(hp), hp.sz, e.c, World::weaponReach()))
+            {
+                s += std::string(", ") + Lang::tr("in Reichweite", "in range");
+            }
         }
         else if (e.c.mine)
         {
@@ -448,12 +464,20 @@ bool Nearby::nearestThing(double reach, World::Vec3& at, std::string& name, uint
     std::vector<Entry> list;
     const bool ok = snapshot(list);
     g_group = keep;
-    if (!ok || list.empty() || list.front().distance > reach)
+    // The nearest chest or item; a soul stone is nothing to open or pick up.
+    for (const Entry& e : list)
     {
-        return false;
+        if (!ok || e.distance > reach)
+        {
+            break;
+        }
+        if (!e.landmark)
+        {
+            at = e.c.at;
+            name = e.c.name;
+            key = e.c.ref;
+            return true;
+        }
     }
-    at = list.front().c.at;
-    name = list.front().c.name;
-    key = list.front().c.ref;
-    return true;
+    return false;
 }

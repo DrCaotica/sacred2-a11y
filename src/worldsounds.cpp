@@ -33,6 +33,12 @@ namespace
     // "Far" for the sounds' pace and volume (world units, about 40 to the metre): the screen's reach.
     constexpr double kFar = 1600.0;
     constexpr double kHeightRange = 400.0;
+    // The hero stops and shoots this much beyond his weapon's reach (measured with a bow: he stood 543 to 555 units
+    // from the enemy; the reach is 525, the rest is the two figures' size).
+    constexpr double kReachSlack = 20.0;
+    // An enemy in reach stays "in reach" until he is this much farther: the hero stops right at the edge, and the
+    // sound must not flip there.
+    constexpr double kReachHold = 40.0;
     // An item that vanished within this reach of the hero was picked up.
     constexpr double kPickupReach = 160.0;
 
@@ -48,6 +54,7 @@ namespace
     std::unordered_map<uint32_t, Seen> g_items;     // ground items of the last tick, by ref
     std::unordered_map<uint32_t, std::string> g_labels;   // names from the game's labels (hud_AltText), by ref
     bool g_carrierHere = false;
+    std::unordered_set<uint32_t> g_reached;         // the enemies in the weapon's reach at the last tick, by ref
 
     bool isAnimal(const GameData::Type* t)
     {
@@ -210,6 +217,7 @@ namespace
     {
         Cues::setSources({});
         Cues::setObjectLoops({});
+        g_reached.clear();
     }
 
     void tick()
@@ -231,6 +239,9 @@ namespace
         float pan = 0, height = 0, distance = 0;
 
         // People and enemies.
+        const double reach = World::weaponReach();
+        int inReach = 0;
+        std::unordered_set<uint32_t> reached;
         bool carrier = false;
         uint32_t carrierRef = 0;
         World::Vec3 carrierAt;
@@ -244,9 +255,18 @@ namespace
                 carrierAt = c.at;
             }
             Cues::Kind kind;
+            if (!c.active)
+            {
+                continue;   // not placed by the game yet: nothing a seeing player has on his screen
+            }
             if (c.hostile)
             {
                 kind = Cues::Kind::Enemy;
+                if (reach > 0 && WorldSounds::inReach(v.hero, v.layer, c, reach + (g_reached.contains(c.ref) ? kReachHold : 0.0)))
+                {
+                    kind = Cues::Kind::EnemyInRange;
+                    reached.insert(c.ref);
+                }
             }
             else
             {
@@ -264,13 +284,24 @@ namespace
             if (place(v, c.at, c.layer, pan, height, distance))
             {
                 sources.push_back({c.ref, kind, pan, height, distance});
+                inReach += kind == Cues::Kind::EnemyInRange;
             }
         }
+        g_reached.swap(reached);
 
-        // Chests and barrels not opened yet; doors; mounts.
+        // Chests and barrels not opened yet; doors; mounts. Soul stones: a loop of their own (below).
+        std::vector<Cues::LoopSource> loops;
         for (const World::WorldObject& o : World::worldObjects())
         {
             Cues::Kind kind;
+            if (WorldSounds::isSoulStone(o))
+            {
+                if (place(v, o.at, o.layer, pan, height, distance))
+                {
+                    loops.push_back({0x40000000u | o.ref, Cues::LoopKind::Soulstone, pan, height, distance});
+                }
+                continue;
+            }
             if (o.cls == "cEntityMount")
             {
                 kind = Cues::Kind::Npc;
@@ -299,9 +330,13 @@ namespace
             int n[4] = {};
             for (const Cues::Source& s : sources)
             {
-                n[s.kind == Cues::Kind::Enemy ? 0 : s.kind == Cues::Kind::Npc ? 1 : s.kind == Cues::Kind::QuestNpc ? 2 : 3]++;
+                n[s.kind == Cues::Kind::Enemy || s.kind == Cues::Kind::EnemyInRange ? 0
+                    : s.kind == Cues::Kind::Npc                                       ? 1
+                    : s.kind == Cues::Kind::QuestNpc                                  ? 2
+                                                                                      : 3]++;
             }
-            const std::string t = std::format("enemies {} npcs {} quest {} containers {}", n[0], n[1], n[2], n[3]);
+            const std::string t = std::format("enemies {} (in reach {}, weapon reach {:.0f}) npcs {} quest {} containers {} soul stones {}",
+                n[0], inReach, reach, n[1], n[2], n[3], loops.size());
             if (t != said)
             {
                 said = t;
@@ -312,7 +347,6 @@ namespace
 
         // Items on the ground, and what was picked up.
         readLabels();
-        std::vector<Cues::LoopSource> loops;
         std::unordered_set<uint32_t> now;
         for (const World::GroundItem& it : World::groundItems())
         {
@@ -405,9 +439,64 @@ void WorldSounds::frame()
     tick();
 }
 
+bool WorldSounds::inReach(const World::Vec3& hero, int layer, const World::Creature& c, double reach)
+{
+    if (reach <= 0 || !c.hostile || !c.active || c.layer != layer)
+    {
+        return false;
+    }
+    // The distance alone, as the game decides it: the navigation mesh's obstacles do not stop a shot (tried in the
+    // game: from the soul stone's platform, ringed by obstacle outlines, the hero shot an enemy 7 m away without a
+    // step). Whether a house wall stops one was not tried.
+    return std::abs(c.at.z - hero.z) <= kHeightRange && std::hypot(c.at.x - hero.x, c.at.y - hero.y) <= reach + kReachSlack;
+}
+
 std::string WorldSounds::itemName(const World::GroundItem& item)
 {
     return ::itemName(item, GameData::type(item.type));
+}
+
+namespace
+{
+    // The types of the things one can use, from scripts\server\worldobjects.txt (the editor's name of each placed
+    // object and its type). The soul stone at the dryad's start (type 9641) is a cEntityObject of the world list.
+    enum Landmark { NoLandmark, SoulStone, Portal, PlayerChest, RuneStone, Altar, Book, Console, Switch };
+    Landmark landmarkOf(uint32_t type)
+    {
+        switch (type)
+        {
+        case 8265: case 9639: case 9640: case 9641: case 11721: return SoulStone;     // "Respawn-Stone"
+        case 7544: case 8682: case 8684: case 8685: case 998: return Portal;          // "Portal", "WOOB_SHIP_PORTAL"
+        case 8957: return PlayerChest;                                                // "Spielerkiste"
+        case 8765: case 8766: case 12455: case 12456: return RuneStone;               // "Runenstein"
+        case 1443: case 4038: case 4040: return Altar;                                // "Altar Attribute"
+        case 2934: case 622: return Book;                                             // "Buch"
+        case 1894: case 1895: case 1907: case 1908: case 1909: case 1910: case 1911: return Console;   // "T-Energie-Konsole"
+        case 7040: return Switch;                                                     // "Schalter ..."
+        default: return NoLandmark;
+        }
+    }
+}
+
+bool WorldSounds::isSoulStone(const World::WorldObject& o)
+{
+    return landmarkOf(o.type) == SoulStone;
+}
+
+std::string WorldSounds::landmarkName(uint32_t type)
+{
+    switch (landmarkOf(type))
+    {
+    case SoulStone: return Lang::tr("Seelenstein", "Resurrection monolith");
+    case Portal: return Lang::tr("Portal", "Portal");
+    case PlayerChest: return Lang::tr("Spielertruhe", "Player chest");
+    case RuneStone: return Lang::tr("Runenstein", "Rune stone");
+    case Altar: return Lang::tr("Altar", "Altar");
+    case Book: return Lang::tr("Buch", "Book");
+    case Console: return Lang::tr("Konsole", "Console");
+    case Switch: return Lang::tr("Schalter", "Switch");
+    default: return {};
+    }
 }
 
 bool WorldSounds::isContainer(const World::WorldObject& o)
