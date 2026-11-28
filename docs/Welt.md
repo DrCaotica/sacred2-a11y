@@ -22,6 +22,15 @@ Kloster des Lichts). Werkzeuge: `tools/s2mem.py` (liest den Speicher des laufend
 - `GrEd`: Anzahl, dann je Kante `uint32 von, nach, Kosten` (Kosten = Länge × 16). Bit 31 einer ID markiert einen
   Knoten im Nachbarsektor und gehört nicht zur ID (auch bei den Knoten selbst maskieren).
 - `Mesh`: das begehbare Netz (noch nicht gelesen; Grundlage für Wände/Radar).
+- Gemessen in 35 Sektoren um den Startort der Hochelfen: 7815 Knoten, mittlere Kantenlänge 171 Einheiten (4 m), 19
+  von 27810 Kanten kreuzen einen Hindernis-Umriss (die Umrisse passen also zum Wegenetz). 1822 Kanten stehen nur in
+  einer Richtung in den Dateien, 315 Knoten haben gar keine Kante, und es gibt kleine Inseln (5 bis 150 Knoten auf
+  Mauern und Felsen) ohne Verbindung zum Rest. Die Wegsuche geht Kanten deshalb in beiden Richtungen, schließt nur an
+  Knoten mit Kanten an und versucht es bei „kein Weg“ noch einmal mit allen Knoten in der Nähe.
+- Wegsuche seit 28.11.2026 (`src/navgraph.cpp`): Ziele bis 30 m auf einem feinen Raster (25 Einheiten) um die
+  Hindernis-Umrisse, sonst durch den Graphen mit mehreren Ein- und Ausstiegsknoten zugleich; Suche begrenzt auf
+  Luftlinie × 4 + 300 m (eine Suche ohne Ergebnis las vorher die ganze Welt, 98 Sekunden). Prüfprogramm außerhalb des
+  Spiels: `tools/navtest` (build.bat; `navtest x y z x y z` zeigt einen Weg, `navtest rand 400 1000` prüft Zufallspaare).
 - Geprüft: A* vom Start im Kloster zum Tor, 17 Knoten, 43 m, durch den Hof; im Spiel geführt bis „Angekommen“.
 
 ## Kamera
@@ -308,8 +317,16 @@ gegen die Fraktion des Helden.
 - Zielangaben in `quest.txt`: `questKill { killN = { taskcreature } }`, `questRescue { victims { victim0 = {id,0} } }`,
   `questCollect { dropN { taskitem, dropperN { taskcreature } } }`, `questReach { stationsN { p1, p2 } }`, `target_area
   { p1, p2 }` (Weltkoordinaten, ohne Höhe), `reportcompletion_to`, `questgiver { taskcreature }`.
-  `createTaskCreature(N, { position = { sx, sy, Ebene , x, Höhe, y, Drehung } })`, `createTaskItem(N, { position =
-  { x, y, z, layer } })`.
+  Positionen von `createTaskCreature` / `createTaskItem` / `questgiver` gibt es in **zwei Schreibweisen**:
+  `position = { sx, sy, Ebene , x, y, Höhe, Drehung }` (Sektor und Ort darin; 1479 Figuren, 135 Gegenstände) und
+  `position = { x = .., y = .., z = .., layer = .., orientation = .. }` (Weltkoordinaten; 4498 Figuren). Geprüft an
+  lebenden Figuren: Zamanar (8242, `{ 21,27,0 , 2850.900,861.852,99.691 }`) steht bei (70051, 87262, 100), der Soldat
+  der Hochelfen (3562, `{ 18,25,0 , 3002.650,2472.200,453.221 }`) bei (60603, 82472, 453). Bis 28.11.2026 las die Mod
+  die Kurzform als x, Höhe, y (Orte bis 80 m falsch) und die benannte Form gar nicht (Ziel bei 0, 0).
+- Rettungsquests (`questRescue`): das Opfer wird erst erzeugt, wenn der Held in die Nähe kommt, und folgt ihm danach
+  (`groupchanges { id, …, "Hireling_coward" }`). Beispiel 2891 „Des Runenmeisters Sohn“: Opfer 8253 bei
+  (74082, 89973), 128 m nordöstlich des Questgebers Zamanar in Thylysium; im Spiel geprüft, dass die Führung dorthin
+  zeigt (der Weg dorthin ist nicht abgelaufen worden).
 - Geprüft: 1061 → Aufgaben-Figur 2981 „Wache der Inquisition“, Südosten 35 m (wie das Hauptquest-Ziel der Karte).
 - Zwischensequenzen: `fadeScreen` `#blackbars` / `#overlay`; im Spiel sind `hud_characterDetails` und
   `hud_taskBarCenter` sichtbar (bei offenen Fenstern nicht).
@@ -542,3 +559,25 @@ Adressen als VA bei Basis 0x140000000 (das laufende Spiel lädt woanders, ASLR).
   (die Nonnen im Kloster stehen hinter einer geschlossenen Tür und werden von außen nicht genannt, weil sie zu weit
   weg sind, nicht weil die Mod das erkennt).
 - Das Spiel nimmt den Mauszeiger für die Welt nicht aus `SetCursorPos`; Namen per Darüberfahren abzugreifen ging nicht.
+
+## Ebenen und Durchgänge (Höhlen)
+
+- Die Ebene einer Position (`Pos.sz`) ist 0 an der Oberfläche und **-1 / -2** in Höhlen (nicht 1 / 2); die Navi-Dateien
+  dazu heißen `D1` / `D2`. Höhlen liegen in denselben Weltkoordinaten unter der Oberfläche.
+- `scripts\server\triggervolumes.txt`: `mgr.addTriggerVolume({ pos="x,y,z", …, onenter =
+  "teleport:sector(sx,sy,Ebene);dest(x,y,z);" }, sx,sy,Ebene)` – Ort des Auslösers in seinem Sektor und wohin er den
+  Helden setzt. 712 solche Durchgänge (251 von 0 nach -1, 269 zurück, der Rest zwischen Höhlenebenen und an der
+  Oberfläche). `GameData::passages()`.
+- `quest.txt` nennt die Ebene einer Aufgaben-Figur (`layer = -1`). Beispiel Quest 2810 „Die Höhle der Piraten“: Figur
+  8034 bei (65300, 79550) auf Ebene -1; Eingang bei (64641, 77031) an der Oberfläche, er führt nach (64886, 77229) in
+  der Höhle; von dort 107 m Weg im Netz `020_024_D1`. Vor dem 28.11.2026 sagte die Führung über der Figur „Angekommen“.
+- Im Spiel geprüft: an der Oberfläche führt die Quest zum Eingang. Nicht geprüft: dass der Held in der Höhle wirklich
+  Ebene -1 meldet und die Führung drinnen weitergeht (außerhalb des Spiels mit `NAVLAYER=-1 navtest …` gerechnet).
+- Im Spiel bestätigt (Log des Spielers, 28.11.2026 23:21): in der Höhle meldet der Held Ebene -1, die Führung ging
+  drinnen weiter bis „Angekommen: Kapitän Jolin“.
+- Zwei Fehler danach behoben: (1) Die Wegsuche hielt die Knoten aller Ebenen in einer Tabelle; in der Höhle schloss
+  sie an Knoten der Oberfläche darüber an und führte entlang der Straßen oben (jetzt je Ebene ein eigener Graph,
+  `g_byLayer`). (2) Der Ausgang wurde nur nach Luftlinie gewählt und war der einer anderen Höhle (20,26; die
+  Piratenhöhle 20,24 hat nur den Ausgang bei (64828, 77146)). Jetzt: findet die Wegsuche zu einem Durchgang keinen
+  Weg, nimmt die Führung den nächstbesten (`g_deadEnds`). Die Höhlen-Netze unter 19–22 / 23–27 sind vier getrennte
+  Teile (132, 117, 81, 66 Knoten). Außerhalb des Spiels geprüft, im Spiel noch nicht.

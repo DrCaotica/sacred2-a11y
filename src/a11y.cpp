@@ -18,6 +18,7 @@
 #include "attributes.h"
 #include "mouse.h"
 #include "guide.h"
+#include "questguide.h"
 #include "cues.h"
 #include "walls.h"
 #include "worldsounds.h"
@@ -128,6 +129,7 @@ namespace
         CombatArts::frame();
         Attributes::frame();
         Clicks::frame();
+        QuestGuide::frame();
         Guide::frame();
         Walls::frame();
         WorldSounds::frame();

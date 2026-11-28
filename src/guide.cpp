@@ -2,7 +2,9 @@
 #include "hud.h"
 #include "walls.h"
 #include "audio.h"
+#include "config.h"
 #include "directions.h"
+#include "gamedata.h"
 #include "keys.h"
 #include "lang.h"
 #include "log.h"
@@ -26,6 +28,7 @@ namespace
     constexpr double kArrive = 140;           // arrived (3.5 m)
     constexpr double kRearm = 320;            // ... and leads again once this far away
     constexpr ULONGLONG kMinReplan = 1000;    // ms between new ways
+    constexpr ULONGLONG kLostReplan = 1500;   // ... when the way's next corner is behind a wall
     constexpr ULONGLONG kFastest = 160;       // ms between pings, near
     constexpr ULONGLONG kSlowest = 1200;      // ms between pings, far
     constexpr double kFar = 4000;             // the way's length at which the pings are slowest (100 m)
@@ -37,7 +40,17 @@ namespace
         uint32_t ref = 0;
         World::Vec3 at;
         std::string name;
+        int layer = 0;
     } g_target;
+
+    // Where the guide leads now: the target, or - while it lies on another layer - the passage to step on.
+    World::Vec3 g_goal;
+    bool g_via = false;                 // g_goal is a passage
+    bool g_down = false;                // ... that leads down (a cave's mouth), else up or out
+    bool g_noPassage = false;           // another layer, and no passage known
+    int g_resolvedFor = Guide::kHeroLayer;   // the hero's layer g_goal was worked out for
+    int g_resolvedTo = Guide::kHeroLayer;    // ... and the target's
+    std::vector<World::Vec3> g_deadEnds;     // passages of this layer no way leads to (another cave's)
 
     std::vector<World::Vec3> g_way;     // empty: no way (yet): straight at the target
     double g_wayLength = 0;
@@ -48,7 +61,10 @@ namespace
     ULONGLONG g_lastPlan = 0;
     ULONGLONG g_lastPing = 0;
     bool g_arrived = false;
+    double g_gap = 0;                   // more than 0: the way ends this far before the target (it cannot be reached)
+    double g_rearm = 0;                 // arrived: leads again once this far from the target
     size_t g_segment = 0;               // the part of the way the hero is on
+    uint32_t g_serial = 1;              // changes with every target set or cleared
 
     double flat(const World::Vec3& a, const World::Vec3& b) { return std::hypot(a.x - b.x, a.y - b.y); }
 
@@ -66,10 +82,126 @@ namespace
 
     void plan(const World::Vec3& hero, int layer)
     {
+        if (Config::settings.logLevel >= 2)
+        {
+            LOG("Guide: a new way from ({:.0f},{:.0f},{:.0f}) to '{}'", hero.x, hero.y, hero.z, g_target.name);
+        }
         g_waitingFor = ++g_ticket;
         g_lastPlan = GetTickCount64();
-        g_plannedTo = g_target.at;
-        NavGraph::request(hero, g_target.at, layer, g_waitingFor);
+        g_plannedTo = g_goal;
+        NavGraph::request(hero, g_goal, layer, g_waitingFor);
+    }
+
+    // The target lies on another layer: the first passage of the shortest chain of passages to it (measured in
+    // straight lines: hero - passage, where it comes out - the next one, ... - target).
+    bool firstPassage(const World::Vec3& hero, int layer, GameData::Passage& out)
+    {
+        const std::vector<GameData::Passage>& all = GameData::passages();
+        const size_t n = all.size();
+        std::vector<double> cost(n, 1e18);
+        std::vector<int> first(n, -1);
+        std::vector<bool> done(n, false);
+        for (size_t i = 0; i < n; ++i)
+        {
+            bool deadEnd = false;
+            for (const World::Vec3& d : g_deadEnds)
+            {
+                deadEnd |= std::hypot(all[i].from.x - d.x, all[i].from.y - d.y) < 1;
+            }
+            if (all[i].from.layer == layer && !deadEnd)
+            {
+                cost[i] = std::hypot(all[i].from.x - hero.x, all[i].from.y - hero.y);
+                first[i] = static_cast<int>(i);
+            }
+        }
+        double best = 1e18;
+        int bestFirst = -1;
+        for (;;)
+        {
+            size_t cur = n;
+            for (size_t i = 0; i < n; ++i)
+            {
+                if (!done[i] && cost[i] < 1e17 && (cur == n || cost[i] < cost[cur]))
+                {
+                    cur = i;
+                }
+            }
+            if (cur == n || cost[cur] >= best)
+            {
+                break;
+            }
+            done[cur] = true;
+            const GameData::Place& here = all[cur].to;
+            if (here.layer == g_target.layer)
+            {
+                const double total = cost[cur] + std::hypot(here.x - g_target.at.x, here.y - g_target.at.y);
+                if (total < best)
+                {
+                    best = total;
+                    bestFirst = first[cur];
+                }
+            }
+            for (size_t j = 0; j < n; ++j)
+            {
+                if (!done[j] && all[j].from.layer == here.layer)
+                {
+                    const double c = cost[cur] + std::hypot(all[j].from.x - here.x, all[j].from.y - here.y);
+                    if (c < cost[j])
+                    {
+                        cost[j] = c;
+                        first[j] = first[cur];
+                    }
+                }
+            }
+        }
+        if (bestFirst < 0)
+        {
+            return false;
+        }
+        out = all[static_cast<size_t>(bestFirst)];
+        return true;
+    }
+
+    void say(const std::string& text, bool interrupt);
+
+    // Works out g_goal for the layer the hero is on now.
+    void resolve(const World::Vec3& hero, int layer)
+    {
+        g_resolvedFor = layer;
+        g_resolvedTo = g_target.layer;
+        g_via = false;
+        g_noPassage = false;
+        g_goal = g_target.at;
+        g_way.clear();
+        g_noWay = false;
+        g_gap = 0;
+        g_segment = 0;
+        g_lastPlan = 0;
+        g_waitingFor = 0;
+        g_arrived = false;
+        if (layer == g_target.layer)
+        {
+            return;
+        }
+        GameData::Passage p;
+        if (!firstPassage(hero, layer, p))
+        {
+            g_noPassage = true;
+            LOG("Guide: '{}' is on layer {}, the hero on {}: no passage known", g_target.name, g_target.layer, layer);
+            say(Lang::tr("Das Ziel liegt auf einer anderen Ebene, die Mod kennt keinen Durchgang dorthin",
+                    "The target is on another level, the mod knows no passage to it"), false);
+            return;
+        }
+        g_via = true;
+        g_down = p.to.layer < p.from.layer;
+        g_goal = {p.from.x, p.from.y, p.from.z};
+        LOG("Guide: '{}' is on layer {}, the hero on {}: first to the passage at ({:.0f},{:.0f},{:.0f}), which leads to ({:.0f},{:.0f}) on layer {}",
+            g_target.name, g_target.layer, layer, p.from.x, p.from.y, p.from.z, p.to.x, p.to.y, p.to.layer);
+        say(std::format("{} {}, {}",
+                g_down ? Lang::tr("Das Ziel liegt unter der Erde. Zuerst zum Eingang:", "The target is underground. First to the way in:")
+                       : Lang::tr("Das Ziel liegt auf einer anderen Ebene. Zuerst zum Ausgang:", "The target is on another level. First to the way out:"),
+                Directions::place(g_goal.x - hero.x, g_goal.y - hero.y),
+                g_down ? Lang::tr("dort hineingehen", "walk into it") : Lang::tr("dort hinausgehen", "walk out there")), false);
     }
 
     // The point kLookAhead along the way from the hero's place on it; the rest of the way's length.
@@ -148,14 +280,30 @@ namespace
         }
         std::string s = std::format("{}: {}, {}", Lang::tr("Ziel", "Target"), g_target.name,
             Directions::place(g_target.at.x - h.x, g_target.at.y - h.y));
+        if (g_via)
+        {
+            s += std::format(", {}: {}", g_down ? Lang::tr("unter der Erde. Eingang", "underground. Way in")
+                                               : Lang::tr("auf einer anderen Ebene. Ausgang", "on another level. Way out"),
+                Directions::place(g_goal.x - h.x, g_goal.y - h.y));
+        }
+        else if (g_noPassage)
+        {
+            s += Lang::tr(", auf einer anderen Ebene, kein Durchgang bekannt", ", on another level, no passage known");
+        }
         if (!g_way.empty())
         {
             double rest = 0;
             double off = 0;
-            lookAhead(h, rest, off);
-            if (rest > flat(h, g_target.at) * 1.3)
+            const World::Vec3 aim = lookAhead(h, rest, off);
+            if (rest > flat(h, g_goal) * 1.3)
             {
-                s += std::format(", {} {}", Lang::tr("Weg", "way"), Directions::distance(rest));
+                // A detour: its length and where it starts off ("Weg 60 Meter, zuerst Norden").
+                s += std::format(", {} {}, {} {}", Lang::tr("Weg", "way"), Directions::distance(rest),
+                    Lang::tr("zuerst", "first"), Directions::of(aim.x - h.x, aim.y - h.y));
+            }
+            if (g_gap > 0)
+            {
+                s += Lang::tr(", nicht ganz erreichbar", ", cannot be reached quite");
             }
         }
         else if (g_noWay)
@@ -166,22 +314,34 @@ namespace
     }
 }
 
-void Guide::setPlace(const World::Vec3& at, const std::string& name)
+void Guide::setPlace(const World::Vec3& at, const std::string& name, int layer)
 {
-    g_target = {true, false, 0, at, name};
+    World::Pos hp;
+    if (layer == kHeroLayer)
+    {
+        layer = World::heroPos(hp) ? hp.sz : 0;
+    }
+    g_target = {true, false, 0, at, name, layer};
+    g_goal = at;
+    g_via = false;
+    g_noPassage = false;
+    g_resolvedFor = kHeroLayer;   // worked out in the next frame
+    g_deadEnds.clear();
+    ++g_serial;
     g_way.clear();
     g_noWay = false;
     g_arrived = false;
+    g_gap = 0;
     g_segment = 0;
     g_lastPlan = 0;
     g_waitingFor = 0;
-    LOG("Guide: target '{}' at ({:.0f},{:.0f},{:.0f})", name, at.x, at.y, at.z);
+    LOG("Guide: target '{}' at ({:.0f},{:.0f},{:.0f}) layer {}", name, at.x, at.y, at.z, layer);
     say(std::format("{}: {}", Lang::tr("Ziel gesetzt", "Target set"), name), true);
 }
 
-void Guide::setCreature(uint32_t ref, const World::Vec3& at, const std::string& name)
+void Guide::setCreature(uint32_t ref, const World::Vec3& at, const std::string& name, int layer)
 {
-    setPlace(at, name);
+    setPlace(at, name, layer);
     g_target.creature = true;
     g_target.ref = ref;
 }
@@ -198,8 +358,14 @@ void Guide::clear()
         say(Lang::tr("Ziel gelöscht", "Target cleared"), true);
     }
     g_target = {};
+    ++g_serial;
     g_way.clear();
     g_waitingFor = 0;
+}
+
+uint32_t Guide::serial()
+{
+    return g_serial;
 }
 
 bool Guide::active()
@@ -243,9 +409,20 @@ void Guide::frame()
             if (c.ref == g_target.ref)
             {
                 g_target.at = c.at;
+                g_target.layer = c.layer;
                 break;
             }
         }
+    }
+    // The hero came to another layer (through a cave's mouth), or the target is new: where to lead now.
+    if (layer != g_resolvedFor || g_target.layer != g_resolvedTo)
+    {
+        g_deadEnds.clear();
+        resolve(hero, layer);
+    }
+    if (!g_via)
+    {
+        g_goal = g_target.at;
     }
     // Answers of the way search.
     NavGraph::Result r;
@@ -256,39 +433,61 @@ void Guide::frame()
         {
             g_way = std::move(r.points);
             g_wayLength = r.length;
+            g_gap = r.gap;
             g_segment = 0;
             g_noWay = false;
         }
         else
         {
+            if (g_via)
+            {
+                // No way to this passage: it belongs to another cave under the same land. The next best one.
+                LOG("Guide: no way to the passage at ({:.0f},{:.0f}): another one", g_goal.x, g_goal.y);
+                g_deadEnds.push_back(g_goal);
+                resolve(hero, layer);
+                return;
+            }
             if (!g_noWay)
             {
                 LOG("Guide: no way to '{}', straight on", g_target.name);
             }
             g_way.clear();
+            g_gap = 0;
             g_noWay = true;
         }
     }
     const ULONGLONG now = GetTickCount64();
-    const double straight = flat(hero, g_target.at);
-    // Arrived?
-    if (straight < kArrive && (!g_target.creature || std::abs(hero.z - g_target.at.z) < 200))
+    const double straight = flat(hero, g_goal);
+    // Arrived? (Not above or below the target on another layer, and not at a passage: that one is walked into.)
+    if (straight < kArrive && !g_via && !g_noPassage && (!g_target.creature || std::abs(hero.z - g_target.at.z) < 200))
     {
         if (!g_arrived)
         {
             g_arrived = true;
+            g_rearm = kRearm;
             Audio::arrive();
             say(std::format("{}: {}", Lang::tr("Angekommen", "Arrived"), g_target.name), true);
         }
         return;
     }
-    if (g_arrived && straight < kRearm)
+    // The target cannot be reached itself (it stands on something or behind a fence) and the hero is at the end of
+    // the way, as near as it gets: said once with where the target is from here, instead of leading round and round.
+    if (!g_arrived && !g_via && g_gap > 0 && !g_way.empty() && flat(hero, g_way.back()) < 60)
+    {
+        g_arrived = true;
+        g_rearm = std::max(kRearm, straight + 200);
+        Audio::arrive();
+        say(std::format("{}: {}, {}", Lang::tr("Näher geht es nicht", "As near as it gets"), g_target.name,
+                Directions::place(g_target.at.x - hero.x, g_target.at.y - hero.y)), true);
+        return;
+    }
+    if (g_arrived && straight < g_rearm)
     {
         return;
     }
     g_arrived = false;
     // Where the ping points.
-    World::Vec3 aim = g_target.at;
+    World::Vec3 aim = g_goal;
     double rest = straight;
     if (!g_way.empty())
     {
@@ -296,6 +495,7 @@ void Guide::frame()
         aim = lookAhead(hero, rest, off);
         // An obstacle between the hero and the point ahead (a corner of a wall): aim at the farthest corner of the
         // way still seen in a straight line, so the tone leads round it instead of through it.
+        bool lost = false;
         if (Walls::blocked(hero, aim, layer))
         {
             World::Vec3 seen = g_segment + 1 < g_way.size() ? g_way[g_segment + 1] : aim;
@@ -303,6 +503,10 @@ void Guide::frame()
             {
                 if (Walls::blocked(hero, g_way[i], layer))
                 {
+                    // Not even the way's next corner is in plain sight: the hero got to the wrong side of a wall or
+                    // a fence (the tone would lead him into it, round and round): a new way from where he is. Not at
+                    // the way's last point: a chest's own outline lies before it.
+                    lost = i == g_segment + 1 && i + 1 < g_way.size();
                     break;
                 }
                 seen = g_way[i];
@@ -313,8 +517,8 @@ void Guide::frame()
             }
             aim = seen;
         }
-        const bool moved = g_target.creature && flat(g_plannedTo, g_target.at) > kTargetMoved;
-        if ((off > kOffWay || moved) && !g_waitingFor && now - g_lastPlan > kMinReplan)
+        const bool moved = flat(g_plannedTo, g_goal) > kTargetMoved;
+        if ((off > kOffWay || moved || lost) && !g_waitingFor && now - g_lastPlan > (off > kOffWay || moved ? kMinReplan : kLostReplan))
         {
             plan(hero, layer);
         }
@@ -322,6 +526,15 @@ void Guide::frame()
     else if (!g_waitingFor && now - g_lastPlan > (g_noWay ? 2000 : kMinReplan))
     {
         plan(hero, layer);
+    }
+    // Where the hero is on the way, every few seconds: to follow in the log afterwards how he was led.
+    static ULONGLONG lastTrace = 0;
+    if (now - lastTrace > 4000)
+    {
+        lastTrace = now;
+        LOG("Guide: hero ({:.0f},{:.0f},{:.0f}) layer {} -> '{}'{} straight {:.0f}, way left {:.0f}{}, part {} of {}, aim ({:.0f},{:.0f})", hero.x,
+            hero.y, hero.z, layer, g_target.name, g_via ? " (passage)" : "", straight, rest, g_way.empty() ? (g_noWay ? " (no way)" : " (waiting)") : "",
+            g_segment, g_way.size(), aim.x, aim.y);
     }
     // The ping.
     const double t = std::clamp(rest / kFar, 0.0, 1.0);

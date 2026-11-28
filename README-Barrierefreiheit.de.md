@@ -102,13 +102,31 @@ Gespräche: Das Spiel nimmt „Ok“ erst an, wenn die gesprochene Zeile zu Ende
 
 Ein kurzer Ton führt: Er kommt aus der Richtung, in die der Weg weitergeht (einige Meter voraus auf dem Weg, nicht
 in Luftlinie), wird schneller, je kürzer der restliche Weg ist, und klingt tiefer, wenn es nach hinten geht. Den Weg
-sucht die Mod im Wegenetz des Spiels; kommt man vom Weg ab, sucht sie neu. Hindernisse (Mauern, Felsen, Gebäude aus
-dem Navigationsnetz) berücksichtigt sie zweifach: Start und Ziel werden nur an Wegpunkte angeschlossen, die man in
-gerader Linie ohne Hindernis erreicht, und liegt zwischen dem Helden und dem Punkt voraus eine Wand, kommt der Ton von
-der letzten Ecke des Weges, die man noch frei sieht, er führt also um die Ecke statt durch die Mauer. In Häusern hat
-das Wegenetz keine Wegpunkte; steht man in einem Raum (oder liegt das Ziel in einem), sucht die Mod in einem feinen
-Raster um die Wände herum den Weg zur Tür hinaus bzw. hinein. Bewegliches
-(Figuren, geschlossene Türen) kennt die Mod nicht. Am Ziel: ein Akkord und „Angekommen“.
+sucht die Mod so:
+
+- **Ziele bis 30 Meter:** direkt vom Helden aus in einem feinen Raster (0,6 m) um die Hindernisse des
+  Navigationsnetzes herum (Mauern, Zäune, Felsen, Möbel), mit etwas Abstand zu Wänden und Ecken. Eine Truhe, ein Krug
+  oder ein Sarkophag ist selbst ein Hindernis; das zählt nicht als Wand davor. So geht es zu einer Truhe vier Meter
+  weiter geradewegs hin und nicht erst zu einem Wegpunkt des Spiels zurück.
+- **Weitere Ziele:** durch das Wegenetz des Spiels (Wegpunkte im Abstand von etwa fünf Metern). Die Mod steigt dort
+  ein und aus, wo der Weg insgesamt am kürzesten wird (nicht einfach am nächsten Wegpunkt, der oft hinter einem
+  liegt), und begradigt Anfang und Ende. In Häusern hat das Wegenetz keine Wegpunkte; steht man in einem Raum (oder
+  liegt das Ziel in einem), führt das feine Raster zur Tür hinaus bzw. hinein.
+- Kommt man mehr als acht Meter vom Weg ab oder gerät man auf die falsche Seite einer Mauer (die nächste Ecke des
+  Weges ist nicht mehr in gerader Linie frei), sucht die Mod von dort neu. Liegt zwischen dem Helden und dem Punkt
+  voraus eine Wand, kommt der Ton von der letzten Ecke des Weges, die man noch frei sieht, er führt also um die Ecke
+  statt durch die Mauer.
+- **Nicht erreichbar:** Steht das Ziel so, dass kein Weg ganz hinführt (auf einem Podest, hinter einem Zaun ohne
+  Durchgang in der Nähe), endet der Weg an der nächsten erreichbaren Stelle. Dort heißt es „Näher geht es nicht:
+  Truhe, Norden, 4 Meter“, statt dass der Ton im Kreis führt.
+- Umschalt+Ende nennt bei einem Umweg auch, wohin es zuerst geht („Weg 60 Meter, zuerst Nordwesten“).
+
+**Höhlen:** Liegt ein Ziel unter der Erde (oder man selbst steht in einer Höhle und das Ziel draußen), führt die Mod
+zuerst zum Eingang bzw. Ausgang und sagt das an („Das Ziel liegt unter der Erde. Zuerst zum Eingang: Süden, 65 Meter,
+dort hineingehen“). Am Eingang gibt es kein „Angekommen“; man geht hinein, und drinnen führt der Ton weiter zum Ziel.
+Umschalt+Ende nennt das Ziel und den Eingang. Die Eingänge stammen aus den Spieldaten.
+
+Bewegliches (Figuren, geschlossene Türen) kennt die Mod nicht. Am Ziel: ein Akkord und „Angekommen“.
 Laufen muss man selbst (W/S/U/O, A/D drehen die Kamera). Der Ton bezieht sich immer auf die Kamera (links im Ohr =
 links auf dem Bildschirm), auch wenn die Ansagen Himmelsrichtungen nennen.
 
@@ -132,6 +150,11 @@ Ziel sucht dann den Weg auf dieser Ebene.
 Was auf dem Bildschirm ist (die Sicht des Spielers, auf der eigenen Ebene), klingt von seinem Ort: links/rechts wie
 auf dem Bildschirm, tiefer, wenn es unterhalb des Helden liegt (hinter ihm), leiser und seltener, je weiter weg.
 
+Truhen, andere Behälter, Türen, Gegenstände am Boden und Seelensteine klingen und stehen in der Umgebungsliste nur
+bis 40 Meter Entfernung und nur, wenn sie etwa auf der Höhe des Helden liegen (bis 3 Meter höher oder tiefer, bei
+Hängen ein Viertel der Entfernung dazu). Der Blick der Kamera hat nach hinten kein Ende; eine Truhe 100 Meter weiter
+oder auf einem Felsen über einem liegt rechnerisch „im Bild“, ein sehender Spieler erkennt sie dort aber nicht.
+
 **Stereo und Raumklang:** Die Mod richtet sich nach der Einstellung des Spiels (Optionen → Audio → „Anzahl der
 Lautsprecher“) und nach dem Windows-Ausgabegerät. Mit Kopfhörern oder zwei Lautsprechern, oder wenn das Spiel auf
 „Stereo“ steht, bleibt alles wie beschrieben. Hat das Ausgabegerät hintere Lautsprecher (4.0, 5.1, 7.1) und steht das
@@ -153,9 +176,10 @@ Neustart des Spiels. Mit einer echten Raumklang-Anlage konnte das noch nicht ang
 | `Item_Loop_Normal/Magic/Rare/Legendary.wav` | andere Gegenstände am Boden, nach Seltenheit (Legendär = Unikate, Sets, Legendäres) |
 | `Soulstone.wav` | Seelensteine (Dauerklang), aktiviert oder nicht. Sie stehen auch in der Umgebungsliste unter „Truhen und Gegenstände“ („Seelenstein“) und lassen sich als Ziel setzen. |
 
-Die Klang-Dateien der Objekte (Figuren, Truhen, Türen, Gegenstände, Gold, Tränke, Seelensteine) sind unterschiedlich
+Die Klang-Dateien der Objekte (Figuren, Türen, Gegenstände, Gold, Tränke, Seelensteine) sind unterschiedlich
 laut aufgenommen; die Mod hebt sie beim Laden auf einen gemeinsamen Pegel an (Einzelklänge so laut wie `Enemy.wav`,
-Dauerklänge etwas darunter). Mit `[Sound] ObjectVolume` (0 bis 200, Standard 100) stellt man alle Objekt-Klänge
+Dauerklänge etwas darunter). Ausgenommen sind auf Wunsch `Chest.wav` und `NPC-Quest.wav`: Sie klingen in ihrer
+ursprünglichen Lautstärke. Mit `[Sound] ObjectVolume` (0 bis 200, Standard 100) stellt man alle Objekt-Klänge
 zusammen lauter oder leiser; Gegner-, Wegführungs- und Wandklänge bleiben davon unberührt.
 
 Beim Aufheben sagt die Mod, was es war („Aufgehoben: Wurfsterne“). **Umschalt+V** schaltet alle diese Klänge ein und
@@ -363,10 +387,14 @@ Fertigkeiten je Gruppe, jede mit ihrem Tooltip (Name, Stufe, Wirkung).
 | Enter | Eintrag öffnen (ein Kapitel zeigt seine Quests); auf einer Quest zusätzlich: die Führung verfolgt sie |
 
 Enter auf einer Quest macht ihr Ziel zum Ziel der Führung („Ziel gesetzt: Ende einer Reise – Beginn einer Reise:
-Wache der Inquisition“). Die Mod nimmt dafür, was die Questdaten des Spiels nennen, in dieser Reihenfolge: eine
-lebende Figur der Quest (zu besiegen, zu retten, die etwas fallen lässt; die nächste, sie wird verfolgt, wenn sie
-läuft), einen Questgegenstand, einen Ort, den man erreichen soll, sonst die Figur, bei der man abgibt, oder den
-Questgeber.
+Wache der Inquisition“). Die Mod nimmt dafür, was die Questdaten des Spiels nennen, in dieser Reihenfolge: bei einer
+erledigten Quest die Figur, bei der man abgibt; sonst eine lebende Figur der Quest (zu besiegen, zu retten, die etwas
+fallen lässt; die nächste, sie wird verfolgt, wenn sie läuft), einen Questgegenstand, einen Ort, den man erreichen
+soll, dann den Ort, an den die Questdaten eine Figur der Quest stellen, die noch nicht in der Nähe ist (der vermisste
+Sohn am Fluss), zuletzt die Figur, bei der man abgibt, oder den Questgeber. Führt die Mod zu einem solchen Ort aus den
+Questdaten, wechselt das Ziel von selbst auf die Figur, sobald sie in der Nähe auftaucht („Ziel gesetzt: Des
+Runenmeisters Sohn: …“). Ist eine zu rettende Figur schon bei einem (bis 8 Meter, sie folgt dem Helden), führt Enter
+auf der Quest zurück zu dem, der auf sie wartet.
 
 ## Begleiter (Vasallen)
 

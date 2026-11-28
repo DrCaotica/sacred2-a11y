@@ -26,6 +26,10 @@ namespace WorldSounds
     // True when the hero's ranged weapon reaches this enemy from where he stands: within `reach` (World::weaponReach;
     // 0, a melee weapon: never), on his level.
     bool inReach(const World::Vec3& hero, int layer, const World::Creature& c, double reach);
+    // True when a thing (a chest, an item on the ground, a door, a soul stone) is near enough and near enough the
+    // hero's height to be made out by a seeing player: up to 40 m, within 3 m of his height plus a quarter of the
+    // distance. Being on the screen is asked besides.
+    bool thingInView(const World::Vec3& hero, const World::Vec3& at);
     std::string itemName(const World::GroundItem& item);
     // A soul stone (resurrection monolith), activated or not: Objects\Soulstone.wav, looped.
     bool isSoulStone(const World::WorldObject& o);

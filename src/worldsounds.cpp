@@ -195,9 +195,11 @@ namespace
     };
 
     // Where a thing sounds from: false when it is off the screen (out of the player's view) or on another level.
-    bool place(const View& v, const World::Vec3& at, int layer, float& pan, float& height, float& distance)
+    // `thing`: a chest, a door, an item on the ground, a soul stone - only as far and as much higher or lower as a
+    // seeing player makes it out (WorldSounds::thingInView).
+    bool place(const View& v, const World::Vec3& at, int layer, float& pan, float& height, float& distance, bool thing = false)
     {
-        if (layer != v.layer || std::abs(at.z - v.hero.z) > kHeightRange)
+        if (layer != v.layer || std::abs(at.z - v.hero.z) > kHeightRange || (thing && !WorldSounds::thingInView(v.hero, at)))
         {
             return false;
         }
@@ -296,7 +298,7 @@ namespace
             Cues::Kind kind;
             if (WorldSounds::isSoulStone(o))
             {
-                if (place(v, o.at, o.layer, pan, height, distance))
+                if (place(v, o.at, o.layer, pan, height, distance, true))
                 {
                     loops.push_back({0x40000000u | o.ref, Cues::LoopKind::Soulstone, pan, height, distance});
                 }
@@ -318,7 +320,7 @@ namespace
             {
                 continue;
             }
-            if (place(v, o.at, o.layer, pan, height, distance))
+            if (place(v, o.at, o.layer, pan, height, distance, true))
             {
                 sources.push_back({0x40000000u | o.ref, kind, pan, height, distance});
             }
@@ -358,7 +360,7 @@ namespace
             s.gold = kind == Cues::LoopKind::Gold;
             s.nearHero = it.layer == v.layer && std::hypot(it.at.x - v.hero.x, it.at.y - v.hero.y) < kPickupReach &&
                          std::abs(it.at.z - v.hero.z) < 200;
-            if (place(v, it.at, it.layer, pan, height, distance))
+            if (place(v, it.at, it.layer, pan, height, distance, true))
             {
                 loops.push_back({it.ref, kind, pan, height, distance});
             }
@@ -437,6 +439,15 @@ void WorldSounds::frame()
     }
     active = true;
     tick();
+}
+
+bool WorldSounds::thingInView(const World::Vec3& hero, const World::Vec3& at)
+{
+    // The camera's view has no far end, and a point on a rock above or in a hollow below is "on the screen" as well:
+    // a chest was listed and heard from 100 m away. A seeing player makes out a chest up to about 40 m, on the ground
+    // he stands on: within 3 m of his height, and a quarter of the distance more for a slope.
+    const double d = std::hypot(at.x - hero.x, at.y - hero.y);
+    return d <= kFar && std::abs(at.z - hero.z) <= std::min(kHeightRange, 120.0 + 0.25 * d);
 }
 
 bool WorldSounds::inReach(const World::Vec3& hero, int layer, const World::Creature& c, double reach)

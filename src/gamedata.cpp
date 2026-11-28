@@ -6,6 +6,8 @@
 #include <windows.h>
 
 #include <atomic>
+#include <cctype>
+#include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <sstream>
@@ -189,6 +191,7 @@ namespace
     std::unordered_map<uint32_t, GameData::Quest> g_quests;
     std::unordered_map<uint32_t, GameData::Place> g_taskCreatures;
     std::unordered_map<uint32_t, GameData::Place> g_taskItems;
+    std::vector<GameData::Passage> g_passages;
     std::unordered_map<uint32_t, GameData::CreatureQuests> g_byCreature;
 
     // The block that starts at `open` (the position of its "{"): [open, the matching "}"].
@@ -265,8 +268,42 @@ namespace
         return out.x != 0 || out.y != 0;
     }
 
-    // quest.txt: quest.createQuest(N, { ... }), quest.createTaskCreature(N, { position = { sx, sy, layer , x, height,
-    // y, turn } }), quest.createTaskItem(N, { position = { x = .., y = .., z = .., layer = .. } }).
+    // A position block of quest.txt, in either of its two forms: "{ sx, sy, layer , x, y, height, turn }" (a sector
+    // and the place in it) or "{ x = .., y = .., z = .., layer = .. }" (world coordinates). Checked against living
+    // figures: Zamanar (8242, { 21,27,0 , 2850.900,861.852,99.691 }) stands at (70051, 87262, 100).
+    bool position(const std::string& t, size_t pb, size_t pe, GameData::Place& out)
+    {
+        size_t first = pb + 1;
+        while (first < pe && std::isspace(static_cast<unsigned char>(t[first])))
+        {
+            ++first;
+        }
+        if (first < pe && (std::isdigit(static_cast<unsigned char>(t[first])) || t[first] == '-'))
+        {
+            double v[6] = {};
+            const char* p = t.c_str() + first;
+            for (double& x : v)
+            {
+                char* next = nullptr;
+                x = std::strtod(p, &next);
+                p = next;
+                while (*p == ',' || std::isspace(static_cast<unsigned char>(*p)))
+                {
+                    ++p;
+                }
+            }
+            out = {v[0] * 3200.0 + v[3], v[1] * 3200.0 + v[4], v[5], static_cast<int>(v[2])};
+        }
+        else
+        {
+            out = {numberAfter(t, pb, pe, "x ="), numberAfter(t, pb, pe, "y ="), numberAfter(t, pb, pe, "z ="),
+                static_cast<int>(numberAfter(t, pb, pe, "layer ="))};
+        }
+        return out.x != 0 || out.y != 0;
+    }
+
+    // quest.txt: quest.createQuest(N, { ... }), quest.createTaskCreature(N, { position = ... }),
+    // quest.createTaskItem(N, { position = ... }).
     void loadQuests(const std::wstring& path)
     {
         const std::string t = readAll(path);
@@ -284,30 +321,18 @@ namespace
         };
         each("quest.createTaskCreature(", [&](uint32_t id, size_t b, size_t e) {
             size_t pb, pe;
-            if (!subBlock(t, b, e, "position =", pb, pe))
+            GameData::Place place;
+            if (subBlock(t, b, e, "position =", pb, pe) && position(t, pb, pe, place))
             {
-                return;
+                g_taskCreatures[id] = place;
             }
-            double v[7] = {};
-            const char* p = t.c_str() + pb + 1;
-            for (double& x : v)
-            {
-                char* next = nullptr;
-                x = std::strtod(p, &next);
-                p = next;
-                while (*p == ' ' || *p == ',' || *p == '\n' || *p == '\r' || *p == '\t')
-                {
-                    ++p;
-                }
-            }
-            g_taskCreatures[id] = {v[0] * 3200.0 + v[3], v[1] * 3200.0 + v[5], v[4], static_cast<int>(v[2])};
         });
         each("quest.createTaskItem(", [&](uint32_t id, size_t b, size_t e) {
             size_t pb, pe;
-            if (subBlock(t, b, e, "position =", pb, pe))
+            GameData::Place place;
+            if (subBlock(t, b, e, "position =", pb, pe) && position(t, pb, pe, place))
             {
-                g_taskItems[id] = {numberAfter(t, pb, pe, "x ="), numberAfter(t, pb, pe, "y ="), numberAfter(t, pb, pe, "z ="),
-                    static_cast<int>(numberAfter(t, pb, pe, "layer ="))};
+                g_taskItems[id] = place;
             }
         });
         each("quest.createQuest(", [&](uint32_t id, size_t b, size_t e) {
@@ -339,6 +364,7 @@ namespace
                 {
                     numbersAfter(t, vb, ve, "victim0 =", q.creatures);
                     numbersAfter(t, vb, ve, "victim1 =", q.creatures);
+                    q.rescue = !q.creatures.empty();
                 }
             }
             if (subBlock(t, b, e, "questCollect = {", sb, se))
@@ -384,6 +410,38 @@ namespace
         });
     }
 
+    // triggervolumes.txt: mgr.addTriggerVolume({ pos="x,y,z", ..., onenter = "teleport:sector(sx,sy,layer);dest(x,y,z);" },
+    // sx,sy,layer) - the volume's place in its sector, and where it puts the hero.
+    void loadPassages(const std::wstring& path)
+    {
+        const std::string t = readAll(path);
+        const std::string mark = "mgr.addTriggerVolume(";
+        for (size_t at = t.find(mark); at != std::string::npos; at = t.find(mark, at + mark.size()))
+        {
+            const size_t open = t.find('{', at);
+            if (open == std::string::npos)
+            {
+                break;
+            }
+            const size_t end = blockEnd(t, open, t.size());
+            const size_t pos = t.find("pos=\"", open);
+            const size_t tele = t.find("teleport:sector(", open);
+            if (pos == std::string::npos || pos > end || tele == std::string::npos || tele > end)
+            {
+                continue;
+            }
+            double px = 0, py = 0, pz = 0, dx = 0, dy = 0, dz = 0;
+            int sx = 0, sy = 0, sl = 0, tx = 0, ty = 0, tl = 0;
+            if (std::sscanf(t.c_str() + pos, "pos=\"%lf,%lf,%lf", &px, &py, &pz) != 3 ||
+                std::sscanf(t.c_str() + tele, "teleport:sector(%d,%d,%d);dest(%lf,%lf,%lf)", &tx, &ty, &tl, &dx, &dy, &dz) != 6 ||
+                std::sscanf(t.c_str() + end, "} , %d , %d , %d", &sx, &sy, &sl) != 3)
+            {
+                continue;
+            }
+            g_passages.push_back({{sx * 3200.0 + px, sy * 3200.0 + py, pz, sl}, {tx * 3200.0 + dx, ty * 3200.0 + dy, dz, tl}});
+        }
+    }
+
     // Itemnames.csv (Latin-1): "NGCLF_2H_SWORD;Bihänder,1;Großklinge,2;...".
     void loadGeneric(const std::wstring& path)
     {
@@ -414,6 +472,8 @@ namespace
         loadTypes(dir + L"\\scripts\\shared\\itemtype.txt");
         loadBlueprints(dir + L"\\scripts\\server\\blueprint.txt");
         loadQuests(dir + L"\\scripts\\server\\quest.txt");
+        loadPassages(dir + L"\\scripts\\server\\triggervolumes.txt");
+        LOG("GameData: {} passages between layers", g_passages.size());
         loadGeneric(locale + L"\\Itemnames.csv");
         LOG("GameData: {} texts, {} types, {} blueprints, {} quests, {} quest givers, {} task creatures, {} item classes",
             g_texts.size(), g_types.size(), g_blueprints.size(), g_quests.size(), g_givers.size(), g_taskCreatures.size(), g_generic.size());
@@ -550,6 +610,12 @@ bool GameData::taskItemPlace(uint32_t id, Place& out)
     }
     out = it->second;
     return true;
+}
+
+const std::vector<GameData::Passage>& GameData::passages()
+{
+    static const std::vector<Passage> none;
+    return g_ready ? g_passages : none;
 }
 
 const GameData::CreatureQuests* GameData::questsOf(uint32_t taskId)

@@ -572,12 +572,13 @@ namespace
         }
         setPlace(voice, pan, height);   // below the hero on the screen is behind
         // The guide stays loud however far its target: its pace tells the distance.
-        // A chest fades less with distance (it was heard only right in front of one).
+        // Chest.wav and NPC-Quest.wav play as recorded (the player's wish): Chest.wav peaks at a third of NPC.wav and
+        // is raised to its level here, as it always was. A chest also fades less with distance.
         const bool container = kind == Cues::Kind::Container;
         const float fade = kind == Cues::Kind::Guide ? 1.0f
             : container ? std::clamp(1.0f - 0.5f * distance, 0.5f, 1.0f)
                         : std::clamp(1.0f - 0.75f * distance, 0.25f, 1.0f);
-        const float gain = fade * cueGain;   // every object's file is brought to one level when loaded (normalize)
+        const float gain = fade * (container ? 2.9f : 1.0f) * cueGain;   // the other objects' files: see normalize
         voice->SetVolume(gain);
         voice->SetFrequencyRatio(ratio > 0.0f ? std::clamp(ratio, 0.25f, 2.0f)
                 : height < 0.0f    ? 1.0f - 0.25f * std::min(1.0f, -height)
@@ -695,9 +696,9 @@ namespace
         {
             const bool ok = loadWav(g_dir + f.file, g_sounds[static_cast<int>(f.kind)]);
             LOG("Cues: sound {} {}", Util::utf8(g_dir + f.file), ok ? "loaded" : "NOT loaded");
-            // The objects' sounds as loud as the enemy's; the guide's own (Nav) stay as they are.
-            if (ok && (f.kind == Cues::Kind::Npc || f.kind == Cues::Kind::QuestNpc || f.kind == Cues::Kind::Container ||
-                          f.kind == Cues::Kind::Door))
+            // People and doors as loud as the enemy's sound; the chest, the quest giver and the guide's own (Nav)
+            // stay as they are recorded.
+            if (ok && (f.kind == Cues::Kind::Npc || f.kind == Cues::Kind::Door))
             {
                 normalize(g_sounds[static_cast<int>(f.kind)], 0.9f, f.file);
             }

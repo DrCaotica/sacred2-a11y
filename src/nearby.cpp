@@ -129,7 +129,8 @@ namespace
                 const double dx = at.x - h.x;
                 const double dy = at.y - h.y;
                 const double d = std::hypot(dx, dy);
-                if ((d > kRange && !onScreen(at)) || std::abs(at.z - h.z) > kHeightRange || layer != hp.sz)
+                // Chests and items: as the sounds, not from farther or from more above or below than they are seen.
+                if ((d > kRange && !onScreen(at)) || !WorldSounds::thingInView(h, at) || layer != hp.sz)
                 {
                     return;
                 }
@@ -405,11 +406,11 @@ void Nearby::setTarget()
     const Entry& e = list[static_cast<size_t>(i)];
     if (e.thing)
     {
-        Guide::setPlace(e.c.at, e.c.name);   // chests and items stay where they are
+        Guide::setPlace(e.c.at, e.c.name, e.c.layer);   // chests and items stay where they are
     }
     else
     {
-        Guide::setCreature(e.c.ref, e.c.at, e.c.name);
+        Guide::setCreature(e.c.ref, e.c.at, e.c.name, e.c.layer);
     }
 }
 

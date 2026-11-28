@@ -73,7 +73,7 @@ namespace
         {
             return segs;
         }
-        const std::string name = std::format("{:03}_{:03}_{}_navi.obj", sx, sy, layer == 0 ? std::string("B0") : std::format("D{}", layer));
+        const std::string name = std::format("{:03}_{:03}_{}_navi.obj", sx, sy, layer == 0 ? std::string("B0") : std::format("D{}", std::abs(layer)));
         size_t size = 0;
         auto* data = static_cast<uint8_t*>(mz_zip_reader_extract_file_to_heap(&g_zip, name.c_str(), &size, 0));
         if (data)

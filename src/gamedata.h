@@ -63,12 +63,22 @@ namespace GameData
         std::vector<Place> areas;          // places to reach (questReach stations, target_area)
         uint32_t reportTo = 0;             // the task creature to report to (reportcompletion_to)
         uint32_t giver = 0;                // the quest giver (questgiver.taskcreature)
+        bool rescue = false;               // the creatures are victims to find (and to bring back)
     };
     // Null when the quest is unknown.
     const Quest* quest(uint32_t id);
     // Where a task creature / task item is placed by the tables (createTaskCreature / createTaskItem).
     bool taskCreaturePlace(uint32_t id, Place& out);
     bool taskItemPlace(uint32_t id, Place& out);
+
+    // A way from one layer to another (a cave's mouth, its way out, stairs between cave levels): stepping on `from`
+    // puts the hero at `to` (scripts\server\triggervolumes.txt, the volumes with "teleport:").
+    struct Passage
+    {
+        Place from;
+        Place to;
+    };
+    const std::vector<Passage>& passages();
 
     // A generic word for an item classification ("CLF_2H_SWORD" -> "Bihänder"); empty when none.
     std::string genericName(const std::string& classification);

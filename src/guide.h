@@ -12,12 +12,18 @@
 // Backspace: forget the target. Shift+End: the target with direction, distance and the way's length.
 namespace Guide
 {
-    // A fixed place.
-    void setPlace(const World::Vec3& at, const std::string& name);
+    // "On the hero's layer" (a marker of the map has none of its own).
+    constexpr int kHeroLayer = -100;
+    // A fixed place. `layer`: 0 the surface, -1 and -2 the caves below it (in the same coordinates). A target on
+    // another layer than the hero's is led to through the passages between them (GameData::passages): first to the
+    // cave's mouth, inside on to the target.
+    void setPlace(const World::Vec3& at, const std::string& name, int layer = kHeroLayer);
     // A creature (followed while it lives).
-    void setCreature(uint32_t ref, const World::Vec3& at, const std::string& name);
+    void setCreature(uint32_t ref, const World::Vec3& at, const std::string& name, int layer = kHeroLayer);
     void clear();
     bool active();
+    // Changes with every target set or cleared (never 0): to tell whether the target is still the one set.
+    uint32_t serial();
     // Says the target: name, direction, distance (the way's length when it is a detour).
     void sayTarget();
     // Once per frame on the game's thread (world only).
