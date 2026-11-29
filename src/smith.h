@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 // The blacksmith (trader_blacksmith): the item to work on, its sockets, the three forge arts, the item's values, the
 // forge button with its price. Built from the game's files and code (see docs/Welt.md "Schmied"); not seen in a
 // running game when it was written.
@@ -20,6 +21,10 @@ namespace Smith
     void frame();
     // True while the blacksmith's window is shown.
     bool active();
+    // With the gamepad: the game's selection is on one of the blacksmith's lines (the inventory then says nothing).
+    bool padSelected();
+    // What hangs at the pointer when it is one of the three forge arts ("Schmiedekunst Schärfen"), else "".
+    std::string carriedArtName();
     // True while the blacksmith has the arrows without the inventory beside it.
     bool alone();
     // For the inventory's area "blacksmith": said when Tab comes here, and its keys once per frame.

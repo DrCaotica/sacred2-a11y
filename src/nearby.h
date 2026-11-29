@@ -21,6 +21,8 @@ namespace Nearby
     void sayFacing();
     // The creature the list's cursor is on (its ref), false when none was chosen.
     bool selected(uint32_t& ref);
+    // When the cursor was last put on an entry (GetTickCount64), 0 when nothing is chosen.
+    unsigned long long selectedAt();
     // Puts the cursor on a creature (the carrier slave when he comes: J then opens the chest).
     void select(uint32_t ref);
     // The chosen entry when it is a chest or an item: its place and name (false: none, or a creature).

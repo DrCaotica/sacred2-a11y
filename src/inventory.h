@@ -20,6 +20,8 @@ namespace Inventory
     bool sayCurrent();
     // True while Tab is on the area "blacksmith" (smith.cpp has the keys then).
     bool atSmith();
+    // The same for the area "rune exchange" (combomaster.cpp).
+    bool atCombomaster();
     // The name of the item at the pointer, as its tooltip gave it when it was picked up ("" when unknown).
     std::string carriedName();
 }

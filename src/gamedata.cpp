@@ -9,6 +9,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <format>
 #include <fstream>
 #include <sstream>
 #include <thread>
@@ -302,6 +303,82 @@ namespace
         return out.x != 0 || out.y != 0;
     }
 
+    // creatures.txt: mgr.createCreature { id = N, itemtype_id = M, name = "Helf_interact_combatmaster", ... }. Kept:
+    // the names of those one trades with ("..._interact_..." and the quest traders).
+    std::unordered_map<uint32_t, std::string> g_creatureNames;
+
+    void loadCreatures(const std::wstring& path)
+    {
+        const std::string t = readAll(path);
+        const std::string mark = "mgr.createCreature {";
+        for (size_t at = t.find(mark); at != std::string::npos; at = t.find(mark, at + mark.size()))
+        {
+            const size_t open = at + mark.size() - 1;
+            const size_t end = std::min(t.size(), open + 400);   // id and name are the block's first lines
+            const uint32_t id = static_cast<uint32_t>(numberAfter(t, open, end, "id ="));
+            const size_t n = t.find("name = \"", open);
+            if (!id || n == std::string::npos || n >= end)
+            {
+                continue;
+            }
+            const size_t from = n + 8;
+            const size_t to = t.find('"', from);
+            if (to == std::string::npos || to >= end)
+            {
+                continue;
+            }
+            std::string name = t.substr(from, to - from);
+            for (char& c : name)
+            {
+                c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            }
+            if (name.find("interact") != std::string::npos || name.find("trader") != std::string::npos)
+            {
+                g_creatureNames[id] = std::move(name);
+            }
+        }
+    }
+
+    // The quests that follow a quest (see GameData::followers).
+    std::unordered_map<uint32_t, std::vector<uint32_t>> g_followers;
+
+    // Things of the world a quest sends the hero to (questReach stations): quest id, world object id.
+    std::vector<std::pair<uint32_t, uint32_t>> g_reachObjects;
+
+    // worldobjects.txt: mgr.addWorldObject( ID, { px=, py=, pz=, sx=, sy=, sz=, ... }) - the place in its sector and the
+    // level. Only the things quests name are looked up.
+    void loadReachObjects(const std::wstring& path)
+    {
+        if (g_reachObjects.empty())
+        {
+            return;
+        }
+        const std::string t = readAll(path);
+        int found = 0;
+        for (const auto& [quest, object] : g_reachObjects)
+        {
+            const std::string mark = std::format("mgr.addWorldObject( {},", object);
+            const size_t at = t.find(mark);
+            const size_t open = at == std::string::npos ? at : t.find('{', at);
+            if (open == std::string::npos)
+            {
+                continue;
+            }
+            const size_t end = blockEnd(t, open, t.size());
+            GameData::Place p;
+            p.x = numberAfter(t, open, end, "sx=") * 3200.0 + numberAfter(t, open, end, "px=");
+            p.y = numberAfter(t, open, end, "sy=") * 3200.0 + numberAfter(t, open, end, "py=");
+            p.z = numberAfter(t, open, end, "pz=");
+            p.layer = static_cast<int>(numberAfter(t, open, end, "sz="));
+            if (const auto q = g_quests.find(quest); q != g_quests.end())
+            {
+                q->second.areas.push_back(p);
+                ++found;
+            }
+        }
+        LOG("GameData: {} of {} world objects of quests placed", found, g_reachObjects.size());
+    }
+
     // quest.txt: quest.createQuest(N, { ... }), quest.createTaskCreature(N, { position = ... }),
     // quest.createTaskItem(N, { position = ... }).
     void loadQuests(const std::wstring& path)
@@ -335,6 +412,12 @@ namespace
                 g_taskItems[id] = place;
             }
         });
+        // Whom a finished quest is reported to: the creature named in reportcompletion_to; without one the giver,
+        // but only when the quest asks for a report (report_required = 1) and no other quest continues it. A part
+        // of a chain ("Der Koboldkoenig 1v3") stays "fulfilled" in the game while the next part runs, and its giver
+        // has nothing to say then (seen in the game on 29.11.2026: Thelal sounded as a quest giver and did not talk).
+        std::unordered_set<uint32_t> continued;
+        std::vector<std::pair<uint32_t, uint32_t>> toGiver;   // quest, giver: reported to the giver unless continued
         each("quest.createQuest(", [&](uint32_t id, size_t b, size_t e) {
             GameData::Quest q;
             size_t sb, se;
@@ -374,6 +457,19 @@ namespace
             }
             if (subBlock(t, b, e, "questReach = {", sb, se))
             {
+                // A station is an area, or a figure to go to ("stations0 = { taskcreature = 7988 }": the smith's
+                // apprentice sends the hero to the robbers' leader), a task item, or a thing of the world
+                // (worldobjects.txt, resolved after loading).
+                numbersAfter(t, sb, se, "taskcreature", q.creatures);
+                numbersAfter(t, sb, se, "taskitem", q.items);
+                {
+                    std::vector<uint32_t> objects;
+                    numbersAfter(t, sb, se, "worldobject", objects);
+                    for (uint32_t o : objects)
+                    {
+                        g_reachObjects.emplace_back(id, o);
+                    }
+                }
                 // stations0 = { ... p1, p2 ... }, stations1 ...
                 for (size_t from = sb; from < se;)
                 {
@@ -402,12 +498,45 @@ namespace
             {
                 g_byCreature[q.giver].gives.push_back(id);
             }
-            if (q.reportTo || q.giver)
             {
-                g_byCreature[q.reportTo ? q.reportTo : q.giver].takes.push_back(id);
+                std::vector<uint32_t> c;
+                numbersAfter(t, b, e, "continues_quest_id", c);
+                if (!c.empty() && c.front() != 0)
+                {
+                    continued.insert(c.front());
+                }
+            }
+            {
+                // precond_quest0 = { quest_dbid = 1065, queststate = 9 }: this quest comes after that one.
+                std::vector<uint32_t> before;
+                numbersAfter(t, b, e, "quest_dbid", before);
+                for (uint32_t pre : before)
+                {
+                    g_followers[pre].push_back(id);
+                }
+            }
+            if (q.reportTo)
+            {
+                g_byCreature[q.reportTo].takes.push_back(id);
+            }
+            else if (q.giver)
+            {
+                std::vector<uint32_t> r;
+                numbersAfter(t, b, e, "report_required", r);
+                if (!r.empty() && r.front() == 1)
+                {
+                    toGiver.emplace_back(id, q.giver);
+                }
             }
             g_quests[id] = std::move(q);
         });
+        for (const auto& [id, giver] : toGiver)
+        {
+            if (!continued.contains(id))
+            {
+                g_byCreature[giver].takes.push_back(id);
+            }
+        }
     }
 
     // triggervolumes.txt: mgr.addTriggerVolume({ pos="x,y,z", ..., onenter = "teleport:sector(sx,sy,layer);dest(x,y,z);" },
@@ -472,7 +601,9 @@ namespace
         loadTypes(dir + L"\\scripts\\shared\\itemtype.txt");
         loadBlueprints(dir + L"\\scripts\\server\\blueprint.txt");
         loadQuests(dir + L"\\scripts\\server\\quest.txt");
-        loadPassages(dir + L"\\scripts\\server\\triggervolumes.txt");
+        loadCreatures(dir + L"/scripts/server/creatures.txt");
+        loadReachObjects(dir + L"\\scripts\\server\\worldobjects.txt");
+        loadPassages(dir +L"\\scripts\\server\\triggervolumes.txt");
         LOG("GameData: {} passages between layers", g_passages.size());
         loadGeneric(locale + L"\\Itemnames.csv");
         LOG("GameData: {} texts, {} types, {} blueprints, {} quests, {} quest givers, {} task creatures, {} item classes",
@@ -539,6 +670,38 @@ const std::string& GameData::blueprintName(uint32_t id)
 const std::string& GameData::blueprintText(uint32_t id)
 {
     return text(textKey(kBlueprintNamePrefix, id));
+}
+
+const std::vector<uint32_t>& GameData::followers(uint32_t id)
+{
+    static const std::vector<uint32_t> none;
+    if (!g_ready)
+    {
+        return none;
+    }
+    const auto it = g_followers.find(id);
+    return it == g_followers.end() ? none : it->second;
+}
+
+std::string GameData::job(uint32_t creatureId)
+{
+    if (!g_ready)
+    {
+        return {};
+    }
+    const auto it = g_creatureNames.find(creatureId);
+    if (it == g_creatureNames.end())
+    {
+        return {};
+    }
+    const std::string& n = it->second;
+    const auto has = [&](const char* word) { return n.find(word) != std::string::npos; };
+    if (has("combatmaster") || has("combomaster")) return Lang::tr("Kombomeister", "combo master");
+    if (has("blacksmith")) return Lang::tr("Schmied", "blacksmith");
+    if (has("goldsmith")) return Lang::tr("Goldschmied", "goldsmith");
+    if (has("horsetrader") || has("unicorntrader")) return Lang::tr("Pferdehändler", "horse trader");
+    if (has("merchant") || has("_trader_")) return Lang::tr("Händler", "trader");
+    return {};
 }
 
 bool GameData::questGiver(uint32_t taskId)

@@ -459,7 +459,15 @@ void Guide::frame()
     const ULONGLONG now = GetTickCount64();
     const double straight = flat(hero, g_goal);
     // Arrived? (Not above or below the target on another layer, and not at a passage: that one is walked into.)
-    if (straight < kArrive && !g_via && !g_noPassage && (!g_target.creature || std::abs(hero.z - g_target.at.z) < 200))
+    // Not through a wall either: a chest 2.4 m away behind a cave's wall was "arrived at" while the way to it went
+    // on round the corner. Right at the target (1.5 m) its own outline may lie between.
+    bool wall = false;
+    if (straight >= 60 && straight < kArrive && !g_via)
+    {
+        const double k = (straight - 30) / straight;   // up to the target's own outline
+        wall = Walls::blocked(hero, {hero.x + (g_goal.x - hero.x) * k, hero.y + (g_goal.y - hero.y) * k, g_goal.z}, layer);
+    }
+    if (straight < kArrive && !wall && !g_via && !g_noPassage && (!g_target.creature || std::abs(hero.z - g_target.at.z) < 200))
     {
         if (!g_arrived)
         {

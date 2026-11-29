@@ -24,6 +24,7 @@ namespace
         Rml::Element* el = nullptr;   // what a click opens (null: nothing to open)
         std::string text;
         bool opens = false;           // a quest or book whose page is read after the click
+        std::string title;            // a quest's title alone ("Michel, der Schmiedelehrling")
     };
 
     bool g_open = false;
@@ -125,8 +126,22 @@ namespace
                 }
                 out.push_back({c, t, false});
             });
+            // Between the quests stand the headings of quest chains (li.intended without a click, "Leidige
+            // Piraten"); the quests below one are indented (class "intended"). A heading is no entry: it is said
+            // with its quests.
+            std::string chain;
             children(byId("active-quests-list"), [&](Rml::Element* c) {
+                if (!c->IsClassSet("active-quest-list-item"))
+                {
+                    chain = Rmlx::text(c);
+                    return;
+                }
                 std::string t = Rmlx::text(c);
+                const std::string title = t;
+                if (!c->IsClassSet("intended"))
+                {
+                    chain.clear();
+                }
                 if (hasChildClass(c, "quest-list-icon-main"))
                 {
                     t += Lang::tr(", Hauptquest", ", main quest");
@@ -139,7 +154,15 @@ namespace
                 {
                     t += Lang::tr(", gescheitert", ", failed");
                 }
-                out.push_back({c, t, true});
+                if (c->IsPseudoClassSet("checked"))
+                {
+                    t += Lang::tr(", geöffnet", ", opened");
+                }
+                if (!chain.empty())
+                {
+                    t += std::format(", {}: {}", Lang::tr("Questreihe", "quest chain"), chain);
+                }
+                out.push_back({c, t, true, title});
             });
         }
         else if (tab == Books)
@@ -302,21 +325,26 @@ namespace
         return out;
     }
 
-    void readPage()
+    std::string pageText()
     {
         const Tab tab = currentTab();
-        std::string page;
         if (tab == Quests)
         {
-            page = questPage();
+            return questPage();
         }
-        else if (tab == Books)
+        if (tab == Books)
         {
             if (Rml::Element* c = byId("book-content"))
             {
-                page = Rmlx::text(c);
+                return Rmlx::text(c);
             }
         }
+        return {};
+    }
+
+    void readPage()
+    {
+        const std::string page = pageText();
         if (!page.empty())
         {
             Speech::say(page, false, "logbook");
@@ -346,6 +374,28 @@ namespace
         }
     }
 
+    // The goals of the quest page in their order: true for those marked as done. Empty when the page shown is not
+    // this quest's (it changes some frames after the click).
+    std::vector<bool> goalsDone(const std::string& title)
+    {
+        std::vector<bool> out;
+        Rml::Element* shown = byId("quest-title");
+        Rml::Element* tasks = byId("quest-task-list");
+        if (!shown || !tasks || Rmlx::text(shown) != title)
+        {
+            return out;
+        }
+        for (int i = 0; i < tasks->GetNumChildren(false); ++i)
+        {
+            Rml::Element* li = tasks->GetChild(i);
+            if (li && !Rmlx::isTextNode(li) && li->IsVisible(false))
+            {
+                out.push_back(hasChildClass(li, "quest-list-icon-won"));
+            }
+        }
+        return out;
+    }
+
     // Enter on a quest: the guide follows it. The entry's click is "OnQuestClick(entry, step)".
     void trackQuest()
     {
@@ -369,8 +419,9 @@ namespace
         }
         const uint32_t step = next ? static_cast<uint32_t>(std::strtoul(next, nullptr, 10)) : 0;
         // The title: the entry's text up to its first comma ("Ende einer Reise - Beginn einer Reise, Hauptquest").
-        const std::string title = e.text.substr(0, e.text.find(", "));
-        if (!QuestGuide::track(entry, step, title))
+        // The title: the quest's own (it may hold a comma: "Michel, der Schmiedelehrling").
+        const std::string title = e.title.empty() ? e.text.substr(0, e.text.find(", ")) : e.title;
+        if (!QuestGuide::track(entry, step, title, goalsDone(title)))
         {
             Speech::say(Lang::tr("Für diese Quest kennt die Mod kein Ziel", "The mod knows no target for this quest"), false, "logbook");
         }
@@ -393,13 +444,17 @@ namespace
     // ---- With the gamepad -----------------------------------------------------------------------------------
     //
     // L2 / R2 change the tab. In the quests (and books) the game has a selection of its own, moved with the D-pad;
-    // it marks the entry with the class "hover" and shows its page at once. Cross chooses the quest (the game's
-    // click). The statistics have no selection: they are read with the mod's own list.
+    // it marks the entry with the class "hover". The page beside the list stays the one of the entry last opened
+    // (":checked") until Cross opens the selected one (the game's click). The statistics have no selection: they
+    // are read with the mod's own list.
     std::string g_padSaid;
     std::string g_padKey;
     int g_padStable = 0;
     int g_padTabStable = 0;
     bool g_padFirst = true;
+    int g_pageWait = 0;           // after Cross: frames left for the page to change
+    bool g_trackLater = false;    // ... and then the guide follows the quest
+    std::string g_pageBefore;
 
     void padFollow()
     {
@@ -434,10 +489,12 @@ namespace
         {
             g_padStable = 0;
             g_padKey.clear();
+            g_pageWait = 0;
             return;
         }
         const Entry& e = list[static_cast<size_t>(at)];
-        const std::string key = std::format("{} {}", static_cast<const void*>(e.el), e.text);
+        // The entry by what it opens: its text changes when it is opened, and the game builds the list anew then.
+        const std::string key = std::format("{} {}", e.el->GetId(), Rmlx::attr(e.el, "onclick"));
         g_padStable = key == g_padKey ? g_padStable + 1 : 0;
         g_padKey = key;
         if (g_padStable == 2 && key != g_padSaid)
@@ -447,14 +504,37 @@ namespace
             g_padSaid = key;
             g_index = at;
             Speech::say(std::format("{}, {} {} {}", e.text, at + 1, Lang::tr("von", "of"), list.size()), interrupt, "logbook");
-            g_readIn = 4;   // its page is shown already
+            // The page beside the list is the opened entry's (the one last chosen with Cross), not the selected
+            // one's: it is read only when the selection is on that entry.
+            g_readIn = e.el->IsPseudoClassSet("checked") ? 4 : 0;
         }
-        // Cross on a quest: the game chooses it, and the guide follows it as with Enter.
-        if (Pad::pressedAlone(Pad::Cross) && tab == Quests)
+        // Cross on a quest: the game opens it (its page is shown now), and the guide follows it as with Enter.
+        if (Pad::pressedAlone(Pad::Cross))
         {
             g_index = at;
-            LOG("Logbook: Cross on a quest: the guide follows it");
-            trackQuest();
+            // The guide follows it once its page is shown (the page tells which goals are done already).
+            g_trackLater = tab == Quests;
+            if (g_trackLater && e.el->IsPseudoClassSet("checked"))
+            {
+                LOG("Logbook: Cross on a quest: the guide follows it");
+                g_trackLater = false;
+                trackQuest();
+            }
+            // The new page comes some frames later (not at all when the entry was open already).
+            g_readIn = 0;
+            g_pageBefore = pageText();
+            g_pageWait = 60;
+        }
+        if (g_pageWait > 0 && (--g_pageWait == 0 || pageText() != g_pageBefore))
+        {
+            g_pageWait = 0;
+            g_readIn = 3;
+            if (g_trackLater)
+            {
+                LOG("Logbook: Cross on a quest: the guide follows it");
+                g_trackLater = false;
+                trackQuest();
+            }
         }
     }
 }

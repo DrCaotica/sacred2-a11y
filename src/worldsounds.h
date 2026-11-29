@@ -31,6 +31,9 @@ namespace WorldSounds
     // distance. Being on the screen is asked besides.
     bool thingInView(const World::Vec3& hero, const World::Vec3& at);
     std::string itemName(const World::GroundItem& item);
+    // True when this person (quest.txt task creature id) has a quest to give now ("!") or one to report to ("?"),
+    // as the game's quest states say: the one who sounds as NPC-Quest.wav.
+    bool hasQuest(uint32_t taskId);
     // A soul stone (resurrection monolith), activated or not: Objects\Soulstone.wav, looped.
     bool isSoulStone(const World::WorldObject& o);
     // A word for a thing of the world list one can use, by its type: "Seelenstein", "Portal", "Spielertruhe",

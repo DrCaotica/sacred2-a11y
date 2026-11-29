@@ -165,9 +165,28 @@ Kloster des Lichts). Werkzeuge: `tools/s2mem.py` (liest den Speicher des laufend
   waren im Test nicht anwählbar (keine freigeschaltet): ungeprüft.
 - **Charakterwerte:** markiert werden die Plus-Schaltflächen (`#str-learn-button` …), `#enemy-next-button`; auf dem
   Reiter Fertigkeiten `div.skill-slot` und `img.skill-icon`. L2 / R2 wechseln den Reiter.
-- **Logbuch:** die gewählte Quest trägt die Klasse `hover` (und `focus`), auch ohne `:hover`; ihre Seite steht sofort
-  da. Kreuz = `OnQuestClick` (`:checked`). L2 / R2 wechseln den Reiter; Statistik ohne Auswahl. Bücher ungeprüft (der
-  Held hat keine).
+- **Logbuch:** die gewählte Quest trägt die Klasse `hover` (und `focus`), auch ohne `:hover`. **Die Seite rechts
+  gehört zur zuletzt geöffneten Quest (`:checked`), nicht zur gewählten** (29.11.2026 gemessen; die frühere Notiz
+  „ihre Seite steht sofort da“ war falsch und ließ die Mod bei jedem Schritt denselben Text lesen). Kreuz =
+  `OnQuestClick`: die Seite wechselt gut 100 ms später (die Mod wartet, bis sich der Seitentext ändert). In
+  `#active-quests-list` stehen zwischen den Quests Überschriften der Questreihen (`li.intended` ohne
+  `active-quest-list-item` und ohne `onclick`, Text in `div.active-quest-title-element-text`, z. B. „Leidige
+  Piraten“); die Quests darunter tragen `intended`. Die Mod zählt sie nicht mehr als Einträge und sagt sie als
+  „Questreihe: …“ bei der Quest. L2 / R2 wechseln den Reiter; Statistik ohne Auswahl. Bücher ungeprüft (der Held hat
+  keine).
+- **Inventar (29.11.2026 gemessen):** markiert (`:hover`) werden `div.inventory-item` (leere Felder überspringt das
+  Spiel), `div.equipment-slot` (`#Equip-Slot-Helmet` …, auch leere und die Orb-Plätze), `div.orb-preset-selector-button`,
+  die Waffenplätze `button#slot-N.hudSlot` (hud_taskBarActionSlots), die Trankplätze `button#slot-l-N.potionSlot`
+  (hud_taskBarCenter) und die Knöpfe unter dem Rucksack (`#smithy-button` …; der Fokus bleibt dabei auf
+  `#mounts-button`). Das Spiel merkt sich die Auswahl über das Schließen hinweg. Ein Waffenplatz mit Waffe und Schild
+  zeigt zwei `items_Tooltip`. **Kreuz kurz** auf einem Gegenstand legt ihn an; das alte Teil liegt danach an seiner
+  Stelle im Rucksack (neues Element, gleiche Lage). **Kreuz gehalten** (900 ms im Test) nimmt ihn auf
+  (`mouse_Inventory #mouse-item`): Die Auswahl geht dann zellenweise (`div#cell-ZEILE-SPALTE.background-grid-cell-no-hover-feedback`,
+  dazu `#highlight-overlay.item-B-H-positive`; eine „negative“ Klasse wurde nicht gesehen) und springt zu den Plätzen
+  mit der Klasse `usable`. Kreis legt zurück; ohne Getragenes schließt Kreis das Fenster. Nach dem Tragen kann eine
+  Zelle der Klasse `background-grid-cell` ein veraltetes `:hover` behalten. Beim Druck auf Kreuz verschwindet der
+  Tooltip kurz. Kreuz auf einem Orb-Satz wählt ihn (`:selected`). Mod: `padFollow` in `inventory.cpp` (Platzname,
+  Bereich, „Rand“, „Angelegt: …“ aus dem Vergleich der Bilder in den Plätzen).
 - Wechselt das Eingabegerät bei offenem Fenster, baut das Spiel das Fenster neu auf (Reiter zurück auf den ersten);
   der erste Tastendruck des neuen Geräts wirkt dabei teils nur als Umschalten.
 - Test-Pad: Zeile `d` in `Sacred2A11y-pad.txt` schreibt einen Abzug ohne Tastatur (die Tastatur würde das Gerät
@@ -581,3 +600,98 @@ Adressen als VA bei Basis 0x140000000 (das laufende Spiel lädt woanders, ASLR).
   Piratenhöhle 20,24 hat nur den Ausgang bei (64828, 77146)). Jetzt: findet die Wegsuche zu einem Durchgang keinen
   Weg, nimmt die Führung den nächstbesten (`g_deadEnds`). Die Höhlen-Netze unter 19–22 / 23–27 sind vier getrennte
   Teile (132, 117, 81, 66 Knoten). Außerhalb des Spiels geprüft, im Spiel noch nicht.
+
+## Figuren mit Quest: Kettenquests und der Hinweis „Reden“ am Gamepad (29.11.2026)
+
+- **Fehlmeldung „Quest“ bei Thelal (Schlehenfurt, Task 3285):** Quest 1177 „Der Koboldkoenig 1v3“ hat kein
+  `reportcompletion_to`, wird aber von 1176/1180/3433 fortgesetzt (`continues_quest_id = 1177`). Das Spiel führt Teil 1
+  im Zustand 8 (TaskFulfilled), solange die Kette läuft; die Figur hat dann nichts zu sagen (Kreuz richtet den
+  Befehl an sie, es öffnet sich kein Fenster, über ihr steht kein Zeichen). Regel jetzt (`gamedata.cpp`): abgegeben
+  wird bei `reportcompletion_to`; ohne dieses Feld beim Questgeber nur, wenn `report_required = 1` und keine andere
+  Quest sie fortsetzt. Das Log nennt je Figur einmal den Grund („WorldSounds: task creature … has a quest: quest …
+  is in state …“).
+- **Hinweis im Gamepad-Betrieb:** `World::hovered` (+0x2CC) ist dann der stehengebliebene Mauszeiger (Brunnen, Mauer)
+  und sagt nichts über den Hinweis; die Mod nimmt die nächste Figur (`whatIsNear`). Wen das Spiel wirklich meint,
+  steht erst im Befehl nach Kreuz/R1: 0x14E mit `gamepad` = 1, Ziel-Ref, Schalter `00 01 00 00`. `Order::padTarget`
+  merkt ihn sich, `Prompt` sagt danach den Namen der Figur („Prompt: the gamepad's command goes to …“).
+- **J:** Der Listencursor bleibt stehen, wo er zuletzt war (eine Truhe von vor Minuten); J ging dorthin statt zur
+  Figur mit dem Hinweis. Jetzt gilt, was zuletzt kam: Hinweis nach der Listenwahl → die Figur des Hinweises.
+- Umgebungsliste und Hinweis nennen Figuren mit Quest mit dem Wort „Quest“ (`WorldSounds::hasQuest`).
+
+## Reise-Quests mit Figur als Station (29.11.2026)
+
+- `questReach.stationsN` ist nicht immer ein Gebiet (`p1`/`p2`): 584-mal steht dort `taskcreature`, 144-mal
+  `worldobject` (Kennung aus `worldobjects.txt`: `px/py/pz` im Sektor `sx/sy`, Ebene `sz`), 8-mal `taskitem`. Die Mod
+  las nur Gebiete; Quest 2780 „Tutorial Schmied“ (Station = Figur 7988, Räuberanführer bei (66350, 85450), Ebene -1)
+  hatte deshalb kein Ziel, und die Führung fiel auf den Questgeber Michel zurück. Jetzt gelesen (`gamedata.cpp`,
+  136 von 144 Weltobjekten gefunden). Die Führung sagt dazu „<Questtitel>: Questziel“ bzw. „: Abgabe“.
+
+## Enge Nischen: Truhe hinter der Wand (29.11.2026)
+
+- Räuberhöhle der Quest „Tutorial Schmied“ (Sektor 20/26, Ebene -1): Truhe 711 bei (65550, 85618). Sie wird aus einer
+  Nische geöffnet, die laut Navigationsnetz nur 14–20 Einheiten (0,4–0,5 m) breit ist (Wegpunkte 11652 → 11653 →
+  11654 bei (65588, 85611), 39 vor der Truhe). Mit J läuft der Held hinein und steht bei (65584, 85609).
+- Das Feinraster (Zellen 25) kommt in so enge Gänge nicht: sein Weg endete 80–100 vor der Truhe an der Wand. Jetzt
+  fragt `search` zusätzlich den Graphen, wenn das Raster nicht ankommt, und nimmt dessen Weg, wenn sein letzter
+  Wegpunkt näher am Ziel liegt (`navgraph.cpp`).
+- „Angekommen“ galt ab 3,5 m Luftlinie, auch durch eine Wand. Jetzt nicht mehr, wenn zwischen Held und Ziel ein
+  Hindernis liegt (`Walls::blocked`, bis 30 vor dem Ziel); unter 1,5 m gilt es immer (`guide.cpp`).
+- Prüfung außerhalb des Spiels: navtest mit NAVLAYER=-1 (im Scratchpad gebaut; build.bat ließ sich aus PowerShell
+  nicht starten, cl direkt aufrufen).
+
+## Sammel-Quests: erledigte Ziele und Schmuck am Boden (29.11.2026)
+
+- Quest 2781 „Tutorial Schmied 1c“: vier `taskitem` (1223 Rune, 1228 Ring, 1230 Amulett, 1231 Buch), jeder mit eigenem
+  Ort in `createTaskItem`. Die Ziele der Questseite (`#quest-task-list`) stehen in derselben Reihenfolge wie die
+  `drop`-Einträge; erledigte tragen `quest-list-icon-won`. Die Führung nahm den nächstgelegenen Ort aller vier und
+  führte so zu schon geholten Gegenständen. Jetzt gibt das Logbuch die erledigten Ziele mit (`goalsDone`), und
+  `QuestGuide::track` lässt sie aus, wenn die Zahl der Ziele zur Zahl der Gegenstände (oder Figuren) passt. Mit dem
+  Gamepad wird das Ziel erst gesetzt, wenn die Seite nach Kreuz erschienen ist.
+- Ringe, Amulette und Runen sind `cEntityForge` (FAMILY_FORGE), nicht `cItemBase`: `World::groundItems` kannte die
+  Klasse nicht, der Ring der Quest lag bei (65900, 85750) ohne Klang und ohne Listeneintrag. Jetzt aufgenommen; im
+  Spiel geprüft: „Ring, Nordosten, 5 Meter“, J läuft hin, zweites J hebt auf („Michels Ring aufgenommen“).
+
+## Kombomeister / Runentausch (29.11.2026, im Spiel gemessen bei Zamanar in Schlehenfurt)
+
+- Fenster: `trader_Topbar` (Reiter `inventory-tab`, `buy-tab`, zur Laufzeit `combomaster-tab`; öffnet auf
+  Kombomeister) + `ingame_Inventory` + `trader_combomaster` („Runentausch“). Auf „Kaufen“ steht statt dessen
+  `trader_items`. Tastatur: 1 / 3 wechseln die Reiter, Gamepad L1 / R1.
+- `trader_combomaster`: vier `div.rune-slot#0..3` (`OnRuneSlotClick`); eine Rune darin ist
+  `img.selected-rune-icon src=…/012418a.dds`. Auswahl: `#hero-text`, `#aspect-text`, `#rune-text`, je zwei Knöpfe
+  (`CombomasterOnHeroPrev/Next`, `…AspectPrev/Next`, `…CombatArtPrev/Next`; 7 Klassen, 3 Aspekte, 5 Künste, laufen
+  um; Klassenwechsel setzt Aspekt und Kunst neu). `#buy-rune-button` ist versteckt, bis eine Rune eingelegt ist;
+  `#rune-price` mit Klasse `too-expensive` bzw. `can-be-purchased`. Preis: 1 Rune 125000, 2 Runen 25000, 3 Runen
+  5000 (ohne Rune steht 500 im versteckten Knopf). Kauf: Plätze leer, Gold weniger, Rune im Rucksack (nicht
+  nachgesehen, wo).
+- Einlegen: getragene Rune + Klick auf den Platz; Klick auf belegten Platz nimmt sie wieder an den Zeiger.
+  `Element::Click()` reicht dafür (kein Mauszeiger nötig), auch für die Pfeilknöpfe und Kaufen.
+- Gamepad: Auswahl (`:hover`) auf `div.rune-slot`, den Pfeilknöpfen (`button.selector-button-left/right`) und den
+  Knöpfen unten. Kreuz auf leerem Platz ohne Getragenes → Reiter Inventar; dort Kreuz auf einer Rune
+  („Transferieren“) → Rune am Zeiger, zurück auf den Reiter Kombomeister; Kreuz auf dem Platz legt ein.
+- Kombomeister erkennen: `creatures.txt`, Name der Kreatur enthält `combatmaster` / `combomaster` (Zamanar: 116
+  `Helf_interact_combatmaster`, JOB_TRADER; andere JOB_CASTER). Ebenso `blacksmith`, `goldsmith`, `horsetrader` /
+  `unicorntrader`, `merchant` / `_trader_` (`GameData::job`).
+- Mod: `src/combomaster.cpp` (Liste, Tasten, Gamepad, Änderungen, Kauf), Bereich `Runes` in `inventory.cpp`.
+  Bekannt: mit dem Gamepad kommt nach dem Einlegen die Zeile zweimal kurz hintereinander (Auswahl und Änderung);
+  der Name der Rune im Platz ist der des zuletzt von der Mod angesagten Gegenstands.
+
+## Schmied im Spiel gesehen (29.11.2026, Meisterschmied, hero03)
+
+- Fenster wie beim Kombomeister: `trader_Topbar` (Reiter `inventory-tab`, `buy-tab`, `blacksmith-tab`, öffnet auf
+  Schmied) + `ingame_Inventory` + `trader_blacksmith`. Die Ware auf „Kaufen“ wechselt bei jedem Besuch.
+- Der Ablauf aus dem Code stimmt: getragener Gegenstand + Klick auf `div.target-item` legt ihn ein
+  (`#target-item-icon` bekommt das Bild, `#item-slots-panel` je Sockel ein `div.empty-rune-slot.rune-<art>-big`);
+  Klick auf eine Schmiedekunst hängt sie an den Zeiger (`mouse_Inventory` mit Bild 010377–010379); Sockel, die das
+  Getragene nicht nehmen, bekommen `unusable`; Klick auf den Sockel schmiedet ein, `#dynamic-bonus-stats` zeigt die
+  neuen Werte, `#forge-button` erscheint mit `#forge-price`; „Schmieden“ nimmt das Gold und legt den Gegenstand in
+  den Rucksack zurück (Platz wieder leer). Preise gesehen: Härten in Silbersockel 956 Gold (Weste Level 5) und 588
+  Gold (Gesellenstück Level 5).
+- **Ein Schadenskanal (`rune-damage`) nimmt keine Schmiedekunst** (nur Trophäen). Ein Schild ohne Sockel ließ sich
+  gar nicht einlegen (blieb am Zeiger).
+- Gamepad: Auswahl (`:hover`) auf `div.target-item`, den Bildern der Künste (`img.blacksmith-art-icon`, links), den
+  Sockeln (rechts, untereinander) und den Knöpfen. Kreuz auf dem leeren Platz ohne Getragenes → Reiter Inventar;
+  Kreuz auf einem Gegenstand dort → am Zeiger, zurück zum Schmied; Kreuz legt ein.
+- Mod (`smith.cpp`): Sockelart mit dem, was sie nimmt; „Kein Sockel … nimmt eine Schmiedekunst“; Name des
+  eingelegten Gegenstands (das Bild kommt, während der Gegenstand noch am Zeiger hängt); „Aufgenommen:
+  Schmiedekunst …“ (`Smith::carriedArtName`); „Geschmiedet: … Gold“ aus dem Gold des Rucksacks; das Inventar
+  schweigt, solange die Auswahl im Schmied steht (`Smith::padSelected`).

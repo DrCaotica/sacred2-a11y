@@ -358,7 +358,10 @@ std::vector<World::GroundItem> World::groundItems()
     std::vector<GroundItem> out;
     for (const Entity& e : entities())
     {
-        const bool item = e.cls == "cItemBase" || e.cls == "cEntityWeapon" || e.cls == "cEntityArmor" || e.cls == "cEntityShield";
+        // cEntityForge: what goes into a socket or is worn as jewellery - runes, rings, amulets (a quest's ring lay on
+        // the ground unheard and unlisted until this class was added).
+        const bool item = e.cls == "cItemBase" || e.cls == "cEntityWeapon" || e.cls == "cEntityArmor" || e.cls == "cEntityShield" ||
+                          e.cls == "cEntityForge";
         if (!item || (e.pos.sx == 0 && e.pos.sy == 0))
         {
             continue;   // in an inventory

@@ -158,6 +158,18 @@ namespace
 
     // A quest to take from this person now (offered: "!") or one to report to them (done: "?"), as the game's quest
     // states say. Without the states (not found): every quest giver of the tables.
+    // Why a person counts as having a quest, once per person and reason (for the log).
+    void logQuestReason(uint32_t taskId, uint32_t quest, int state, const char* why)
+    {
+        static std::unordered_map<uint32_t, uint64_t> said;
+        const uint64_t key = (static_cast<uint64_t>(quest) << 8) | static_cast<uint8_t>(state);
+        if (auto [it, fresh] = said.try_emplace(taskId, key); fresh || it->second != key)
+        {
+            it->second = key;
+            LOG("WorldSounds: task creature {} has a quest: quest {} is in state {} ({})", taskId, quest, state, why);
+        }
+    }
+
     bool hasQuestNow(uint32_t taskId)
     {
         const GameData::CreatureQuests* q = GameData::questsOf(taskId);
@@ -172,6 +184,7 @@ namespace
             known |= st != QuestState::Unknown;
             if (st == QuestState::PrecondsFulfilled || st == QuestState::PreTaskDialog)
             {
+                logQuestReason(taskId, id, st, "to give");
                 return true;
             }
         }
@@ -181,10 +194,16 @@ namespace
             known |= st != QuestState::Unknown;
             if (st == QuestState::TaskFulfilled)
             {
+                logQuestReason(taskId, id, st, "to report");
                 return true;
             }
         }
-        return !known && !q->gives.empty();
+        if (!known && !q->gives.empty())
+        {
+            logQuestReason(taskId, q->gives.front(), -1, "no state known");
+            return true;
+        }
+        return false;
     }
 
     struct View
@@ -209,6 +228,13 @@ namespace
             return false;
         }
         const double d = std::hypot(at.x - v.hero.x, at.y - v.hero.y);
+        // Nothing sounds from farther than 40 m, on the screen or not: with the camera looking far over the land the
+        // screen reaches 150 m, and in a region full of kobolds 148 enemies sounded at once, the nearest 17 m away
+        // (seen on 29.11.2026; within 40 m there were 11).
+        if (d > kFar)
+        {
+            return false;
+        }
         pan = static_cast<float>(std::clamp(nx, -1.0, 1.0));
         height = static_cast<float>(std::clamp((ny - v.heroY) * 1.5, -1.0, 1.0));
         distance = static_cast<float>(std::clamp(d / kFar, 0.0, 1.0));
@@ -462,6 +488,11 @@ bool WorldSounds::inReach(const World::Vec3& hero, int layer, const World::Creat
     return std::abs(c.at.z - hero.z) <= kHeightRange && std::hypot(c.at.x - hero.x, c.at.y - hero.y) <= reach + kReachSlack;
 }
 
+bool WorldSounds::hasQuest(uint32_t taskId)
+{
+    return taskId != 0 && hasQuestNow(taskId);
+}
+
 std::string WorldSounds::itemName(const World::GroundItem& item)
 {
     return ::itemName(item, GameData::type(item.type));
@@ -496,6 +527,13 @@ bool WorldSounds::isSoulStone(const World::WorldObject& o)
 
 std::string WorldSounds::landmarkName(uint32_t type)
 {
+    // The statues of the six gods (models "statues/b_statues-forens01" ... "-tesla02", two shapes each): the game
+    // shows "Benutzen" at them (seen at the temple of the gods in Schlehenfurt on 29.11.2026, type 3515).
+    if (type >= 3514 && type <= 3525)
+    {
+        static const char* gods[] = {"Forens", "Kybele", "Ker", "Kuan", "Lumen", "Testa"};
+        return std::format("{} {}", Lang::tr("Götterstatue", "Statue of the god"), gods[(type - 3514) / 2]);
+    }
     switch (landmarkOf(type))
     {
     case SoulStone: return Lang::tr("Seelenstein", "Resurrection monolith");

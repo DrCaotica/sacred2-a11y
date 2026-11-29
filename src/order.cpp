@@ -7,6 +7,7 @@
 #include <windows.h>
 #include <detours/detours.h>
 
+#include <atomic>
 #include <cstddef>
 #include <cstring>
 
@@ -51,6 +52,10 @@ namespace
     bool g_placed = false;     // stored in this round, not read yet
     bool g_read = false;       // read: the next store is the empty one
 
+    // The game's own gamepad command with a target, as last stored (see Order::padTarget).
+    std::atomic<uint64_t> g_padTarget{0};      // ref, kind << 32
+    std::atomic<uint64_t> g_padTargetTick{0};
+
     // Log level 2: the commands the game itself stores with a flag set (a click, a held button), once per change.
     void trace(const void* data)
     {
@@ -78,6 +83,15 @@ namespace
         if (message == kSetCommand && Config::settings.logLevel >= 2 && b && self == World::hero())
         {
             trace(b);
+        }
+        if (message == kSetCommand && b && g_frames <= 0 && self == World::hero())
+        {
+            const auto* cmd = static_cast<const Command*>(b);
+            if (cmd->gamepad && cmd->ref != 0 && (cmd->flags[0] | cmd->flags[1]))
+            {
+                g_padTarget = cmd->ref | (static_cast<uint64_t>(cmd->kind) << 32);
+                g_padTargetTick = GetTickCount64();
+            }
         }
         if (g_frames > 0 && (message == kSetCommand || message == kGetCommand) && self == World::hero())
         {
@@ -196,6 +210,15 @@ void Order::stop()
     g_frames = 0;
     g_placed = false;
     g_read = false;
+}
+
+bool Order::padTarget(uint32_t& ref, int& kind, unsigned long long& tick)
+{
+    const uint64_t t = g_padTarget.load();
+    ref = static_cast<uint32_t>(t);
+    kind = static_cast<int>(t >> 32);
+    tick = g_padTargetTick.load();
+    return ref != 0;
 }
 
 bool Order::active()

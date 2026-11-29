@@ -33,6 +33,7 @@
 #include "potions.h"
 #include "pad.h"
 #include "smith.h"
+#include "combomaster.h"
 #include "padkeys.h"
 #include "testpad.h"
 
@@ -108,7 +109,7 @@ namespace
             {
                 Hud::sayLastMessage();
             }
-            else if (!Inventory::sayCurrent() && !Smith::sayCurrent() && !Logbook::sayCurrent() && !CombatArts::sayCurrent() &&
+            else if (!Inventory::sayCurrent() && !Smith::sayCurrent() && !Combomaster::sayCurrent() && !Logbook::sayCurrent() && !CombatArts::sayCurrent() &&
                      !Attributes::sayCurrent())
             {
                 Menu::sayCurrent();
@@ -125,6 +126,7 @@ namespace
         WorldMap::frame();
         Inventory::frame();
         Smith::frame();
+        Combomaster::frame();
         Logbook::frame();
         CombatArts::frame();
         Attributes::frame();

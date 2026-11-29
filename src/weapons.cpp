@@ -1,5 +1,6 @@
 #include "weapons.h"
 #include "combatarts.h"
+#include "gamedata.h"
 #include "hud.h"
 #include "lang.h"
 #include "log.h"
@@ -101,6 +102,77 @@ namespace
         }
     }
 
+    // ---- With the gamepad: no tooltip ---------------------------------------------------------------------
+
+    struct Known
+    {
+        std::string pictures;
+        std::string names;
+    };
+    Known g_known[5];
+
+    // The pictures in a slot, as the inventory takes them (the "src" of its children).
+    std::string picturesOf(Rml::Element* slot)
+    {
+        std::string out;
+        for (int i = 0; i < slot->GetNumChildren(false); ++i)
+        {
+            Rml::Element* c = slot->GetChild(i);
+            if (c && !Rmlx::isTextNode(c))
+            {
+                out += Rmlx::attr(c, "src") + ";";
+            }
+        }
+        return out.find_first_not_of(';') == std::string::npos ? std::string() : out;
+    }
+
+    // A general word per item in the slot, from its picture ("Textures/data/icons/items/007474a.dds": the item
+    // type) and the type's class.
+    std::string generalNames(Rml::Element* slot)
+    {
+        std::string out;
+        for (int i = 0; i < slot->GetNumChildren(false); ++i)
+        {
+            Rml::Element* c = slot->GetChild(i);
+            if (!c || Rmlx::isTextNode(c))
+            {
+                continue;
+            }
+            const std::string src = Rmlx::attr(c, "src");
+            const size_t slash = src.find_last_of('/');
+            const uint32_t type = static_cast<uint32_t>(std::strtoul(src.c_str() + (slash == std::string::npos ? 0 : slash + 1), nullptr, 10));
+            const GameData::Type* t = type ? GameData::type(type) : nullptr;
+            const std::string word = t ? GameData::genericName(t->classification) : std::string();
+            if (!word.empty())
+            {
+                out += (out.empty() ? "" : std::string(" ") + Lang::tr("und", "and") + " ") + word;
+            }
+        }
+        return out;
+    }
+
+    void sayWithoutTooltip(Rml::Element* slot, int k)
+    {
+        const std::string pictures = picturesOf(slot);
+        std::string name;
+        if (pictures.empty())
+        {
+            name = Lang::tr("leer", "empty");
+        }
+        else if (g_known[k].pictures == pictures && !g_known[k].names.empty())
+        {
+            name = g_known[k].names;
+        }
+        else
+        {
+            name = generalNames(slot);
+        }
+        LOG("Weapons: slot {} '{}' (gamepad, {})", k + 1, name, g_known[k].pictures == pictures ? "as read in the inventory" : "by its kind");
+        Speech::say(name.empty() ? std::format("{} {}", Lang::tr("Waffe", "Weapon"), k + 1)
+                                 : std::format("{} {}: {}", Lang::tr("Waffe", "Weapon"), k + 1, name),
+            true, "weapon");
+    }
+
     void putPointerBack()
     {
         if (g_movedPointer)
@@ -108,6 +180,14 @@ namespace
             SetCursorPos(g_pointer.x, g_pointer.y);
             g_movedPointer = false;
         }
+    }
+}
+
+void Weapons::remember(int slot, const std::string& pictures, const std::string& names)
+{
+    if (slot >= 0 && slot < 5)
+    {
+        g_known[slot] = {pictures, names};
     }
 }
 
@@ -152,6 +232,11 @@ void Weapons::frame()
     Rml::Element* slot = bar->GetElementById(std::format("slot-{}", now).c_str());
     if (!slot)
     {
+        return;
+    }
+    if (World::inputDevice() == 1)
+    {
+        sayWithoutTooltip(slot, now);   // no mouse events with the gamepad, so no tooltip
         return;
     }
     if (!g_movedPointer)

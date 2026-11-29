@@ -1,15 +1,19 @@
 #include "prompt.h"
 #include "hud.h"
+#include "gamedata.h"
 #include "lang.h"
 #include "log.h"
 #include "menu.h"
 #include "nearby.h"
+#include "order.h"
+#include "pad.h"
 #include "rml.h"
 #include "speech.h"
 #include "util.h"
 #include "world.h"
 #include "worldsounds.h"
 
+#include <windows.h>
 #include <RmlUi/Core.h>
 
 #include <cmath>
@@ -29,6 +33,7 @@ namespace
     std::string g_pending;
     int g_shown = 0;
     int g_gone = 0;
+    ULONGLONG g_since = 0;       // when the hint shown now appeared
 
     std::string hintText()
     {
@@ -54,7 +59,8 @@ namespace
         uint32_t ref = 0;
         uint32_t kind = 0;
         creature = 0;
-        if (!World::hovered(ref, kind))
+        // With the gamepad the hint is about what the game chose near the hero; the pointer stands somewhere.
+        if (World::inputDevice() == 1 || !World::hovered(ref, kind))
         {
             return false;
         }
@@ -120,7 +126,11 @@ namespace
         for (const World::Creature& c : World::creatures())
         {
             const double d = std::hypot(c.at.x - h.x, c.at.y - h.y);
-            if (!c.hostile && !c.name.empty() && c.layer == hp.sz && d < bestD)
+            // An animal is never what the hint is about (a cat near a temple's altar was said as "Benutzen: Katze").
+            const GameData::Type* type = GameData::type(c.type);
+            const bool animal = type && (type->subfamily == "SUBFAM_LIFE_ANIMAL" || type->subfamily == "SUBFAM_LIFE_ANIMAL_ATMO" ||
+                                         type->subfamily == "SUBFAM_LIFE_INSECT");
+            if (!animal && !c.hostile && !c.name.empty() && c.layer == hp.sz && d < bestD)
             {
                 bestD = d;
                 best = c.name;
@@ -182,8 +192,81 @@ namespace
     }
 }
 
+namespace
+{
+    // What the person is (", Kombomeister") and ", Quest" for one with a quest to give or to report to.
+    std::string questMark(uint32_t creatureRef)
+    {
+        if (creatureRef)
+        {
+            for (const World::Creature& c : World::creatures())
+            {
+                if (c.ref == creatureRef)
+                {
+                    std::string out;
+                    if (const std::string job = GameData::job(c.creatureId); !job.empty() && c.name.find(job) == std::string::npos)
+                    {
+                        out += ", " + job;
+                    }
+                    return out + (WorldSounds::hasQuest(c.taskId) ? ", Quest" : "");
+                }
+            }
+        }
+        return {};
+    }
+
+    // With the gamepad the game chooses whom Cross (or R1) talks to: near the hero, in the direction he looks or
+    // walks. Its command to the hero names the target, so after the press the mod says who was meant - the hint
+    // itself does not tell, and the nearest person need not be the one.
+    void watchPadTarget()
+    {
+        static ULONGLONG pressed = 0;
+        static ULONGLONG seenTick = 0;
+        static uint32_t saidRef = 0;
+        static ULONGLONG saidAt = 0;
+        if (World::inputDevice() != 1)
+        {
+            return;
+        }
+        const ULONGLONG now = GetTickCount64();
+        if (Pad::pressedAlone(Pad::Cross) || Pad::pressedAlone(Pad::R1))
+        {
+            pressed = now;
+        }
+        uint32_t ref = 0;
+        int kind = 0;
+        unsigned long long tick = 0;
+        if (!Order::padTarget(ref, kind, tick) || tick == seenTick)
+        {
+            return;
+        }
+        seenTick = tick;
+        if (now - pressed > 700 || kind != 2 || (ref == saidRef && now - saidAt < 3000))
+        {
+            return;
+        }
+        for (const World::Creature& c : World::creatures())
+        {
+            if (c.ref != ref || c.hostile || c.name.empty())
+            {
+                continue;
+            }
+            saidRef = ref;
+            saidAt = now;
+            const bool quest = WorldSounds::hasQuest(c.taskId);
+            LOG("Prompt: the gamepad's command goes to '{}' (ref {}, task {}{})", c.name, ref, c.taskId, quest ? ", quest" : "");
+            Speech::say(c.name + (quest ? ", Quest" : ""), false, "target");
+            return;
+        }
+    }
+}
+
 void Prompt::frame()
 {
+    if (World::hero() && !Menu::active())
+    {
+        watchPadTarget();
+    }
     const std::string t = (World::hero() && !Menu::active() && !Hud::quiet()) ? hintText() : std::string();
     g_shownNow = !t.empty();
     if (t.empty())
@@ -201,6 +284,10 @@ void Prompt::frame()
         g_pending = t;
         g_shown = 0;
     }
+    if (g_shown == 0)
+    {
+        g_since = GetTickCount64();
+    }
     if (++g_shown != kShowFrames || t == g_said)
     {
         return;
@@ -211,8 +298,9 @@ void Prompt::frame()
     std::string seen = "nothing under the pointer";
     if (!hoveredThing(what, ref, seen))
     {
-        what = whatIsNear();
+        what = whatIsNear(&ref);
     }
+    what += questMark(ref);
     LOG("Prompt: '{}' ({}), {}", t, what, seen);
     Speech::say(what.empty() ? t : std::format("{}: {}", t, what), false, "prompt");
 }
@@ -222,6 +310,11 @@ bool Prompt::underPointer()
     uint32_t ref = 0;
     uint32_t kind = 0;
     return g_shownNow && World::hovered(ref, kind);
+}
+
+unsigned long long Prompt::since()
+{
+    return g_shownNow ? g_since : 0;
 }
 
 bool Prompt::subject(uint32_t& creatureRef)

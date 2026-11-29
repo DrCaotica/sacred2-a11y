@@ -44,6 +44,7 @@ namespace
     std::string g_padKey;
     std::string g_padSaid;
     int g_padStable = 0;
+    bool g_padOn = false;             // the game's gamepad selection is on one of the blacksmith's lines
 
     Rml::ElementDocument* doc() { return Rmlx::visibleDocument("trader_blacksmith"); }
 
@@ -92,14 +93,23 @@ namespace
     }
 
     // A socket's kind by its class (rune-<kind>-big), in the words of the game's help text.
+    // With what the socket takes (the game's help text; seen in the game: a forge art fits a silver socket and is
+    // refused by a damage channel).
     std::string socketKind(Rml::Element* e)
     {
         const std::string cls = e->GetClassNames();
-        if (cls.find("rune-bronze") != std::string::npos) return "Bronze";
-        if (cls.find("rune-silver") != std::string::npos) return Lang::tr("Silber", "Silver");
-        if (cls.find("rune-gold") != std::string::npos) return "Gold";
-        if (cls.find("rune-damage") != std::string::npos) return Lang::tr("Schadenskanal", "Damage channel");
+        if (cls.find("rune-bronze") != std::string::npos) return Lang::tr("Bronze, für Runen und Schmiedekünste", "Bronze, for runes and forge arts");
+        if (cls.find("rune-silver") != std::string::npos) return Lang::tr("Silber, für Runen, Schmiedekünste und Ringe", "Silver, for runes, forge arts and rings");
+        if (cls.find("rune-gold") != std::string::npos) return Lang::tr("Gold, für Runen, Schmiedekünste, Ringe und Amulette", "Gold, for runes, forge arts, rings and amulets");
+        if (cls.find("rune-damage") != std::string::npos) return Lang::tr("Schadenskanal, nur für Trophäen, keine Schmiedekunst", "Damage channel, for trophies only, no forge art");
         return Lang::tr("unbekannte Art", "unknown kind");
+    }
+
+    // True for a socket a forge art goes into.
+    bool takesArt(Rml::Element* e)
+    {
+        const std::string cls = e->GetClassNames();
+        return cls.find("rune-bronze") != std::string::npos || cls.find("rune-silver") != std::string::npos || cls.find("rune-gold") != std::string::npos;
     }
 
     std::vector<Row> rows()
@@ -121,13 +131,19 @@ namespace
             {
                 r.text = std::format("{}: {}", Lang::tr("Gegenstand", "Item"),
                     g_itemName.empty() ? std::string(Lang::tr("eingelegt", "in the slot")) : g_itemName);
-                r.text += carried ? "" : Lang::tr(", Enter nimmt ihn zurück", ", Enter takes it back");
+                r.text += carried ? "" : World::inputDevice() == 1 ? Lang::tr(", Kreuz nimmt ihn zurück", ", Cross takes it back")
+                                                                 : Lang::tr(", Enter nimmt ihn zurück", ", Enter takes it back");
             }
             else
             {
                 r.text = std::format("{}, {}. {}", Lang::tr("Gegenstandsplatz", "Item slot"), Lang::tr("leer", "empty"),
                     allText(d->GetElementById("item-tooltip")));
-                r.text += carried ? Lang::tr(" Enter legt den getragenen Gegenstand hinein", " Enter puts the carried item in") : "";
+                r.text += !carried ? "" : World::inputDevice() == 1 ? Lang::tr(" Kreuz legt den getragenen Gegenstand hinein", " Cross puts the carried item in")
+                                                                  : Lang::tr(" Enter legt den getragenen Gegenstand hinein", " Enter puts the carried item in");
+                if (!carried && World::inputDevice() == 1)
+                {
+                    r.text += Lang::tr(" Kreuz wechselt in den Rucksack, dort Kreuz auf dem Gegenstand", " Cross goes to the backpack, Cross on the item there");
+                }
             }
             out.push_back(std::move(r));
         }
@@ -156,6 +172,28 @@ namespace
                 out.push_back(std::move(r));
             }
         }
+        // An item none of whose sockets takes a forge art: said with the item, or the player looks for a way in vain.
+        if (!out.empty() && out.front().kind == Target && out.front().filled)
+        {
+            bool any = false;
+            int sockets = 0;
+            for (const Row& r : out)
+            {
+                if (r.kind == Socket)
+                {
+                    ++sockets;
+                    any |= takesArt(r.el);
+                }
+            }
+            if (sockets == 0)
+            {
+                out.front().text += Lang::tr(". Dieser Gegenstand hat keinen Sockel", ". This item has no socket");
+            }
+            else if (!any)
+            {
+                out.front().text += Lang::tr(". Kein Sockel dieses Gegenstands nimmt eine Schmiedekunst", ". None of this item's sockets takes a forge art");
+            }
+        }
         // The forge arts: the game writes name and values into their (hidden) tooltips when the window opens.
         static const char* arts[][2] = {{"offence-button", "offence-tooltip"}, {"defence-button", "defence-tooltip"}, {"magical-button", "magical-tooltip"}};
         for (const auto& a : arts)
@@ -168,7 +206,13 @@ namespace
                     t.erase(at, 2);   // the text as the file has it, before the game put the values in
                 }
                 Rml::Element* icon = firstWithClass(b, "blacksmith-art-icon");
-                out.push_back({Art, icon ? icon : b, t.empty() ? std::string(Lang::tr("Schmiedekunst", "Forge art")) : t});
+                std::string text = std::format("{} {}", Lang::tr("Schmiedekunst", "Forge art"), t);
+                if (!carried)
+                {
+                    text += World::inputDevice() == 1 ? Lang::tr(", Kreuz nimmt sie auf, dann auf einen passenden Sockel legen", ", Cross takes it up, then put it on a socket that fits")
+                                                      : Lang::tr(", Enter nimmt sie auf, dann Enter auf einem passenden Sockel", ", Enter takes it up, then Enter on a socket that fits");
+                }
+                out.push_back({Art, icon ? icon : b, text});
             }
         }
         // The item's values.
@@ -312,6 +356,52 @@ namespace
         }
     }
 
+    // The hero's gold as the backpack beside the blacksmith shows it, -1 when not shown.
+    long long gold()
+    {
+        Rml::ElementDocument* d = Rmlx::visibleDocument("ingame_Inventory");
+        Rml::Element* e = d ? d->GetElementById("gold-amount-text") : nullptr;
+        if (!e)
+        {
+            return -1;
+        }
+        long long n = 0;
+        bool any = false;
+        for (char c : Rmlx::text(e, false))
+        {
+            if (c >= '0' && c <= '9')
+            {
+                n = n * 10 + (c - '0');
+                any = true;
+            }
+        }
+        return any ? n : -1;
+    }
+
+    // The forge button's work shows in the gold: said, for the game says nothing.
+    long long g_gold = -1;
+    int g_quiet = 0;
+
+    void watchForging()
+    {
+        if (g_quiet > 0)
+        {
+            --g_quiet;
+        }
+        const long long now = gold();
+        if (g_gold >= 0 && now >= 0 && now < g_gold)
+        {
+            LOG("Smith: gold {} -> {}", g_gold, now);
+            Speech::say(std::format("{}: {} Gold, {} {} Gold", Lang::tr("Geschmiedet", "Forged"), g_gold - now, Lang::tr("jetzt", "now"), now),
+                true, "smith");
+            g_quiet = 120;   // what follows (the selection's new line) does not cut this off
+        }
+        if (now >= 0)
+        {
+            g_gold = now;
+        }
+    }
+
     bool within(Rml::Element* e, Rml::Element* box)
     {
         for (; e; e = e->GetParentNode())
@@ -354,6 +444,7 @@ namespace
                 }
             }
         }
+        g_padOn = at >= 0;
         if (at < 0)
         {
             g_padEl = nullptr;
@@ -367,7 +458,7 @@ namespace
         {
             return;
         }
-        const bool interrupt = !g_padSaid.empty();
+        const bool interrupt = !g_padSaid.empty() && g_quiet == 0;
         g_padSaid = key;
         g_row = at;
         sayRow(interrupt);
@@ -431,9 +522,57 @@ void Smith::mock()
     LOG("Smith: mock-up shown");
 }
 
+std::string Smith::carriedArtName()
+{
+    Rml::ElementDocument* d = doc();
+    Rml::ElementDocument* m = Rmlx::visibleDocument("mouse_Inventory");
+    Rml::Element* item = m ? m->GetElementById("mouse-item") : nullptr;
+    if (!d || !item)
+    {
+        return {};
+    }
+    std::string carried;
+    walk(item, [&](Rml::Element* e) {
+        if (carried.empty())
+        {
+            carried = Rmlx::attr(e, "src");
+        }
+    });
+    if (carried.empty())
+    {
+        return {};
+    }
+    static const char* arts[][2] = {{"offence-button", "offence-tooltip"}, {"defence-button", "defence-tooltip"}, {"magical-button", "magical-tooltip"}};
+    for (const auto& a : arts)
+    {
+        Rml::Element* b = d->GetElementById(a[0]);
+        Rml::Element* icon = b ? firstWithClass(b, "blacksmith-art-icon") : nullptr;
+        if (icon && Rmlx::attr(icon, "src") == carried)
+        {
+            // The tooltip's first words are the art's name (a span): "Schärfen".
+            Rml::Element* tip = d->GetElementById(a[1]);
+            Rml::Element* name = nullptr;
+            walk(tip, [&](Rml::Element* e) {
+                if (!name && e->GetTagName() == "span")
+                {
+                    name = e;
+                }
+            });
+            const std::string n = name ? Util::squeeze(Rmlx::text(name, false)) : std::string();
+            return std::format("{} {}", Lang::tr("Schmiedekunst", "Forge art"), n);
+        }
+    }
+    return {};
+}
+
 bool Smith::active()
 {
     return g_open;
+}
+
+bool Smith::padSelected()
+{
+    return g_open && World::inputDevice() == 1 && g_padOn;
 }
 
 bool Smith::alone()
@@ -497,8 +636,13 @@ void Smith::frame()
         }
         if (Inventory::active())
         {
-            Speech::say(std::format("{}, {} {}. {}", Lang::tr("Schmied", "Blacksmith"), list.size(), Lang::tr("Zeilen", "lines"),
-                Lang::tr("Tab wechselt zwischen Rucksack und Schmied", "Tab switches between backpack and blacksmith")), false, "smith");
+            const bool pad = World::inputDevice() == 1;
+            Speech::say(std::format("{}. {} {}", Lang::tr("Schmied", "Blacksmith"),
+                Lang::tr("Einen Gegenstand mit Bronze-, Silber- oder Goldsockel in den Gegenstandsplatz legen, eine der drei Schmiedekünste aufnehmen, auf den Sockel legen, dann Schmieden.",
+                    "Put an item with a bronze, silver or gold socket into the item slot, take up one of the three forge arts, put it on the socket, then forge."),
+                pad ? Lang::tr("Die Schmiedekünste liegen links vom Gegenstandsplatz, die Sockel rechts, Schmieden und Verlassen darunter. R3 mit L2 oder R2 geht durch alle Zeilen",
+                          "The forge arts lie left of the item slot, the sockets right of it, forging and leaving below. R3 with L2 or R2 goes through all lines")
+                    : Lang::tr("Tab wechselt zwischen Rucksack und Schmied", "Tab switches between backpack and blacksmith")), false, "smith");
         }
         else if (World::inputDevice() != 1)
         {
@@ -510,6 +654,7 @@ void Smith::frame()
     {
         g_watch.stop();
         g_clickFrames = 0;
+        g_gold = -1;
         return;
     }
     // The item in the slot keeps the name it had at the pointer.
@@ -525,7 +670,9 @@ void Smith::frame()
         const std::vector<Row> list = rows();
         const bool filled = !list.empty() && list.front().kind == Target && list.front().filled;
         static bool wasFilled = false;
-        if (filled && !wasFilled && wasCarrying && !now)
+        static int sinceCarried = 1000;   // frames since something hung at the pointer (the slot fills a frame or two later)
+        sinceCarried = now ? 0 : std::min(sinceCarried + 1, 1000);
+        if (filled && !wasFilled && sinceCarried < 30)   // (the item may still hang at the pointer in that frame)
         {
             g_itemName = carriedName;
         }
@@ -536,6 +683,7 @@ void Smith::frame()
         wasFilled = filled;
         wasCarrying = now;
     }
+    watchForging();
     watchChanges();
     std::string tip;
     if (g_watch.frame(tip) && !tip.empty())
@@ -548,6 +696,7 @@ void Smith::frame()
         return;
     }
     g_padSaid.clear();
+    g_padOn = false;
     if (g_clickFrames > 0 && --g_clickFrames == 0)
     {
         Mouse::click(0);

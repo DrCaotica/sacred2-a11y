@@ -12,6 +12,7 @@
 #include "nearby.h"
 #include "pad.h"
 #include "smith.h"
+#include "combomaster.h"
 #include "speech.h"
 #include "timers.h"
 #include "walls.h"
@@ -120,6 +121,10 @@ void PadKeys::frame()
         {
             Smith::step(delta);   // every line of the blacksmith, also the item's values
         }
+        else if (Combomaster::active())
+        {
+            Combomaster::step(delta);
+        }
         else if (world)
         {
             Nearby::step(delta);
@@ -152,7 +157,7 @@ void PadKeys::frame()
         {
             Nearby::repeat();
         }
-        else if (!Inventory::sayCurrent() && !Smith::sayCurrent() && !Logbook::sayCurrent() && !CombatArts::sayCurrent())
+        else if (!Inventory::sayCurrent() && !Smith::sayCurrent() && !Combomaster::sayCurrent() && !Logbook::sayCurrent() && !CombatArts::sayCurrent())
         {
             Attributes::sayCurrent();
         }

@@ -1,14 +1,18 @@
 #include "inventory.h"
 #include "smith.h"
+#include "combomaster.h"
 #include "bindings.h"
 #include "keys.h"
 #include "lang.h"
 #include "log.h"
+#include "menu.h"
 #include "mouse.h"
+#include "pad.h"
 #include "rml.h"
 #include "speech.h"
 #include "tooltip.h"
 #include "util.h"
+#include "weapons.h"
 #include "world.h"
 
 #include <windows.h>
@@ -24,7 +28,7 @@
 
 namespace
 {
-    enum Area { Backpack, Equipment, Trader, Forge, Buttons, AreaCount };   // Forge: the blacksmith (smith.cpp)
+    enum Area { Backpack, Equipment, Trader, Forge, Runes, Buttons, AreaCount };   // Forge: the blacksmith (smith.cpp); Runes: the combo master's rune exchange (combomaster.cpp)
 
     struct Item
     {
@@ -282,11 +286,38 @@ namespace
     // Driven by the gamepad the game has a selection of its own in these windows (the D-pad moves it) and shows the
     // tooltip of what is selected. The mod sends no mouse events then (see Mouse) and has no cursor of its own: it
     // says the game's tooltip whenever it changes.
+    //
+    // Measured on 29.11.2026 with the test pad: the game marks what its selection is on with the pseudo class
+    // :hover: an item (div.inventory-item), an equipment slot (div.equipment-slot), a weapon slot of the HUD
+    // (button#slot-N.hudSlot), a potion slot (button#slot-l-N.potionSlot), an orb set's button, a button below the
+    // backpack. While an item is carried (Cross held) the selection goes through the backpack cell by cell
+    // (div#cell-ROW-COL.background-grid-cell-no-hover-feedback) and jumps to the slots that take the item (class
+    // "usable"). A cell of the plain class background-grid-cell can keep a stale :hover: it is not looked at.
+    // padFollow says the place with its tooltip; without a marked element it says the tooltip alone, as before.
     std::string g_padLast;      // the tooltip in the last frame
     std::string g_padSaid;      // the tooltip last said ("": none shown)
     int g_padStable = 0;
+    std::string g_padRepeat;    // the whole announcement, for "say again"
+    std::string g_padKey;       // the selected element in the last frame
+    int g_padSelFrames = 0;     // frames it has been selected
+    std::string g_padTipBefore; // the tooltip when the selection moved (it stands a moment longer)
+    std::string g_padSaidKey;   // element and tooltip last said
+    std::string g_padArea;      // the area last said
+    int g_padQuiet = 0;         // frames in which the next announcement does not interrupt ("Angelegt: ...")
 
     void padFollow();
+    void padReset()
+    {
+        g_padSaid.clear();
+        g_padLast.clear();
+        g_padStable = 0;
+        g_padRepeat.clear();
+        g_padKey.clear();
+        g_padSelFrames = 0;
+        g_padSaidKey.clear();
+        g_padArea.clear();
+        g_padQuiet = 0;
+    }
 
     // ---- The tooltip ------------------------------------------------------------------------------------------
 
@@ -340,11 +371,9 @@ namespace
         }
     }
 
-    void padFollow()
+    // Without a marked element: the game's tooltip whenever it changes.
+    void padFollowTooltip()
     {
-        g_watch.stop();
-        g_switchFrames = 0;
-        g_tipForSwitch = false;
         const std::vector<std::string> lines = Tooltip::lines("items_Tooltip");
         const std::string t = Tooltip::join(lines);
         g_padStable = t == g_padLast ? g_padStable + 1 : 0;
@@ -355,12 +384,15 @@ namespace
             return;
         }
         g_padSaid = t;
+        g_padSaidKey.clear();
         if (t.empty())
         {
-            Speech::say(Lang::tr("leer", "empty"), true, "item");
+            g_padRepeat = Lang::tr("leer", "empty");
+            Speech::say(g_padRepeat, true, "item");
             return;
         }
         g_lastName = lines.front();
+        g_padRepeat = t;
         Speech::say(t, true, "item");
         g_equippedFrames = 30;      // the equipped counterpart when the game compares
         g_equippedAnnounce = false;
@@ -499,11 +531,11 @@ namespace
         return nullptr;
     }
 
-    std::string quantityOf(const Item& it)
+    std::string quantityOf(Rml::Element* item)
     {
-        for (int i = 0; i < it.el->GetNumChildren(false); ++i)
+        for (int i = 0; i < item->GetNumChildren(false); ++i)
         {
-            Rml::Element* c = it.el->GetChild(i);
+            Rml::Element* c = item->GetChild(i);
             if (c && c->IsClassSet("item-quantity"))
             {
                 const std::string n = Rmlx::text(c);
@@ -515,6 +547,8 @@ namespace
         }
         return {};
     }
+
+    std::string quantityOf(const Item& it) { return quantityOf(it.el); }
 
     std::string cellName(int col, int row)
     {
@@ -581,6 +615,7 @@ namespace
             {"Ring1", "Ring 1", "Ring 1"},
             {"Ring2", "Ring 2", "Ring 2"},
             {"Amulet1", "Amulett", "Amulet"},
+            {"Amulet2", "Amulett 2", "Amulet 2"},
         };
         const std::string key = id.substr(std::string("Equip-Slot-").size());
         for (const Name& n : names)
@@ -627,7 +662,34 @@ namespace
         }
     }
 
-    std::vector<Slot> slots()
+    // A weapon slot of the HUD's left bar. `withKey`: with its key (not for the gamepad).
+    Slot weaponSlot(Rml::Element* b, int k, bool withKey)
+    {
+        Slot s;
+        s.el = b;
+        s.name = std::format("{} {}", Lang::tr("Waffenplatz", "Weapon slot"), k + 1);
+        const std::string key = withKey ? Bindings::keyOf(std::format("binding_weapon_{}", k + 1)) : std::string();
+        if (!key.empty())
+        {
+            s.name += std::format(", {} {}", Lang::tr("Taste", "key"), key);
+        }
+        if (b->IsClassSet("active-weapon-slot"))
+        {
+            s.name += Lang::tr(", aktiv", ", active");
+        }
+        if (b->IsPseudoClassSet("disabled"))
+        {
+            s.name += Lang::tr(", gesperrt", ", locked");
+        }
+        for (int i = 0; i < b->GetNumChildren(false); ++i)
+        {
+            Rml::Element* c = b->GetChild(i);
+            s.filled |= c && (c->IsClassSet("icon-item") || c->IsClassSet("icon-item-square"));
+        }
+        return s;
+    }
+
+    std::vector<Slot> slots(bool withKey = true)
     {
         std::vector<Slot> out;
         Rml::ElementDocument* doc = visibleDocument("ingame_Inventory");
@@ -650,28 +712,7 @@ namespace
                 {
                     break;   // the combat arts bar
                 }
-                Slot s;
-                s.el = b;
-                s.name = std::format("{} {}", Lang::tr("Waffenplatz", "Weapon slot"), k + 1);
-                const std::string key = Bindings::keyOf(std::format("binding_weapon_{}", k + 1));
-                if (!key.empty())
-                {
-                    s.name += std::format(", {} {}", Lang::tr("Taste", "key"), key);
-                }
-                if (b->IsClassSet("active-weapon-slot"))
-                {
-                    s.name += Lang::tr(", aktiv", ", active");
-                }
-                if (b->IsPseudoClassSet("disabled"))
-                {
-                    s.name += Lang::tr(", gesperrt", ", locked");
-                }
-                for (int i = 0; i < b->GetNumChildren(false); ++i)
-                {
-                    Rml::Element* c = b->GetChild(i);
-                    s.filled |= c && c->IsClassSet("icon-item");
-                }
-                out.push_back(s);
+                out.push_back(weaponSlot(b, k, withKey));
             }
         }
         return out;
@@ -740,6 +781,7 @@ namespace
         case Equipment: return hasEquipment();
         case Trader: return traderDocument() != nullptr;
         case Forge: return Smith::active();
+        case Runes: return Combomaster::active();
         default: return true;
         }
     }
@@ -769,6 +811,11 @@ namespace
             g_watch.stop();
             Smith::enter();
         }
+        else if (g_area == Runes)
+        {
+            g_watch.stop();
+            Combomaster::enter();
+        }
         else
         {
             Speech::say(Lang::tr("Filter und Knöpfe", "Filters and buttons"), true, "area");
@@ -794,9 +841,9 @@ namespace
                     Lang::tr("mit Tab", "with Tab"));
             }
             Speech::say(text, false, "area");
-            g_padSaid.clear();
-            g_padLast.clear();
-            g_padStable = 0;
+            padReset();
+            g_padArea = gridName(Backpack);   // just said
+            g_padQuiet = 30;
             if (World::inputDevice() != 1)   // with the gamepad the game's own selection is followed (padFollow)
             {
                 sayCell(g);
@@ -827,6 +874,515 @@ namespace
         return item && item->IsVisible(true) && item->GetNumChildren(false) > 0;
     }
 
+    // ---- With the gamepad: the game's selection ---------------------------------------------------------------
+
+    enum class PadKind { None, Item, Slot, Weapon, Potion, Orb, Button, Cell };
+
+    struct PadSel
+    {
+        PadKind kind = PadKind::None;
+        Rml::Element* el = nullptr;
+        Rml::ElementDocument* doc = nullptr;
+    };
+
+    PadKind padKindOf(Rml::Element* e, bool carried, bool window)
+    {
+        if (e->IsClassSet("inventory-item")) return PadKind::Item;
+        if (e->IsClassSet("equipment-slot")) return PadKind::Slot;
+        if (e->IsClassSet("orb-preset-selector-button")) return PadKind::Orb;
+        if (e->IsClassSet("background-grid-cell-no-hover-feedback")) return carried ? PadKind::Cell : PadKind::None;
+        if (e->IsClassSet("potionSlot")) return PadKind::Potion;
+        if (e->IsClassSet("hudSlot") && !e->IsClassSet("hudSlotCA")) return PadKind::Weapon;
+        const std::string& tag = e->GetTagName();
+        if (window && (tag == "button" || tag == "tab")) return PadKind::Button;
+        return PadKind::None;
+    }
+
+    bool findSelected(Rml::Element* e, bool carried, bool window, PadSel& out)
+    {
+        if (!e || Rmlx::isTextNode(e) || !e->IsVisible(false))
+        {
+            return false;
+        }
+        if (e->IsPseudoClassSet("hover"))
+        {
+            const PadKind k = padKindOf(e, carried, window);
+            if (k != PadKind::None)
+            {
+                out.kind = k;
+                out.el = e;
+                return true;
+            }
+        }
+        for (int i = 0; i < e->GetNumChildren(false); ++i)
+        {
+            if (findSelected(e->GetChild(i), carried, window, out))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    PadSel padSelection(bool carried)
+    {
+        PadSel sel;
+        std::vector<std::pair<Rml::ElementDocument*, bool>> docs;
+        docs.emplace_back(visibleDocument("ingame_Inventory"), true);
+        docs.emplace_back(otherGrid(), true);
+        for (Rml::ElementDocument* d : Rmlx::visibleDocuments("hud_taskBarActionSlots"))
+        {
+            docs.emplace_back(d, false);
+        }
+        docs.emplace_back(visibleDocument("hud_taskBarCenter"), false);
+        for (const auto& [d, window] : docs)
+        {
+            if (d && findSelected(d, carried, window, sel))
+            {
+                sel.doc = d;
+                break;
+            }
+        }
+        return sel;
+    }
+
+    bool hasIcon(Rml::Element* e, const char* cls, const char* cls2 = nullptr)
+    {
+        for (int i = 0; i < e->GetNumChildren(false); ++i)
+        {
+            Rml::Element* c = e->GetChild(i);
+            if (c && !c->IsClassSet("stack-empty") && (c->IsClassSet(cls) || (cls2 && c->IsClassSet(cls2))))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // The number at the end of an id ("slot-l-3" -> 3), -1 without one.
+    int numberAtEnd(const std::string& id)
+    {
+        size_t at = id.size();
+        while (at > 0 && id[at - 1] >= '0' && id[at - 1] <= '9')
+        {
+            --at;
+        }
+        return at == id.size() ? -1 : std::atoi(id.c_str() + at);
+    }
+
+    std::string gridNameOf(Rml::ElementDocument* d)
+    {
+        if (d == visibleDocument("ingame_Inventory"))
+        {
+            return Lang::tr("Rucksack", "Backpack");
+        }
+        if (d == visibleDocument("trader_items"))
+        {
+            return std::format("{}, {}", traderName(), Lang::tr("Ware", "goods"));
+        }
+        return Lang::tr("Spielertruhe", "Player chest");
+    }
+
+    // Equipping with the gamepad (Cross on an item of the backpack) shows nowhere but in the slots: what they hold
+    // is watched, and a slot that got something else is said ("Angelegt: Armschienen, Arme").
+    std::vector<std::pair<std::string, std::string>> g_padWorn;   // slot id, its pictures
+    bool g_padWornKnown = false;
+    std::string g_padCrossName;
+    int g_padCrossFrames = 0;
+
+    std::string picturesOf(Rml::Element* slot)
+    {
+        std::string out;
+        for (int i = 0; i < slot->GetNumChildren(false); ++i)
+        {
+            Rml::Element* c = slot->GetChild(i);
+            if (c && !Rmlx::isTextNode(c))
+            {
+                out += Rmlx::attr(c, "src") + ";";
+            }
+        }
+        return out.find_first_not_of(';') == std::string::npos ? std::string() : out;
+    }
+
+    void padWatchSlots(bool carried)
+    {
+        if (carried)
+        {
+            g_padCrossFrames = 0;
+        }
+        else if (Pad::pressedAlone(Pad::Cross))
+        {
+            g_padCrossName = g_lastName;
+            g_padCrossFrames = 90;
+        }
+        else if (g_padCrossFrames > 0)
+        {
+            --g_padCrossFrames;
+        }
+        std::vector<std::pair<std::string, std::string>> now;
+        const std::vector<Slot> all = slots(false);
+        for (const Slot& s : all)
+        {
+            now.emplace_back(s.el->GetId(), picturesOf(s.el));
+        }
+        // A carried item put into a slot is said as put down already.
+        if (g_padWornKnown && !carried && !g_carrying && now.size() == g_padWorn.size())
+        {
+            for (size_t i = 0; i < now.size(); ++i)
+            {
+                if (now[i].first != g_padWorn[i].first || now[i].second == g_padWorn[i].second)
+                {
+                    continue;
+                }
+                const std::string& slot = all[i].name;
+                std::string text;
+                if (now[i].second.empty())
+                {
+                    text = std::format("{}: {}", slot, Lang::tr("jetzt leer", "empty now"));
+                }
+                else if (g_padCrossFrames > 0 && !g_padCrossName.empty())
+                {
+                    text = std::format("{}: {}, {}", Lang::tr("Angelegt", "Equipped"), g_padCrossName, slot);
+                }
+                else
+                {
+                    text = std::format("{}: {}", Lang::tr("Angelegt", "Equipped"), slot);
+                }
+                LOG("Inventory: slot {} changed: {}", now[i].first, text);
+                Speech::say(text, true, "item");
+                g_padQuiet = 90;
+                g_padCrossFrames = 0;
+                break;
+            }
+        }
+        g_padWorn = std::move(now);
+        g_padWornKnown = true;
+    }
+
+    void padFollow()
+    {
+        g_watch.stop();
+        g_switchFrames = 0;
+        g_tipForSwitch = false;
+        const bool carried = carrying();
+        padWatchSlots(carried);
+        if (g_padQuiet > 0)
+        {
+            --g_padQuiet;
+        }
+        // Picking up and putting down: the selection and the tooltips need some frames to settle.
+        static bool carriedBefore = false;
+        static int settle = 0;
+        if (carried != carriedBefore)
+        {
+            carriedBefore = carried;
+            settle = 10;
+        }
+        if (settle > 0)
+        {
+            --settle;
+            g_padKey.clear();
+            g_padSelFrames = 0;
+            return;
+        }
+        const PadSel sel = padSelection(carried);
+        if (sel.kind == PadKind::None && (Combomaster::padSelected() || Smith::padSelected()))
+        {
+            // The game's selection is in the rune exchange or the blacksmith beside the backpack: their modules say it.
+            g_padKey.clear();
+            g_padSelFrames = 0;
+            g_padSaidKey.clear();
+            g_padArea = Smith::padSelected() ? Lang::tr("Schmied", "Blacksmith") : Lang::tr("Runentausch", "Rune exchange");
+            g_padSaid = g_padLast = Tooltip::join(Tooltip::lines("items_Tooltip"));
+            return;
+        }
+        if (sel.kind == PadKind::None)
+        {
+            g_padKey.clear();
+            g_padSelFrames = 0;
+            padFollowTooltip();
+            return;
+        }
+        const Tips tp = tips();
+        std::vector<std::string> lines = tp.own ? Tooltip::lines(tp.own) : std::vector<std::string>();
+        std::string t = Tooltip::join(lines);
+        const std::string key = std::format("{} {} {}", static_cast<int>(sel.kind), static_cast<const void*>(sel.el), sel.el->GetId());
+        if (key != g_padKey)
+        {
+            g_padKey = key;
+            g_padSelFrames = 0;
+            g_padTipBefore = g_padLast;
+        }
+        else
+        {
+            ++g_padSelFrames;
+        }
+        g_padStable = t == g_padLast ? g_padStable + 1 : 0;
+        g_padLast = t;
+
+        // L3 is the game's switch for comparing (as the left Alt key): said with what it is at now. The second
+        // tooltip comes or goes some frames later.
+        static int compareIn = 0;
+        if (Pad::pressedAlone(Pad::L3))
+        {
+            g_compare = !g_compare;
+            g_comparedAtPress = tp.equipped != nullptr;
+            cancelCompare();
+            if (sel.kind == PadKind::Item && !carried)
+            {
+                compareIn = 12;
+            }
+            else
+            {
+                Speech::say(switchText(), true, "compare");   // nothing here shows what the switch is at
+            }
+        }
+        else if (compareIn > 0 && --compareIn == 0)
+        {
+            g_equippedFrames = 30;
+            g_equippedAnnounce = true;
+            g_equippedLast.clear();
+            g_equippedStable = 0;
+        }
+
+        // A direction that moved nothing: the selection is at the edge.
+        static int moveFrames = 0;
+        static std::string moveKey;
+        if (Pad::pressedAlone(Pad::DpadLeft) || Pad::pressedAlone(Pad::DpadRight) || Pad::pressedAlone(Pad::DpadUp) ||
+            Pad::pressedAlone(Pad::DpadDown))
+        {
+            // The game moves its selection in the frame of the press, or a few frames around it.
+            moveFrames = g_padSelFrames > 4 ? 25 : 0;
+            moveKey = key;
+        }
+        else if (moveFrames > 0 && key != moveKey)
+        {
+            moveFrames = 0;
+        }
+        else if (moveFrames > 0 && --moveFrames == 0)
+        {
+            Speech::say(Lang::tr("Rand", "Edge"), true, "item");
+        }
+
+        bool filled = false;
+        switch (sel.kind)
+        {
+        case PadKind::Item: filled = true; break;
+        case PadKind::Slot: filled = hasIcon(sel.el, "equip-item-icon"); break;
+        case PadKind::Weapon: filled = hasIcon(sel.el, "icon-item", "icon-item-square"); break;
+        case PadKind::Potion: filled = hasIcon(sel.el, "icon-item"); break;
+        default: break;
+        }
+        if (g_padSelFrames < 2)
+        {
+            return;
+        }
+        if (filled)
+        {
+            // Its tooltip, once it stands; the one before stays a moment (two items of one kind have the same).
+            const bool ready = !t.empty() && g_padStable >= 2 && (t != g_padTipBefore || g_padSelFrames >= 12);
+            if (!ready && g_padSelFrames < 30)
+            {
+                return;
+            }
+            // Said with its tooltip already: the tooltip goes away while a button is held.
+            if (t.empty() && g_padSaidKey.starts_with(key + "|"))
+            {
+                return;
+            }
+            if (!ready && t == g_padTipBefore)
+            {
+                lines.clear();
+                t.clear();
+            }
+        }
+        else
+        {
+            lines.clear();   // what still stands belongs to the place before
+            t.clear();
+        }
+        // Cross on an orb set or a potion slot chooses it: said again with its new state.
+        const std::string sayKey = std::format("{}|{}|{}|{}", key, t, carried, sel.el->IsPseudoClassSet("selected"));
+        if (sayKey == g_padSaidKey)
+        {
+            return;
+        }
+        g_padSaidKey = sayKey;
+        g_padSaid = g_padLast;   // for the way without a marked element
+
+        const std::string empty = Lang::tr("leer", "empty");
+        std::string area;
+        std::string place;
+        if (!lines.empty())
+        {
+            g_lastName = lines.front();
+        }
+        switch (sel.kind)
+        {
+        case PadKind::Item:
+        {
+            area = gridNameOf(sel.doc);
+            const std::string n = quantityOf(sel.el);
+            if (lines.empty())
+            {
+                lines.push_back(Lang::tr("Gegenstand", "Item"));
+            }
+            else if (!n.empty())
+            {
+                lines.insert(lines.begin() + 1, n);
+            }
+            Grid g;
+            if (readGrid(g, sel.doc == traderDocument() ? Trader : Backpack))
+            {
+                for (const Item& it : g.items)
+                {
+                    if (it.el == sel.el)
+                    {
+                        lines.push_back(cellName(it.col, it.row));
+                    }
+                }
+            }
+            break;
+        }
+        case PadKind::Slot:
+            area = Lang::tr("Ausrüstung", "Equipment");
+            place = slotName(sel.el->GetId());
+            break;
+        case PadKind::Weapon:
+        {
+            area = Lang::tr("Waffenplätze", "Weapon slots");
+            place = weaponSlot(sel.el, std::max(0, numberAtEnd(sel.el->GetId())), false).name;
+            // A slot with two items (weapon and shield) shows both tooltips.
+            std::string names = lines.empty() ? std::string() : lines.front();
+            if (filled && tp.equipped)
+            {
+                const std::vector<std::string> second = Tooltip::lines(tp.equipped, false);
+                if (!second.empty())
+                {
+                    names += std::format(" {} {}", Lang::tr("und", "and"), second.front());
+                    lines.push_back(Lang::tr("dazu", "and"));
+                    lines.insert(lines.end(), second.begin(), second.end());
+                }
+            }
+            // For the weapon switch in the world, where the gamepad gets no tooltip.
+            Weapons::remember(numberAtEnd(sel.el->GetId()), picturesOf(sel.el), names);
+            break;
+        }
+        case PadKind::Potion:
+        {
+            area = Lang::tr("Trankplätze", "Potion slots");
+            place = std::format("{} {}", Lang::tr("Trankplatz", "Potion slot"), numberAtEnd(sel.el->GetId()) + 1);
+            if (sel.el->IsPseudoClassSet("selected"))
+            {
+                place += Lang::tr(", gewählt", ", chosen");
+            }
+            for (int i = 0; filled && !lines.empty() && i < sel.el->GetNumChildren(false); ++i)
+            {
+                Rml::Element* c = sel.el->GetChild(i);
+                const std::string n = c && c->IsClassSet("stack-count") ? Rmlx::text(c) : std::string();
+                if (!n.empty())
+                {
+                    lines.insert(lines.begin() + 1, std::format("{} {}", n, Lang::tr("Stück", "pieces")));
+                    break;
+                }
+            }
+            break;
+        }
+        case PadKind::Orb:
+            area = Lang::tr("Ausrüstung", "Equipment");
+            place = std::format("{} {}", Lang::tr("Orb-Satz", "Orb set"), numberAtEnd(sel.el->GetId()));
+            if (sel.el->IsPseudoClassSet("selected"))
+            {
+                place += Lang::tr(", gewählt", ", chosen");
+            }
+            lines.clear();
+            break;
+        case PadKind::Button:
+        {
+            area = Lang::tr("Filter und Knöpfe", "Filters and buttons");
+            place = Menu::controlName(sel.el->GetId());
+            if (place.empty())
+            {
+                place = Rmlx::text(sel.el);
+            }
+            if (place.empty())
+            {
+                place = sel.el->GetId();
+            }
+            place += std::format(", {}", sel.el->GetTagName() == "tab" ? Lang::tr("Filter", "filter") : Lang::tr("Schaltfläche", "button"));
+            if (sel.el->IsPseudoClassSet("selected"))
+            {
+                place += Lang::tr(", gewählt", ", chosen");
+            }
+            if (sel.el->IsPseudoClassSet("disabled"))
+            {
+                place += Lang::tr(", nicht verfügbar", ", not available");
+            }
+            lines.clear();
+            break;
+        }
+        case PadKind::Cell:
+        {
+            area = gridNameOf(sel.doc);
+            int row = 0;
+            int col = 0;
+            if (std::sscanf(sel.el->GetId().c_str(), "cell-%d-%d", &row, &col) != 2)
+            {
+                return;
+            }
+            place = cellName(col, row);
+            Grid g;
+            const bool taken = readGrid(g, sel.doc == traderDocument() ? Trader : Backpack) && itemAt(g, col, row);
+            Rml::Element* over = sel.doc->GetElementById("highlight-overlay");
+            if (over && over->GetClassNames().find("negative") != std::string::npos)
+            {
+                place += Lang::tr(", passt nicht", ", does not fit");
+            }
+            else
+            {
+                place += taken ? Lang::tr(", belegt", ", taken") : Lang::tr(", frei", ", free");
+            }
+            lines.clear();
+            break;
+        }
+        default:
+            break;
+        }
+        if (sel.kind == PadKind::Slot || sel.kind == PadKind::Weapon || sel.kind == PadKind::Potion)
+        {
+            if (carried && sel.el->IsClassSet("usable"))
+            {
+                place += Lang::tr(", passt", ", fits");
+            }
+            if (lines.empty())
+            {
+                lines.push_back(empty);
+            }
+        }
+        if (!place.empty())
+        {
+            lines.insert(lines.begin(), place);
+        }
+        const std::string text = Tooltip::join(lines);
+        g_padRepeat = text;
+        bool interrupt = g_padQuiet == 0;
+        if (area != g_padArea)
+        {
+            g_padArea = area;
+            Speech::say(area, interrupt, "area");
+            interrupt = false;
+        }
+        Speech::say(text, interrupt, "item");
+        cancelCompare();
+        if (sel.kind == PadKind::Item && !carried)
+        {
+            g_equippedFrames = 30;      // the equipped counterpart when the game compares
+            g_equippedAnnounce = false;
+            g_equippedLast.clear();
+            g_equippedStable = 0;
+        }
+    }
+
     void watchCarrying()
     {
         const bool now = carrying();
@@ -838,6 +1394,10 @@ namespace
         if (now)
         {
             g_carriedName = g_lastName;
+            if (const std::string art = Smith::carriedArtName(); !art.empty())
+            {
+                g_carriedName = art;   // a forge art of the blacksmith, not the item last said
+            }
             g_fromArea = g_area;
             g_fromCell = cell();
             g_fromSlot = g_slot;
@@ -956,6 +1516,11 @@ bool Inventory::atSmith()
     return g_open && g_area == Forge;
 }
 
+bool Inventory::atCombomaster()
+{
+    return g_open && g_area == Runes;
+}
+
 std::string Inventory::carriedName()
 {
     return g_carriedName;
@@ -963,14 +1528,18 @@ std::string Inventory::carriedName()
 
 bool Inventory::sayCurrent()
 {
-    if (!ownsArrows() || g_area == Forge)
+    if (!ownsArrows() || g_area == Forge || g_area == Runes)
     {
         return false;
+    }
+    if (World::inputDevice() == 1 && (Combomaster::padSelected() || Smith::padSelected()))
+    {
+        return false;   // the game's selection is in the rune exchange: its line
     }
     if (World::inputDevice() == 1)
     {
         // With the gamepad: what the game's own selection is on.
-        Speech::say(g_padSaid.empty() ? Lang::tr("leer", "empty") : g_padSaid, true, "item");
+        Speech::say(g_padRepeat.empty() ? Lang::tr("leer", "empty") : g_padRepeat, true, "item");
         return true;
     }
     if (g_area == Backpack || g_area == Trader)
@@ -1029,8 +1598,8 @@ void Inventory::frame()
     }
     else
     {
-        g_padSaid.clear();
-        g_padLast.clear();
+        padReset();
+        g_padWornKnown = false;
         watchTip();
     }
     watchEquipped();
@@ -1107,6 +1676,11 @@ void Inventory::frame()
     if (g_area == Forge)
     {
         Smith::keys();
+        return;
+    }
+    if (g_area == Runes)
+    {
+        Combomaster::keys();
         return;
     }
     if (g_area == Buttons)

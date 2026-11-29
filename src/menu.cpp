@@ -293,6 +293,7 @@ namespace
             {"ingame_WorldMap", "Weltkarte", "World map"},
             {"ingame_PlayerChest", "Spielertruhe", "Player chest"},
             {"trader_items", "Händler", "Trader"},
+            {"trader_Topbar", "Händler", "Trader"},
             {"trader_blacksmith", "Schmied", "Blacksmith"},
             {"trader_combomaster", "Runentausch", "Rune exchange"},
             {"trader_horsetrader", "Pferdehändler", "Horse trader"},
@@ -1167,7 +1168,8 @@ namespace
             if (t != before)
             {
                 before = t;
-                if (announceChanges && known && !t.empty())
+                // The log book reads its page itself (with the description in it).
+                if (announceChanges && known && !t.empty() && !Logbook::active())
                 {
                     Speech::say(t, false, "description");
                 }
@@ -1712,6 +1714,11 @@ namespace
 bool Menu::active()
 {
     return g_active;
+}
+
+std::string Menu::controlName(const std::string& id)
+{
+    return iconName(id);
 }
 
 bool Menu::typing()

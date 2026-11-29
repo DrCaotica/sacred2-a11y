@@ -38,6 +38,10 @@ namespace GameData
     const std::string& blueprintText(uint32_t id);
 
     bool questGiver(uint32_t taskId);
+    // What a person does for the hero, by the creature's id (creatures.txt, the creature's name there:
+    // "Helf_interact_combatmaster"): "Kombomeister", "Schmied", "Goldschmied", "Pferdehändler", "Händler". Empty for
+    // everybody else.
+    std::string job(uint32_t creatureId);
     // The quests a task creature gives (as questgiver) and those reported to it (reportcompletion_to, or the giver
     // when the quest names nobody else).
     struct CreatureQuests
@@ -67,6 +71,8 @@ namespace GameData
     };
     // Null when the quest is unknown.
     const Quest* quest(uint32_t id);
+    // The quests that come after this one: those that name it as a precondition (precond_quest: quest_dbid).
+    const std::vector<uint32_t>& followers(uint32_t id);
     // Where a task creature / task item is placed by the tables (createTaskCreature / createTaskItem).
     bool taskCreaturePlace(uint32_t id, Place& out);
     bool taskItemPlace(uint32_t id, Place& out);

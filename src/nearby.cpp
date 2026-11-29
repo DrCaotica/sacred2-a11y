@@ -1,5 +1,6 @@
 #include "nearby.h"
 #include "directions.h"
+#include "gamedata.h"
 #include "guide.h"
 #include "keys.h"
 #include "lang.h"
@@ -21,6 +22,7 @@ namespace
     // What a seeing player has around him: 30 m around the hero, and whatever else is on the screen (as the sounds). Creatures far
     // above or below (on a cliff, in a cellar) are left out.
     constexpr double kRange = 1200.0;
+    constexpr double kEnemyRange = 1600.0;
     constexpr double kHeightRange = 400.0;
     // Said as "oben" / "unten" from here on (about 3 m).
     constexpr double kHeightSaid = 120.0;
@@ -33,6 +35,7 @@ namespace
     Group g_group = All;
     uint32_t g_cursorRef = 0;      // the creature under the cursor (by its ref, which stays while it lives)
     bool g_hasCursor = false;
+    ULONGLONG g_cursorTick = 0;    // when the cursor was last put on something
 
     const char* groupName(Group g)
     {
@@ -89,6 +92,11 @@ namespace
             const double dz = cr.active ? cr.at.z - h.z : 0.0;
             // A cave lies under the same place as the land above it: only the hero's own level counts.
             if ((d > kRange && !onScreen(cr.at)) || std::abs(dz) > kHeightRange || cr.layer != hp.sz)
+            {
+                continue;
+            }
+            // Enemies only as far as they sound (40 m): the screen can reach 150 m, and the list held 108 of them.
+            if (cr.hostile && d > kEnemyRange)
             {
                 continue;
             }
@@ -171,6 +179,18 @@ namespace
     std::string describe(const Entry& e, size_t index, size_t count)
     {
         std::string s = e.c.name;
+        if (!e.thing && !e.c.hostile && !e.c.mine)
+        {
+            // A combo master, a blacksmith, a trader ... by what the creature is in the game's tables.
+            if (const std::string job = GameData::job(e.c.creatureId); !job.empty() && e.c.name.find(job) == std::string::npos)
+            {
+                s += ", " + job;
+            }
+        }
+        if (!e.thing && !e.c.hostile && WorldSounds::hasQuest(e.c.taskId))
+        {
+            s += ", Quest";   // a quest to take from this person, or one to report to them
+        }
         if (e.c.hostile)
         {
             s += std::string(", ") + Lang::tr("Gegner", "enemy");
@@ -243,6 +263,7 @@ namespace
         const size_t at = static_cast<size_t>((i % static_cast<int>(n) + static_cast<int>(n)) % static_cast<int>(n));
         g_cursorRef = list[at].c.ref;
         g_hasCursor = true;
+        g_cursorTick = GetTickCount64();
         const std::string text = describe(list[at], at, n);
         Speech::say(prefix.empty() ? text : prefix + ". " + text, true, reason);
     }
@@ -429,6 +450,12 @@ void Nearby::select(uint32_t ref)
 {
     g_cursorRef = ref;
     g_hasCursor = true;
+    g_cursorTick = GetTickCount64();
+}
+
+unsigned long long Nearby::selectedAt()
+{
+    return g_hasCursor ? g_cursorTick : 0;
 }
 
 bool Nearby::selectedThing(World::Vec3& at, std::string& name)

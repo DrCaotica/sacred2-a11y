@@ -20,4 +20,8 @@ namespace Order
     // Ends an order under way (the key was let go).
     void stop();
     bool active();
+    // The target of the game's own gamepad command (Cross / R1: attack, talk, open), as the game last stored it for
+    // the hero: its ref and kind (2 creature or item, 1 thing of the world list) and when (GetTickCount64). False
+    // when none was seen.
+    bool padTarget(uint32_t& ref, int& kind, unsigned long long& tick);
 }

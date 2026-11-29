@@ -167,7 +167,7 @@ Neustart des Spiels. Mit einer echten Raumklang-Anlage konnte das noch nicht ang
 | Klang | Wofür |
 |---|---|
 | `NPC.wav` | Figuren, mit denen man sprechen kann (Aufgaben-Figuren, der Trägersklave), und Pferde. Tiere bleiben still. |
-| `NPC-Quest.wav` | Figuren, die **jetzt** eine Quest für dich haben (im Spiel „!“) oder bei denen du eine erledigte Quest abgeben kannst („?“); die Mod fragt dafür den Quest-Zustand des Spiels ab |
+| `NPC-Quest.wav` | Figuren, die **jetzt** eine Quest für dich haben (im Spiel „!“) oder bei denen du eine erledigte Quest abgeben kannst („?“); die Mod fragt dafür den Quest-Zustand des Spiels ab. Dieselben Figuren heißen in der Umgebungsliste und beim Hinweis „Reden“ mit dem Zusatz „Quest“ („Markus, Quest, Norden, 14 Meter“). Mit dem Gamepad sagt die Mod nach Kreuz außerdem, wen das Spiel angesprochen hat |
 | `Enemy.wav` | Gegner |
 | zwei kurze, aufsteigende Töne (eigene Datei möglich: `Enemy_InRange.wav`) | Gegner **in Reichweite der Fernwaffe**: Mit Bogen, Blasrohr oder Energiewaffe (13 Meter), Wurfwaffe (7,5 Meter) oder Magierstab (8 Meter) in der Hand klingt ein Gegner so, sobald die Heldin ihn von ihrem Platz aus treffen kann, ohne einen Schritt zu tun. Mit Nahkampfwaffe gibt es diesen Ton nicht. |
 | `Chest.wav` | Truhen und Fässer, die noch nicht geöffnet sind |
@@ -452,15 +452,18 @@ neue Belegung angesagt. Escape bricht ab.
 ## Gamepad
 
 Das Spiel führt die Menüs selbst mit dem Gamepad. Die Mod liest vor, was den Fokus bekommt, und nimmt die Richtungen
-des Steuerkreuzes wie die Pfeiltasten (alle Elemente der Reihe nach).
+des Steuerkreuzes wie die Pfeiltasten (alle Elemente der Reihe nach). In den Fenstern des Spiels (Inventar,
+Kampfkünste, Charakterwerte, Logbuch) bewegt das Steuerkreuz dagegen die Auswahl des Spiels, und die Mod sagt an,
+worauf sie steht.
 
-Stand 27.11.2026, geprüft mit einem Test-Gamepad (nicht mit einem echten):
+Stand 29.11.2026, geprüft mit einem Test-Gamepad (nicht mit einem echten):
 
 - Solange das Spiel vom Gamepad gesteuert wird, schickt die Mod keine Mausereignisse (sonst schaltet das Spiel auf
   Maus um, baut seine Fenster neu und stürzt beim nächsten Mausereignis ab).
 - **Inventar, Händlerware, Truhe:** Das Spiel hat mit dem Gamepad eine eigene Auswahl (Steuerkreuz) und zeigt deren
-  Tooltip. Die Mod liest ihn bei jeder Änderung vor, mit den Tasten des Gamepads („Kreuz: Benutzen“, „Dreieck:
-  Ablegen“; die Namen kommen aus den Tastensymbolen, die das Spiel gerade zeigt).
+  Tooltip. Die Mod sagt den Platz und liest den Tooltip vor, mit den Tasten des Gamepads („Kreuz: Benutzen“,
+  „Dreieck: Ablegen“; die Namen kommen aus den Tastensymbolen, die das Spiel gerade zeigt). Einzelheiten unten bei
+  „Inventar mit dem Gamepad“. Händler und Truhe sind mit dem Gamepad noch nicht im Spiel geprüft.
 - **Wechsel zwischen Gamepad und Tastatur bei offenem Fenster:** Hier hat das Spiel einen Fehler, der es beenden
   konnte („pure virtual function call“). Die Mod fängt ihn ab; im Log steht dann eine Zeile „Guard: …“.
 - **Noch nicht für das Gamepad gebaut:** der Angriff auf den in der Umgebungsliste gewählten Eintrag (Kreuz nimmt
@@ -492,6 +495,119 @@ Charakterwerte, Logbuch); R3 + Viereck, Kreis, Dreieck und Steuerkreuz rechts ge
 
 Abschalten: `[Gamepad] Modifier=0` in `Sacred2A11y.ini`.
 
+### Schmied: Schmiedekünste einschmieden
+
+Im Spiel geprüft am 29.11.2026 beim Meisterschmied (Tastatur und Test-Gamepad). Sein Fenster hat die Reiter
+Inventar, Kaufen und Schmied; der Schmied steht rechts neben dem Rucksack.
+
+So geht es: einen Gegenstand in den Gegenstandsplatz legen, eine der drei Schmiedekünste (Schärfen, Härten,
+Veredeln) aufnehmen, auf einen Sockel des Gegenstands legen, dann „Schmieden“ für den angesagten Preis. Danach liegt
+der Gegenstand wieder im Rucksack, die Mod sagt „Geschmiedet: 588 Gold, jetzt 5894 Gold“.
+
+**Welcher Sockel was nimmt** (die Mod sagt es bei jedem Sockel dazu):
+- Schadenskanal: nur Trophäen, **keine Schmiedekunst**. Ein Gegenstand, der nur Schadenskanäle hat, lässt sich
+  einlegen, aber nicht schmieden; die Mod sagt dann „Kein Sockel dieses Gegenstands nimmt eine Schmiedekunst“.
+- Bronze: Runen und Schmiedekünste. Silber: dazu Ringe. Gold: dazu Amulette.
+- Welche Sockel ein Gegenstand hat, steht in seinem Tooltip („2 Sockel: Silber leer, Schadenskanal leer“).
+
+**Gamepad**
+- Die Auswahl steht beim Öffnen auf dem Gegenstandsplatz. Links davon liegen die drei Schmiedekünste
+  untereinander, rechts die Sockel untereinander, unten „Schmieden“ und „Auf Wiedersehen“.
+- Kreuz auf dem leeren Gegenstandsplatz wechselt in den Rucksack. Dort Kreuz auf dem Gegenstand: Er hängt am
+  Zeiger, das Spiel springt zurück; noch einmal Kreuz legt ihn hinein.
+- Steuerkreuz links zu den Schmiedekünsten, Kreuz nimmt eine auf („Aufgenommen: Schmiedekunst Härten“; die Sockel
+  werden mit „passt“ / „passt nicht“ angesagt). Steuerkreuz rechts zu den Sockeln (hoch / runter zwischen ihnen),
+  Kreuz legt die Kunst hinein.
+- Steuerkreuz runter bis „Schmieden, Preis … Gold“, Kreuz schmiedet.
+- R3 + L2 / R2 geht durch alle Zeilen (auch die neuen Werte des Gegenstands, die die Auswahl des Spiels nicht
+  erreicht), R3 + Steuerkreuz hoch wiederholt.
+
+**Tastatur**
+- Im Rucksack Enter auf dem Gegenstand, Tab bis „Schmied“, Enter auf dem Gegenstandsplatz.
+- Pfeil runter zu einer Schmiedekunst, Enter nimmt sie auf; Pfeil hoch zum Sockel, Enter legt sie hinein.
+- Pfeil runter bis „Schmieden, Preis … Gold“, Enter schmiedet.
+- Enter auf einem belegten Sockel schmiedet aus (zweimal Enter: die Gegenstände der anderen Sockel gehen verloren).
+
+### Kombomeister: Runentausch
+
+Der Kombomeister (in der Umgebungsliste „Zamanar, Kombomeister“, im Hinweis „Händler: Zamanar, Kombomeister“)
+tauscht Runen: Du gibst bis zu vier eigene Runen ab, wählst die Rune, die du haben willst, nach Klasse, Aspekt und
+Kampfkunst und kaufst sie. Je mehr Runen du abgibst, desto billiger: mit einer Rune 125.000 Gold, mit zwei 25.000,
+mit drei 5.000 (im Spiel gesehen am 29.11.2026; vier Runen nicht ausprobiert). Sein Fenster hat drei Reiter:
+Inventar, Kaufen (seine Ware) und Kombomeister (der Runentausch, rechts neben dem Rucksack).
+
+Die Mod liest den Runentausch als Liste mit neun Zeilen: Runenplatz 1 bis 4, Klasse, Aspekt, Kampfkunst, Kaufen
+mit Preis, „Auf Wiedersehen“. Was sich ändert, wird angesagt („Runenplatz 1 von 4, Vertrauter. Kaufen:
+Befreiungsschlag für 125000 Gold, 1 Rune gegeben, zu teuer“), ein Kauf mit „Gekauft: Rune …, … Gold“.
+
+**Tastatur**
+- Im Rucksack Enter auf einer Rune nimmt sie auf. Tab wechselt zum Bereich „Runentausch“ (Rucksack, Ausrüstung,
+  Runentausch, Filter und Knöpfe). Enter auf einem leeren Runenplatz legt sie hinein, Enter auf einem belegten
+  nimmt sie zurück.
+- Pfeil hoch / runter geht durch die Zeilen, Pos1 / Ende zur ersten / letzten.
+- Auf Klasse, Aspekt und Kampfkunst wählen Pfeil links / rechts die vorige / nächste; ein Wechsel der Klasse
+  setzt Aspekt und Kampfkunst neu, alles wird angesagt.
+- Enter auf „Kaufen“ kauft die Rune; die abgegebenen Runen sind danach weg.
+- Die Tasten 1 und 3 wechseln die Reiter des Fensters.
+
+**Gamepad**
+- L1 / R1 wechseln die Reiter. Auf dem Reiter Kombomeister bewegt das Steuerkreuz die Auswahl durch die
+  Runenplätze, die Pfeilknöpfe von Klasse, Aspekt und Kampfkunst und die Knöpfe unten.
+- Kreuz auf einem leeren Runenplatz wechselt in den Rucksack. Dort Kreuz auf einer Rune („Kreuz: Transferieren“):
+  Sie hängt am Zeiger, und das Spiel springt zurück zum Runenplatz. Noch einmal Kreuz legt sie hinein. Kreuz auf
+  einem belegten Platz nimmt sie zurück.
+- Kreuz auf einem Pfeilknopf wählt die vorige bzw. nächste Klasse, Aspekt oder Kampfkunst.
+- R3 + L2 / R2 geht durch alle neun Zeilen der Mod, R3 + Steuerkreuz hoch wiederholt die Zeile.
+
+### Waffen, Kampfkünste und Tränke mit dem Gamepad
+
+Im Spiel geprüft am 29.11.2026 mit dem Test-Gamepad.
+
+- **L2 kurz:** nächster Waffenplatz. Die Mod sagt den Platz und die Waffe („Waffe 2: Rundschild und Schwert“). Am
+  Gamepad zeigt das Spiel dafür keinen Tooltip: Die Mod nennt den genauen Namen, wenn du den Waffenplatz in dieser
+  Sitzung schon einmal im Inventar angesteuert hast, sonst ein allgemeines Wort für die Art der Waffe.
+- **L2 halten und eine zweite Taste kurz drücken** wählt den Waffenplatz direkt: R1 = Waffe 1, Dreieck = Waffe 2,
+  Kreis = Waffe 3, Kreuz = Waffe 4, Viereck = Waffe 5 (gesperrte Plätze tun nichts). **Erst die zweite Taste
+  loslassen, dann L2.**
+- **Kreuz** greift mit der Waffe an.
+- **R2 kurz:** nächste Kampfkunst („Kampfkunst 2: Befreiungsschlag“). **Viereck** löst die gewählte Kampfkunst aus.
+- **R2 halten und eine zweite Taste kurz drücken** wählt eine Kampfkunst für die Dauer des Haltens: L1 = Kampfkunst
+  1, Dreieck = 2, Kreis = 3, Kreuz = 4, Viereck = 5. Beim Loslassen von R2 springt die Wahl auf die vorige zurück
+  (beides wird angesagt). Ob die Kunst dabei gleich ausgelöst wird, ist ohne Gegner nicht geprüft.
+- **Steuerkreuz rechts:** Buff an oder aus. **Steuerkreuz hoch:** Göttliche Gabe.
+- **Steuerkreuz links kurz:** nimmt den gewählten Trank (im Inventar der Trankplatz mit „gewählt“).
+- **Steuerkreuz links halten und eine zweite Taste kurz drücken** nimmt den Trank dieses Platzes sofort und macht
+  ihn zum gewählten: Kreis = Trankplatz 1, Kreuz = 2, Dreieck = 3, Viereck = 4, R1 = 5, L1 = 6. **Die zweite Taste
+  nur antippen:** Bleibt sie gedrückt, nimmt das Spiel etwa vier Tränke pro Sekunde. Ein Heiltrank wird bei voller
+  Gesundheit nicht verbraucht.
+
+### Inventar mit dem Gamepad: Ausrüstung anlegen und wechseln
+
+Create öffnet das Inventar, Kreis schließt es. Das Steuerkreuz bewegt die Auswahl des Spiels; die Mod sagt jeden
+Schritt an. Links liegt der Rucksack, rechts davon die Ausrüstung (Rüstungsteile, Ringe, Amulette, darunter die
+Orb-Sätze), weiter rechts unten die Waffenplätze und die Trankplätze, unter dem Rucksack die Knöpfe. Beim Wechsel
+nennt die Mod den Bereich („Ausrüstung“, „Waffenplätze“, „Trankplätze“, „Rucksack“).
+
+- **Im Rucksack** springt die Auswahl von Gegenstand zu Gegenstand; leere Felder überspringt das Spiel. Angesagt wird
+  der Tooltip, am Ende Zeile und Spalte.
+- **Ausrüstungsplätze** werden mit Namen angesagt: „Helm, leer“ oder „Brust, Tunika, …“. Ebenso „Waffenplatz 1,
+  aktiv, …“ (bei Waffe und Schild beide, getrennt durch „dazu“) und „Trankplatz 4, leer“.
+- Bewegt ein Druck aufs Steuerkreuz nichts, sagt die Mod „Rand“.
+- **Anlegen: Kreuz kurz** auf einem Gegenstand im Rucksack (der Tooltip nennt dann „Kreuz: Ausrüsten“). Das Spiel
+  legt ihn an den passenden Platz; was dort war, liegt danach an seiner Stelle im Rucksack. Die Mod sagt „Angelegt:
+  Armschienen, Arme“ und danach den Gegenstand, der jetzt unter der Auswahl liegt (das alte Teil). Fehlt „Kreuz:
+  Ausrüsten“ im Tooltip, kann die Heldin den Gegenstand nicht anlegen. Bei Tränken heißt es „Kreuz: Benutzen“.
+- **Gezielt ablegen: Kreuz halten** (etwa eine Sekunde) nimmt den Gegenstand auf („Aufgenommen: …“). Dann wandert die
+  Auswahl im Rucksack Feld für Feld („Zeile 12, Spalte 9, frei“ oder „belegt“) und springt von dort zu den Plätzen,
+  die den Gegenstand nehmen („Waffenplatz 2, passt, …“). Kreuz legt ihn dort ab, Kreis legt ihn zurück.
+- **Ein angelegtes Teil ohne Ersatz ausziehen:** noch offen. Der Tooltip auf dem Platz nennt „Kreuz: Halten:
+  Bewegen“, im Test mit dem Test-Gamepad nahm gehaltenes Kreuz das Teil dort aber nicht auf. Sicher geht der Tausch:
+  das neue Teil im Rucksack mit Kreuz anlegen.
+- **Dreieck** wirft den Gegenstand laut Tooltip auf den Boden, **Dreieck halten** zerlegt ihn (Schreddern); beides
+  ist nicht im Spiel geprüft. **L3** schaltet das Vergleichen um („Vergleichen an“ / „aus“); solange es an ist, folgt
+  nach dem Tooltip „Angelegt: …“ mit dem angelegten Gegenstück.
+- **R3 + Steuerkreuz hoch** wiederholt die letzte Ansage.
+
 ### Kampfkünste, Charakterwerte und Logbuch mit dem Gamepad
 
 Das Spielmenü öffnet man mit Create (Inventar); L1 / R1 wechseln zwischen Optionen, Attribute, Inventar, Weltkarte,
@@ -517,9 +633,12 @@ die erlernten Plätze und die wählbaren Fertigkeiten.
   voriger / nächster Wert der Liste der Mod, **R3 + L1 / R1** vorige / nächste Gruppe. Tooltips gibt es in dieser
   Liste mit dem Gamepad nicht.
 
-**Logbuch.** L2 / R2 wechseln zwischen Quests, Büchern und Statistik (wird angesagt). In den Quests sagt die Mod die
-vom Spiel gewählte Quest an und liest ihre Seite. **Kreuz** auf einer Quest wählt sie im Spiel, und die Führung der
-Mod folgt ihr („Ziel gesetzt: …“).
+**Logbuch.** L2 / R2 wechseln zwischen Quests, Büchern und Statistik (wird angesagt). In den Quests bewegt das
+Steuerkreuz die Auswahl; die Mod sagt jede Quest mit Stand und Nummer an („Michel, der Schmiedelehrling,
+Questreihe: Tutorial Schmied, 6 von 14“). Der Text rechts daneben gehört im Spiel immer zur zuletzt geöffneten
+Quest (sie wird mit „geöffnet“ angesagt), nicht zur gerade gewählten. **Kreuz** auf einer Quest öffnet sie: Die Mod
+liest dann ihre Seite (Schwierigkeit, Belohnung, Text, Ziele), und die Führung der Mod folgt ihr („Ziel gesetzt:
+…“).
 - Die Statistik und die Erfolge haben im Spiel keine Auswahl: **R3 + L2 / R2** geht durch die Liste der Mod,
   **R3 + L1 / R1** wechselt den Reiter, **R3 + Kreuz** wirkt wie Enter.
 

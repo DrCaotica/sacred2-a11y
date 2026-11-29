@@ -11,4 +11,6 @@ namespace Prompt
     // While the hint is shown: the creature it is about (the one under the mouse pointer; when the game has none
     // there, the nearest friendly one close to the hero). False when the hint is not shown or it is about a thing.
     bool subject(uint32_t& creatureRef);
+    // Since when the hint shown now has stood (GetTickCount64), 0 when none is shown.
+    unsigned long long since();
 }

@@ -57,7 +57,10 @@ namespace
     }
 
     // Where the tables put the nearest of these task creatures; `watch`: the figure itself once it is near.
-    bool toTablePlace(const std::vector<uint32_t>& tasks, const World::Vec3& hero, const std::string& title, uint32_t step)
+    // `what`: said after the quest's title, so that it is clear whom the way leads to ("Michel, der
+    // Schmiedelehrling: Questziel" is not the way back to Michel).
+    bool toTablePlace(const std::vector<uint32_t>& tasks, const World::Vec3& hero, const std::string& title, uint32_t step,
+        const char* what)
     {
         GameData::Place best;
         double bestD = 1e18;
@@ -82,7 +85,7 @@ namespace
         }
         LOG("QuestGuide: {} -> task creature {} at ({:.0f}, {:.0f}), {:.0f} m away", step, who, best.x, best.y,
             bestD / World::kUnitsPerMetre);
-        Guide::setPlace(toVec(best, hero), title, best.layer);
+        Guide::setPlace(toVec(best, hero), std::format("{}: {}", title, what), best.layer);
         g_watch = {Guide::serial(), tasks, title};
         return true;
     }
@@ -117,7 +120,7 @@ void QuestGuide::frame()
     }
 }
 
-bool QuestGuide::track(uint32_t entry, uint32_t step, const std::string& title)
+bool QuestGuide::track(uint32_t entry, uint32_t step, const std::string& title, const std::vector<bool>& done)
 {
     g_watch = {};
     World::Pos hp;
@@ -126,16 +129,37 @@ bool QuestGuide::track(uint32_t entry, uint32_t step, const std::string& title)
         return false;
     }
     const World::Vec3 hero = World::global(hp);
-    const GameData::Quest* q = GameData::quest(step);
-    if (!q)
+    const GameData::Quest* known = GameData::quest(step);
+    if (!known)
     {
-        q = GameData::quest(entry);
+        known = GameData::quest(entry);
     }
-    if (!q)
+    if (!known)
     {
         LOG("QuestGuide: quest {} / {} unknown", entry, step);
         return false;
     }
+    // Without the goals already done (the page's goals stand in the order of the tables' items / creatures).
+    GameData::Quest left = *known;
+    const auto drop = [&](std::vector<uint32_t>& ids, const char* what) {
+        if (ids.empty() || ids.size() != done.size())
+        {
+            return;
+        }
+        std::vector<uint32_t> keep;
+        for (size_t i = 0; i < ids.size(); ++i)
+        {
+            if (!done[i])
+            {
+                keep.push_back(ids[i]);
+            }
+        }
+        LOG("QuestGuide: {} of {} {} of step {} are done", ids.size() - keep.size(), ids.size(), what, step);
+        ids = std::move(keep);
+    };
+    drop(left.items, "items");
+    drop(left.creatures, "creatures");
+    const GameData::Quest* q = &left;
     const QuestState::State state = QuestState::of(step);
     LOG("QuestGuide: entry {} step {}: state {} / {}", entry, step, static_cast<int>(QuestState::of(entry)),
         static_cast<int>(state));
@@ -143,6 +167,61 @@ bool QuestGuide::track(uint32_t entry, uint32_t step, const std::string& title)
     if (q->reportTo) people.push_back(q->reportTo);
     if (q->giver) people.push_back(q->giver);
     World::Creature c;
+    // A step that is over (the entry reads "gelöst"): its places hold nothing any more - the start quest "Zurück!"
+    // led to where its last step had been. What comes after it instead: a quest under way that names this one as
+    // its precondition is followed; one that is offered now is a new task to fetch from its giver.
+    if (state == QuestState::Won || state == QuestState::Lost)
+    {
+        static int depth = 0;
+        std::vector<uint32_t> after = GameData::followers(step);
+        if (entry != step)
+        {
+            const std::vector<uint32_t>& more = GameData::followers(entry);
+            after.insert(after.end(), more.begin(), more.end());
+        }
+        // Under way first.
+        for (uint32_t f : after)
+        {
+            const QuestState::State st = QuestState::of(f);
+            const bool running = st == QuestState::TaskNotFulfilled || st == QuestState::Accepted || st == QuestState::TaskAwaiting ||
+                                 st == QuestState::TaskFulfilled;
+            if (running && depth < 4)
+            {
+                LOG("QuestGuide: step {} is over; quest {} follows it and is under way (state {})", step, f, static_cast<int>(st));
+                ++depth;
+                const bool ok = track(entry, f, title, {});
+                --depth;
+                if (ok)
+                {
+                    return true;
+                }
+            }
+        }
+        for (uint32_t f : after)
+        {
+            const QuestState::State st = QuestState::of(f);
+            const GameData::Quest* next = GameData::quest(f);
+            if ((st != QuestState::PrecondsFulfilled && st != QuestState::PreTaskDialog) || !next || !next->giver)
+            {
+                continue;
+            }
+            LOG("QuestGuide: step {} is over; quest {} follows it and is offered by task creature {}", step, f, next->giver);
+            const std::vector<uint32_t> giver{next->giver};
+            if (nearestCreature(giver, hero, c))
+            {
+                Guide::setCreature(c.ref, c.at, std::format("{}: {}, {}", title, Lang::tr("nächster Auftrag", "next task"), c.name), c.layer);
+                return true;
+            }
+            if (toTablePlace(giver, hero, title, f, Lang::tr("nächster Auftrag, dort mit dem Auftraggeber reden", "next task, talk to its giver there")))
+            {
+                return true;
+            }
+        }
+        LOG("QuestGuide: step {} is over and nothing that follows it is offered or under way ({} followers)", step, after.size());
+        Speech::say(std::format("{}: {}", title, Lang::tr("gelöst, die Mod kennt kein weiteres Ziel dazu", "solved, the mod knows no further target for it")),
+            true, "guide");
+        return true;
+    }
     // 0. Done and to be reported: the one to report to (or the giver) first.
     if (state == QuestState::TaskFulfilled)
     {
@@ -152,7 +231,7 @@ bool QuestGuide::track(uint32_t entry, uint32_t step, const std::string& title)
             Guide::setCreature(c.ref, c.at, std::format("{}: {}", title, c.name), c.layer);
             return true;
         }
-        if (toTablePlace(people, hero, title, step))
+        if (toTablePlace(people, hero, title, step, Lang::tr("Abgabe", "report")))
         {
             return true;
         }
@@ -170,7 +249,7 @@ bool QuestGuide::track(uint32_t entry, uint32_t step, const std::string& title)
                 Guide::setCreature(to.ref, to.at, std::format("{}: {}", title, to.name), to.layer);
                 return true;
             }
-            if (toTablePlace(people, hero, title, step))
+            if (toTablePlace(people, hero, title, step, Lang::tr("Abgabe", "report")))
             {
                 return true;
             }
@@ -189,7 +268,10 @@ bool QuestGuide::track(uint32_t entry, uint32_t step, const std::string& title)
             places.push_back(p);
         }
     }
-    places.insert(places.end(), q->areas.begin(), q->areas.end());
+    if (known->items.empty() || !q->items.empty())   // (all items found: not on to a place of the step, but to report)
+    {
+        places.insert(places.end(), q->areas.begin(), q->areas.end());
+    }
     if (!places.empty())
     {
         const GameData::Place* best = nullptr;
@@ -204,13 +286,13 @@ bool QuestGuide::track(uint32_t entry, uint32_t step, const std::string& title)
             }
         }
         LOG("QuestGuide: {} -> place ({:.0f}, {:.0f})", step, best->x, best->y);
-        Guide::setPlace(toVec(*best, hero), title, best->layer);
+        Guide::setPlace(toVec(*best, hero), std::format("{}: {}", title, Lang::tr("Questziel", "quest target")), best->layer);
         return true;
     }
     // 4. Under way: the quest's creatures where the tables put them (not near enough to exist yet: a missing son, a
     // beast to kill); before the giver, who has nothing more to say.
     const bool offered = state == QuestState::PrecondsAwaiting || state == QuestState::PrecondsFulfilled;
-    if (!offered && toTablePlace(q->creatures, hero, title, step))
+    if (!offered && toTablePlace(q->creatures, hero, title, step, Lang::tr("Questziel", "quest target")))
     {
         return true;
     }
@@ -221,7 +303,7 @@ bool QuestGuide::track(uint32_t entry, uint32_t step, const std::string& title)
         Guide::setCreature(c.ref, c.at, std::format("{}: {}", title, c.name), c.layer);
         return true;
     }
-    if (toTablePlace(people, hero, title, step) || toTablePlace(q->creatures, hero, title, step))
+    if (toTablePlace(people, hero, title, step, Lang::tr("Abgabe", "report")) || toTablePlace(q->creatures, hero, title, step, Lang::tr("Questziel", "quest target")))
     {
         return true;
     }

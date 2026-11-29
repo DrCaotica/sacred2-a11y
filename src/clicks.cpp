@@ -144,6 +144,23 @@ namespace
         return g_anywhere || (World::toScreen({c.at.x, c.at.y, c.at.z + kBodyHeight}, nx, ny) && onScreen(nx, ny));
     }
 
+    // What J acts on when both are there: the entry chosen in the list, or the person the game's hint ("Reden") is
+    // about - whichever came last. A hint that appeared after the entry was chosen wins: the list's cursor stays
+    // where it was put (a chest opened minutes ago), and J went there instead of to the person in front of the hero.
+    bool chosenInList(uint32_t& chosen)
+    {
+        if (!Nearby::selected(chosen))
+        {
+            return false;
+        }
+        uint32_t hinted = 0;
+        if (Prompt::subject(hinted) && hinted != chosen && Prompt::since() > Nearby::selectedAt())
+        {
+            return false;
+        }
+        return true;
+    }
+
     // `only`: the creature held on to while the key stays down (0: choose anew).
     std::optional<World::Creature> findTarget(uint32_t only)
     {
@@ -155,7 +172,7 @@ namespace
         const World::Vec3 h = World::global(hp);
         std::vector<World::Creature> all = World::creatures();
         uint32_t chosen = only;
-        if (only || Nearby::selected(chosen))
+        if (only || chosenInList(chosen))
         {
             for (const World::Creature& c : all)
             {
@@ -170,7 +187,7 @@ namespace
             return std::nullopt;   // gone (dead) or off the screen: the next press chooses again
         }
         // Nothing chosen, but the game's interaction hint is shown ("Aktivieren", "Sprechen"): the person it is about.
-        if (uint32_t hinted = 0; !Nearby::selected(chosen) && Prompt::subject(hinted))
+        if (uint32_t hinted = 0; !chosenInList(chosen) && Prompt::subject(hinted))
         {
             for (const World::Creature& c : all)
             {
@@ -215,7 +232,7 @@ namespace
             t.creatureId = kThing;
             return t;
         };
-        if (Nearby::selected(chosen) && Nearby::selectedThing(at, name) && visibleAt(at, kThingHeight))
+        if (chosenInList(chosen) && Nearby::selectedThing(at, name) && visibleAt(at, kThingHeight))
         {
             if (otherSide())
             {
@@ -424,7 +441,7 @@ namespace
     void press(Button& b, bool afterHint = false)
     {
         uint32_t chosen = 0;
-        if (!afterHint && !Menu::active() && b.vk == 'J' && !Nearby::selected(chosen) && Prompt::underPointer())
+        if (!afterHint && !Menu::active() && b.vk == 'J' && !chosenInList(chosen) && Prompt::underPointer())
         {
             stirPointer();
             g_hintClick = 4;

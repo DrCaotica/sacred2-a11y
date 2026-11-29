@@ -645,7 +645,7 @@ namespace
         return true;
     }
 
-    NavGraph::Result search(const World::Vec3& from, const World::Vec3& target, int layer)
+    NavGraph::Result search(const World::Vec3& from, const World::Vec3& target, int layer, bool fineFirst)
     {
         NavGraph::Result r;
         World::Vec3 to = target;
@@ -683,7 +683,7 @@ namespace
         }
         // 1. Near: straight there on the fine grid.
         const double straight = flat(from, to);
-        if (straight <= kLocal)
+        if (fineFirst && straight <= kLocal)
         {
             std::vector<World::Vec3> cells;
             double gap = 0;
@@ -919,6 +919,31 @@ namespace
         }
         r.found = true;
         return r;
+    }
+
+    // The fine grid's cells are 0.6 m apart and do not get into a passage narrower than that: a chest in a cave stood
+    // at the end of a nook half a metre wide, the grid's way ended at the wall 2.4 m before it, and the guide led
+    // into the wall. The game's own waypoints go into such a nook, so when the grid ends short of the target the
+    // graph is asked as well, and its way taken when its last waypoint lies nearer to the target.
+    NavGraph::Result search(const World::Vec3& from, const World::Vec3& target, int layer)
+    {
+        NavGraph::Result near = search(from, target, layer, true);
+        if (!near.found || near.gap < 60)
+        {
+            return near;
+        }
+        NavGraph::Result far = search(from, target, layer, false);
+        if (far.found && far.points.size() >= 3)
+        {
+            const double left = flat(far.points[far.points.size() - 2], far.points.back());
+            if (left < near.gap - 20)
+            {
+                LOG("NavGraph: the fine grid ends {:.0f} before the target, the graph's last waypoint {:.0f}: the graph's way",
+                    near.gap, left);
+                return far;
+            }
+        }
+        return near;
     }
 
     // ---- The worker ---------------------------------------------------------------------------------------------

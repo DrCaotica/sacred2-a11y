@@ -1,4 +1,6 @@
 #pragma once
+#include <string>
+
 namespace Rml { class Context; class Element; class ElementDocument; }
 
 // Menus: a cursor over the controls of the topmost menu document, moved with the keyboard (arrows; W/A/S/D outside
@@ -17,4 +19,6 @@ namespace Menu
     bool typing();
     // A key the game passes to RmlUi: the mod takes the directions while a menu is shown (true: not RmlUi's).
     bool takeGameKey(int key);
+    // The mod's name for a control that only shows a picture, by its id ("" when it has none).
+    std::string controlName(const std::string& id);
 }
