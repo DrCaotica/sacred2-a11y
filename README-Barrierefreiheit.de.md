@@ -607,6 +607,9 @@ Im Spiel geprüft am 29.11.2026 mit dem Test-Gamepad.
   1, Dreieck = 2, Kreis = 3, Kreuz = 4, Viereck = 5. Beim Loslassen von R2 springt die Wahl auf die vorige zurück
   (beides wird angesagt). Ob die Kunst dabei gleich ausgelöst wird, ist ohne Gegner nicht geprüft.
 - **Steuerkreuz rechts:** Buff an oder aus. **Steuerkreuz hoch:** Göttliche Gabe.
+- **Steuerkreuz runter:** kurz gedrückt ruft das Reittier, **gedrückt gehalten** den Trägersklaven mit der
+  Spielertruhe (beides vom Spieler gemeldet, nicht mit dem Test-Gamepad nachgemessen). Die Mod sagt „Trägersklave da“
+  mit Richtung und Entfernung.
 - **Steuerkreuz links kurz:** nimmt den gewählten Trank (im Inventar der Trankplatz mit „gewählt“).
 - **Steuerkreuz links halten und eine zweite Taste kurz drücken** nimmt den Trank dieses Platzes sofort und macht
   ihn zum gewählten: Kreis = Trankplatz 1, Kreuz = 2, Dreieck = 3, Viereck = 4, R1 = 5, L1 = 6. **Die zweite Taste
