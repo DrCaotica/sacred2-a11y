@@ -35,6 +35,8 @@
 #include "smith.h"
 #include "combomaster.h"
 #include "padkeys.h"
+#include "padnav.h"
+#include "horsetrader.h"
 #include "testpad.h"
 
 #include <windows.h>
@@ -75,7 +77,8 @@ namespace
             Lang::detect();
             World::init();
             LOG("Pad: {} input actions of the game seen", Pad::registered());
-        Order::install();
+            Order::install();
+            PadNav::install();
             GameData::start();
             Cues::start(Util::gameDir() + L"\\Sacred2A11y\\Sounds", Config::settings.soundVolume);
             Cues::setObjectGain(Config::settings.objectVolume);
@@ -90,6 +93,10 @@ namespace
         if (TestPad::takeMockRequest())
         {
             Smith::mock();
+        }
+        if (TestPad::takeHorseMockRequest())
+        {
+            Horsetrader::mock();
         }
         Keys::poll();
         PadKeys::frame();
@@ -109,7 +116,7 @@ namespace
             {
                 Hud::sayLastMessage();
             }
-            else if (!Inventory::sayCurrent() && !Smith::sayCurrent() && !Combomaster::sayCurrent() && !Logbook::sayCurrent() && !CombatArts::sayCurrent() &&
+            else if (!Horsetrader::sayCurrent() && !Inventory::sayCurrent() && !Smith::sayCurrent() && !Combomaster::sayCurrent() && !Logbook::sayCurrent() && !CombatArts::sayCurrent() &&
                      !Attributes::sayCurrent())
             {
                 Menu::sayCurrent();
@@ -127,6 +134,7 @@ namespace
         Inventory::frame();
         Smith::frame();
         Combomaster::frame();
+        Horsetrader::frame();
         Logbook::frame();
         CombatArts::frame();
         Attributes::frame();

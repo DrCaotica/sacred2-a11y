@@ -10,4 +10,6 @@ namespace TestPad
     bool takeDumpRequest();
     // The blacksmith's mock-up was asked for through the file (once).
     bool takeMockRequest();
+    // The same for the horse trader's.
+    bool takeHorseMockRequest();
 }

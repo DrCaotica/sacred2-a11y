@@ -1,11 +1,13 @@
 #include "testpad.h"
 #include "config.h"
 #include "log.h"
+#include "rml.h"
 #include "util.h"
 
 #include <windows.h>
 #include <xinput.h>
 #include <detours/detours.h>
+#include <RmlUi/Core.h>
 
 #include <atomic>
 #include <cstdio>
@@ -18,6 +20,10 @@
 //   s <lx> <ly> <rx> <ry> <ms>      the sticks, -100..100
 //   d                               write a dump (as Ctrl+Shift+F6 does)
 //   m                               show / close the blacksmith's window as a mock-up (Smith::mock)
+//   p                               the horse trader's window as a mock-up (Horsetrader::mock): shown, another
+//                                   mount, closed
+//   h <x> <y>                       the UI's pointer there (RmlUi only, no mouse event of Windows)
+//   e <event> <id> <title>          an event of the UI to an element of the visible documents of that title
 // The file is read and deleted once per frame.
 namespace
 {
@@ -32,6 +38,7 @@ namespace
     std::atomic<DWORD> g_packet{1};
     bool g_dump = false;
     bool g_mock = false;
+    bool g_horseMock = false;
 
     DWORD WINAPI getStateHook(DWORD index, XINPUT_STATE* state)
     {
@@ -91,6 +98,13 @@ bool TestPad::takeDumpRequest()
     return d;
 }
 
+bool TestPad::takeHorseMockRequest()
+{
+    const bool m = g_horseMock;
+    g_horseMock = false;
+    return m;
+}
+
 bool TestPad::takeMockRequest()
 {
     const bool m = g_mock;
@@ -120,6 +134,34 @@ void TestPad::frame()
             g_buttons = buttons;
             g_buttonsUntil = GetTickCount64() + static_cast<ULONGLONG>(ms);
             LOG("TestPad: buttons {:x} for {} ms", buttons, ms);
+        }
+        else if (sscanf(line, "h %d %d", &lx, &ly) == 2)
+        {
+            // "h <x> <y>": tell RmlUi the pointer is there (context pixels; no mouse event of Windows)
+            if (Rml::Context* ctx = Rml::GetContext(0))
+            {
+                ctx->ProcessMouseMove(lx, ly, 0);
+                LOG("TestPad: pointer of the UI at {},{}", lx, ly);
+            }
+        }
+        else if (char ev[32], id[48], title[48]; sscanf(line, "e %31s %47s %47s", ev, id, title) == 3)
+        {
+            // "e <event> <element id> <document title>": send the element an event of the UI (mouseover, mouseout,
+            // click ...), in every visible document of that title
+            int sent = 0;
+            for (Rml::ElementDocument* d : Rmlx::visibleDocuments(title))
+            {
+                if (Rml::Element* el = d->GetElementById(id))
+                {
+                    el->DispatchEvent(Rml::String(ev), Rml::Dictionary());
+                    ++sent;
+                }
+            }
+            LOG("TestPad: event {} to #{} of {}: {} sent", ev, id, title, sent);
+        }
+        else if (line[0] == 'p')
+        {
+            g_horseMock = true;   // "p": the horse trader's window as a mock-up (Horsetrader::mock)
         }
         else if (line[0] == 'm')
         {

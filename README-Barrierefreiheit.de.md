@@ -268,8 +268,23 @@ an, bis man ihn wieder ausschaltet, auch wenn das Inventar zu ist; die linke Alt
 Spielwelt um, dort ohne Ansage. Nach einem Neustart des Spiels ist er aus. Die Mod nimmt beim Umschalten den
 Mauszeiger kurz vom Gegenstand und setzt ihn zurück, weil das Spiel die Anzeige sonst nicht immer erneuert.
 
+**Pferdehändler:** Sein Fenster zeigt immer ein Reittier. Die Mod sagt es beim Öffnen und bei jedem Wechsel an:
+Name, Level, Werte und Preis („…, Kaufen 1500 Gold“). Im Fenster stehen drei Elemente: „Reittier: Name, Auswahl“
+(Pfeil links / rechts blättert zum vorigen / nächsten Reittier), die Schaltfläche zum Kaufen und die zum Schließen.
+F6 wiederholt das gezeigte Reittier. Dieser Teil ist aus der Fensterdatei des Spiels gebaut und nur an einem
+nachgebauten Fenster geprüft; an einem echten Pferdehändler war mit der Mod noch niemand.
+
 In der Ausrüstung stehen am Ende die Waffenplätze 1–5 („Waffenplatz 2, Taste F2, aktiv, Aufspießer …“; gesperrte
 Plätze werden genannt). Ein aufgenommener Gegenstand lässt sich dort mit Enter ablegen.
+
+**Reliquien:** Reliquien schützen gegen Feuer, Eis, Gift und Magie. Sie kommen in die Reliquien-Plätze der
+Ausrüstung, gleich nach den Amuletten (das Spiel nennt diesen Bereich „Orb“). Es gibt vier Sätze mit je drei
+Plätzen; **nur der aktive Satz wirkt**. Die Mod sagt jeden Platz mit Satz, Platz und Zustand an: „Reliquien-Satz 3,
+Platz 1, aktiv, Reliquie des Antidots, …“ oder „Reliquien-Satz 2, Platz 1, nicht aktiv, leer“. Vor den drei Plätzen
+jedes Satzes steht sein Knopf: „Reliquien-Satz 2, Schaltfläche, nicht aktiv“; Enter macht den Satz zum aktiven
+(„Reliquien-Satz 2, Schaltfläche, aktiv“). So lassen sich mehrere Sätze für verschiedene Gegner vorbereiten und mit
+einem Druck wechseln. Eine Reliquie im Rucksack legt N (Rechtsklick) an, oder man nimmt sie mit Enter auf und legt
+sie mit Enter in einen Platz.
 
 **Waffenwechsel:** Wechselt man die Waffe (F1–F5 oder die Wechseltaste des Spiels), sagt die Mod „Waffe 2:
 Aufspießer“. Sie fährt dafür kurz mit der Maus über den Waffenplatz und setzt sie danach zurück.
@@ -375,8 +390,21 @@ Kombos verlangen im Spiel erst die passende Fertigkeit; beim Testhelden nahm die
 
 Attribute: zu verteilende Punkte, die sechs Attribute mit Wert und Tooltip („steigerbar“, solange Punkte übrig sind),
 dann Schaden und Rüstung (nach Art: Physisch, Feuer, Eis, Magie, Gift), Regenerationsbelastung, Charakterstatistik
-und der letzte Gegner. Fertigkeiten: zu verteilende Punkte, die erlernten Plätze („Gesperrt, ab Stufe 2“) und die
-Fertigkeiten je Gruppe, jede mit ihrem Tooltip (Name, Stufe, Wirkung).
+und der letzte Gegner.
+
+**Fertigkeiten:** Zuerst die zu verteilenden Punkte. Dann die Gruppe „Erlernte Fertigkeiten“ mit ihren zehn Plätzen:
+„Konstitution, Stufe 3, steigerbar, Platz 2 von 10“ (danach die Wirkung aus dem Tooltip), „Freier Platz, Platz 3 von
+10“ oder „Gesperrt, ab Stufe 8, Platz 4 von 10“. Enter auf einer erlernten Fertigkeit steigert sie um einen Punkt.
+Danach die Fertigkeiten zur Auswahl je Gruppe (Kampfkunst-, Angriffs-, Verteidigungs-, Allgemeine Fertigkeiten):
+„Reiten, lernbar, Fertigkeit 1 von 5, Stufe 1, …“. Der Zustand ist „lernbar“ (Enter lernt sie; sie kommt in den
+nächsten freien Platz), „nicht lernbar“ (zurzeit nicht wählbar, etwa die weiterführenden Fertigkeiten einer Gruppe)
+oder „bereits erlernt“. Nach dem Lernen oder Steigern sagt die Mod die restlichen Punkte und die Zeile neu an.
+Den Namen einer Fertigkeit kennt die Mod aus ihrem Tooltip; beim allerersten Mal kommt er deshalb einen Augenblick
+nach der Gruppenüberschrift, danach sofort (die Namen stehen in `Sacred2A11y-skills.txt` im Spielordner).
+
+**„Nicht freigeschaltet“ bei Gegenständen:** Manche Boni eines Gegenstands wirken nur mit einer bestimmten
+Fertigkeit; das Spiel zeigt dafür nur ein Symbol. Die Mod nennt die Fertigkeit: „Nicht freigeschaltet, braucht die
+Fertigkeit Fernkämpfer“. Kennt sie den Namen zu einem Symbol noch nicht, bleibt es bei „Nicht freigeschaltet“.
 
 ### Logbuch (L)
 
@@ -563,9 +591,13 @@ Befreiungsschlag für 125000 Gold, 1 Rune gegeben, zu teuer“), ein Kauf mit �
 
 Im Spiel geprüft am 29.11.2026 mit dem Test-Gamepad.
 
-- **L2 kurz:** nächster Waffenplatz. Die Mod sagt den Platz und die Waffe („Waffe 2: Rundschild und Schwert“). Am
-  Gamepad zeigt das Spiel dafür keinen Tooltip: Die Mod nennt den genauen Namen, wenn du den Waffenplatz in dieser
-  Sitzung schon einmal im Inventar angesteuert hast, sonst ein allgemeines Wort für die Art der Waffe.
+- **L2 kurz:** nächster Waffenplatz. Die Mod sagt den Platz und die Waffe („Waffe 3: Erleuchtender Zerstampfer“). Am
+  Gamepad zeigt das Spiel dafür keinen Tooltip, deshalb merkt sich die Mod die Namen: von jedem Gegenstand, den du in
+  einen Waffenplatz legst (Kreuz auf dem Gegenstand im Rucksack, oder aufnehmen und im Waffenplatz ablegen), und von
+  jedem Waffenplatz, den du im Inventar ansteuerst. Die Namen stehen in `Sacred2A11y-weapons.txt` im Spielordner und
+  sind nach einem Neustart sofort wieder da. Nur für eine Waffe, deren Namen die Mod noch nie gesehen hat (angelegt,
+  bevor es diese Funktion gab), kommt ein allgemeines Wort für die Art („Großhammer“): dann einmal das Inventar
+  öffnen und den Waffenplatz ansteuern.
 - **L2 halten und eine zweite Taste kurz drücken** wählt den Waffenplatz direkt: R1 = Waffe 1, Dreieck = Waffe 2,
   Kreis = Waffe 3, Kreuz = Waffe 4, Viereck = Waffe 5 (gesperrte Plätze tun nichts). **Erst die zweite Taste
   loslassen, dann L2.**
@@ -585,13 +617,30 @@ Im Spiel geprüft am 29.11.2026 mit dem Test-Gamepad.
 
 Create öffnet das Inventar, Kreis schließt es. Das Steuerkreuz bewegt die Auswahl des Spiels; die Mod sagt jeden
 Schritt an. Links liegt der Rucksack, rechts davon die Ausrüstung (Rüstungsteile, Ringe, Amulette, darunter die
-Orb-Sätze), weiter rechts unten die Waffenplätze und die Trankplätze, unter dem Rucksack die Knöpfe. Beim Wechsel
+Reliquien-Sätze), weiter rechts unten die Waffenplätze und die Trankplätze, unter dem Rucksack die Knöpfe. Beim Wechsel
 nennt die Mod den Bereich („Ausrüstung“, „Waffenplätze“, „Trankplätze“, „Rucksack“).
 
-- **Im Rucksack** springt die Auswahl von Gegenstand zu Gegenstand; leere Felder überspringt das Spiel. Angesagt wird
-  der Tooltip, am Ende Zeile und Spalte.
+- **Im Rucksack** springt die Auswahl von Gegenstand zu Gegenstand; leere Felder werden übersprungen. Angesagt wird
+  der Tooltip, am Ende Zeile und Spalte. Die Schritte bestimmt die Mod (das Spiel selbst nimmt den „nächstgelegenen“
+  Gegenstand, was bei verschieden großen Gegenständen nicht vorhersehbar ist und oft nicht zurückführt): Links und
+  rechts gehen in der Zeile, hoch und runter in der Spalte zum nächsten Gegenstand. Bei einem Gegenstand über mehrere
+  Felder gilt das Feld, über das du ihn betreten hast; die Gegenrichtung führt deshalb immer zum vorigen Gegenstand
+  zurück. Liegt in der Zeile oder Spalte nichts mehr, geht es zum nächsten Gegenstand weiter in dieser Richtung;
+  gibt es auch den nicht, verlässt die Auswahl den Rucksack (nach rechts zur Ausrüstung, nach unten zu den Knöpfen)
+  oder die Mod sagt „Rand“. Dasselbe gilt für die Ware eines Händlers und die Spielertruhe.
+- **Überall im Inventar** (auch zwischen Ausrüstungs-, Waffen- und Trankplätzen, wo das Spiel die Schritte bestimmt)
+  führt die Gegenrichtung direkt nach einem Schritt wieder dorthin zurück, wo der Schritt begann.
 - **Ausrüstungsplätze** werden mit Namen angesagt: „Helm, leer“ oder „Brust, Tunika, …“. Ebenso „Waffenplatz 1,
   aktiv, …“ (bei Waffe und Schild beide, getrennt durch „dazu“) und „Trankplatz 4, leer“.
+- **Reliquien** (im Spiel geprüft am 29.11.2026 mit dem Test-Gamepad): Die vier Reliquien-Sätze liegen unter den
+  Amuletten, je Zeile links der Knopf des Satzes, rechts davon seine drei Plätze. Angesagt wird „Reliquien-Satz 3,
+  Platz 1, aktiv, Reliquie des Antidots, …“ bzw. „…, nicht aktiv, leer“; nur der aktive Satz wirkt. Kreuz auf dem
+  Knopf („Reliquien-Satz 1, Schaltfläche, nicht aktiv“) macht den Satz aktiv, die Mod sagt ihn dann mit „aktiv“ neu
+  an. Kreuz kurz auf einer Reliquie im Rucksack legt sie in den ersten freien Platz des aktiven Satzes („Angelegt:
+  Reliquie des Antidots, Reliquien-Satz 2, Platz 1, aktiv“). Kreuz kurz auf einem belegten Reliquien-Platz nimmt die
+  Reliquie auf („Aufgenommen: …“); danach gehst du mit dem Steuerkreuz zu einem anderen Platz („passt“) oder in den
+  Rucksack und legst sie mit Kreuz ab. Nach dem Ablegen steht die Auswahl des Spiels oft auf einem anderen Element
+  als dem Ziel; die Mod sagt, worauf.
 - Bewegt ein Druck aufs Steuerkreuz nichts, sagt die Mod „Rand“.
 - **Anlegen: Kreuz kurz** auf einem Gegenstand im Rucksack (der Tooltip nennt dann „Kreuz: Ausrüsten“). Das Spiel
   legt ihn an den passenden Platz; was dort war, liegt danach an seiner Stelle im Rucksack. Die Mod sagt „Angelegt:
@@ -628,7 +677,8 @@ bzw. links).
 **Charakterwerte.** Die Auswahl des Spiels geht über die Plus-Schaltflächen der Attribute („Stärke 27, steigerbar“
 mit Tooltip); Kreuz verteilt einen Punkt, die Mod sagt den neuen Wert und die restlichen Punkte. Rechts davon liegen
 die Schaltflächen der Gegner-Info. L2 / R2 wechseln zwischen Attributen und Fertigkeiten; dort geht die Auswahl über
-die erlernten Plätze und die wählbaren Fertigkeiten.
+die erlernten Plätze und die wählbaren Fertigkeiten, angesagt wie mit der Tastatur („Reiten, lernbar, Fertigkeit 1
+von 5“, dann der Tooltip). Kreuz lernt bzw. steigert.
 - Schaden, Rüstung, Charakterstatistik und Gegner-Info erreicht die Auswahl des Spiels nicht. Dafür: **R3 + L2 / R2**
   voriger / nächster Wert der Liste der Mod, **R3 + L1 / R1** vorige / nächste Gruppe. Tooltips gibt es in dieser
   Liste mit dem Gamepad nicht.

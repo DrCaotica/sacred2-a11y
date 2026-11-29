@@ -187,6 +187,55 @@ Kloster des Lichts). Werkzeuge: `tools/s2mem.py` (liest den Speicher des laufend
   Zelle der Klasse `background-grid-cell` ein veraltetes `:hover` behalten. Beim Druck auf Kreuz verschwindet der
   Tooltip kurz. Kreuz auf einem Orb-Satz wählt ihn (`:selected`). Mod: `padFollow` in `inventory.cpp` (Platzname,
   Bereich, „Rand“, „Angelegt: …“ aus dem Vergleich der Bilder in den Plätzen).
+- **Schrittfunktion der Gamepad-Auswahl (29.11.2026, CL22247: +0x3bedc0):**
+  `bool step(Auswahl* self, std::vector<Rml::Element*>* kandidaten, int richtung, int modus, bool, bool)`; Richtung
+  1 hoch, 2 runter, 3 links, 4 rechts. Sie fragt jeden Kandidaten über die virtuelle Funktion 2 von `self`
+  (`bool isSelected(Element*)`), liest `forced-nav-up/-down/-left/-right` (eigene Funktion, einziger Aufrufer = die
+  Schrittfunktion; so findet die Mod sie ohne feste Adresse), sonst nimmt sie das Element mit der nächstgelegenen
+  Mitte in der Richtung, und endet mit der virtuellen Funktion 3: `setSelected(alt, false)`, `setSelected(neu, true)`
+  (setzt `:hover` und zeigt den Tooltip). Elf Fenster rufen sie auf; das Auswahl-Objekt liegt im Fenster bei +0xA0.
+  Gemessen im Rucksack des Spielers (38 Gegenstände): in 24 von 110 Versuchen führte die Gegenrichtung nicht zum
+  Ausgangsgegenstand zurück (z. B. Zeile 3 Spalte 3 → links → 2×2-Teil in Zeile 2 → rechts → Zeile 2 Spalte 3);
+  die Ansage der Mod stimmte dabei immer mit `:hover` überein. Mod: `padnav.cpp` hängt sich in die Funktion und
+  wählt von einem Gegenstand eines Rasters aus selbst (`Inventory::padStep`: Merkzelle im Gegenstand, entlang ihrer
+  Zeile/Spalte); ohne weiteren Gegenstand bekommt das Spiel nur die übrigen Elemente als Kandidaten.
+- **Kein Tooltip außerhalb der Auswahl im Gamepad-Betrieb:** `Context::ProcessMouseMove` auf einen Waffenplatz des
+  HUD setzt kein `:hover` (`body.no-pointer-events`), und die Ereignisse `mouseover`/`mousemove`/`focus` per
+  `DispatchEvent` zeigen keinen `items_Tooltip` (Achtung: `focus` hinterlässt `:focus :hover` auf dem Knopf). Der
+  Namensgenerator des Spiels ist als `getNameFromNameGenerator` exportiert, wird aber nur über die Klasse benutzt;
+  der Tooltip (+0x441150) holt seine Zeilen als Liste von Einträgen (Typ 0 = Name) über +0x12715. Die Mod merkt sich
+  die Namen der Waffen deshalb (`weapons.cpp`, `Sacred2A11y-weapons.txt`; Bild des Tooltips `#tooltip-item-icon`,
+  Bild im Rucksack `img.item-icon`, beide `src` wie im Waffenplatz).
+- **Reliquien (29.11.2026 im Spiel geprüft):** `#orbsets-container` mit vier `div.orb-preset`: Knopf
+  `div#orb-preset-N.orb-preset-selector-button` (`:selected` = aktiver Satz) und `#inventory-equip-panel-orb-N` mit
+  drei `div#Equip-Slot-Orb{1..12}.equipment-slot` (Klasse `panel-1-1-orb` im aktiven Satz, sonst
+  `panel-1-1-orb-inactive`). Das HUD (`hud_characterDetails`) zeigt den aktiven Satz als `Equip-Slot-Orb1..3`.
+  Gamepad: Kreuz auf dem Knopf wählt den Satz; Kreuz kurz auf einer Reliquie im Rucksack legt sie in den ersten
+  freien Platz des aktiven Satzes; **Kreuz kurz auf einem belegten Platz nimmt das Teil auf** (gehaltenes Kreuz,
+  1300 ms, tat dort nichts – der Tooltip sagt trotzdem „Kreuz: Halten: Bewegen“); beim Tragen springt die Auswahl
+  zu den passenden Plätzen (`usable`), nach links in den Rucksack zellenweise. Nach dem Ablegen stand die Auswahl
+  auf dem Satz-Knopf bzw. einem anderen Gegenstand. Mod: `slotLabel`, `relicSetLabel` in `inventory.cpp`; die
+  Satz-Knöpfe stehen auch in der Tastatur-Liste der Ausrüstung (Enter klickt).
+- **Fertigkeiten (29.11.2026 am Schattenkrieger gemessen):** `#skill-slots`: erlernt = `div#N.skill-slot` mit
+  `button#skill-slot-button_N.plusButton.skill-increase-button`, `div.learned-skill-icon-frame` >
+  `img#learned-skill-icon_N` (`sprite="icon-skill-…_do"`) und `div.skill-level-value`; freier Platz = `div.skill-slot`
+  mit `div.no-skill-text` „Auswählen“; gesperrt = `div.skill-slot-locked`. Auswahl: je `div.skill-group` zwei
+  `div.skill-subgroup` (Grund- und weiterführende Fertigkeiten); `div#new-N.skill-icon-frame` >
+  `img.skill-icon` mit `.skill-learn-button` (lernbar, `id="skill-learn-button_N"`) oder `.not-available`; schon
+  Erlerntes als `div.skill-icon-frame-already-learned` > `div#new-N.skill-icon-frame-smaller`. Eine neu gelernte
+  Fertigkeit kostete im Test keinen Punkt (2 blieben 2), das Steigern einen. Der Schattenkrieger hat als allgemeine
+  Fertigkeiten Reiten, Schmied, Göttliche Ergebenheit, Alchemie, Geschärfte Sinne (kein Handeln).
+- **Namen der Fertigkeiten:** Die Texte zu `SKILL_…` (Schlüssel = Hash113 des großgeschriebenen `skill_name` aus
+  creatures.txt, z. B. `SKILL_SWORD_LORE` → „Schwerter“) sind NICHT die Namen der Oberfläche („Schwertkämpfer“);
+  deren Schlüssel sind unbekannt (weder Präfix + Nummer aus `new-N` noch der Name mit üblichen Zusätzen). Die Mod
+  lernt die Namen deshalb je Bild (`skillnames.cpp`, `Sacred2A11y-skills.txt`): aus `skill_Tooltip` (erste Zeile)
+  und aus dem Gegenstands-Tooltip (`#requirement-skill-icon` + `#tooltip-item-mastery-requirements` „Modifiziert
+  durch: X“). Der Bonus „Nicht freigeschaltet“ ist `div.bonus-stat-container` > `img.stat-value-icon` (Bild der
+  Fertigkeit) + `div.stat-value-not-learned`.
+- **Pferdehändler** (`trader_horsetrader`, nur aus der Datei und als Attrappe geprüft, Test-Pad-Zeile `p`): `#prev` /
+  `#next` (`OnPrevHorse` / `OnNextHorse`) um `.mount-portrait-background`, `#horse-name`, `#horse-level`,
+  `#dynamic-bonus-stats`, `#buy-button` (`#buy-sell-message`, `#horse-price`), Schließen `OnCloseTrader`. Im Umkreis
+  von Schlehenfurt stand kein Pferdehändler. Mod: `horsetrader.cpp`; das Menü liest die drei Elemente.
 - Wechselt das Eingabegerät bei offenem Fenster, baut das Spiel das Fenster neu auf (Reiter zurück auf den ersten);
   der erste Tastendruck des neuen Geräts wirkt dabei teils nur als Umschalten.
 - Test-Pad: Zeile `d` in `Sacred2A11y-pad.txt` schreibt einen Abzug ohne Tastatur (die Tastatur würde das Gerät

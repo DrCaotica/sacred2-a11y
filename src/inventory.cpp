@@ -19,6 +19,7 @@
 #include <RmlUi/Core.h>
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <cstdio>
 #include <format>
@@ -54,6 +55,7 @@ namespace
         Rml::Element* el = nullptr;
         std::string name;
         bool filled = false;
+        bool button = false;   // the button of a relic set (Enter chooses the set)
     };
 
     struct Cell
@@ -550,6 +552,29 @@ namespace
 
     std::string quantityOf(const Item& it) { return quantityOf(it.el); }
 
+    // ---- With the gamepad: the way through a grid ----------------------------------------------------------------
+    //
+    // The game's own step takes the element whose middle is nearest in the direction pressed. Among items of
+    // different sizes that is not to be foreseen and does not lead back: left and then right often ends on another
+    // item (measured on 29.11.2026: 24 of 110 steps). The mod chooses instead (PadNav puts it into the game's
+    // selection): it keeps a cursor cell inside the selected item and goes along that cell's row or column to the
+    // next item, over empty cells. The way back along the same row or column ends where it began.
+    Rml::Element* g_navItem = nullptr;   // the item the cursor cell belongs to
+    Cell g_navCell;
+    // The last step, for the way straight back (pointers are compared only, never used).
+    Rml::Element* g_navBackFrom = nullptr;
+    Rml::Element* g_navBackTo = nullptr;
+    Cell g_navBackCell;
+    int g_navBackDx = 0;
+    int g_navBackDy = 0;
+
+    Area areaOfItem(Rml::Element* item, bool& known)
+    {
+        Rml::ElementDocument* doc = item->GetOwnerDocument();
+        known = doc && (doc == traderDocument() || doc == inventoryDocument());
+        return doc && doc == traderDocument() ? Trader : Backpack;
+    }
+
     std::string cellName(int col, int row)
     {
         return std::format("{} {}, {} {}", Lang::tr("Zeile", "row"), row + 1, Lang::tr("Spalte", "column"), col + 1);
@@ -630,11 +655,41 @@ namespace
             const int n = std::atoi(key.c_str() + 3);
             if (n > 0)
             {
-                return std::format("{} {}, {} {}", Lang::tr("Orb-Satz", "Orb set"), (n - 1) / 3 + 1,
+                return std::format("{} {}, {} {}", Lang::tr("Reliquien-Satz", "Relic set"), (n - 1) / 3 + 1,
                     Lang::tr("Platz", "slot"), (n - 1) % 3 + 1);
             }
         }
         return key;
+    }
+
+    // ---- The relics ----------------------------------------------------------------------------------------
+    //
+    // Relics lie in the "orb" below the amulets: four sets of three slots (#Equip-Slot-Orb1 - 12), before each set
+    // its button (div#orb-preset-N.orb-preset-selector-button; :selected on the chosen one). Only the chosen set
+    // protects; its slots have the class panel-1-1-orb, the others panel-1-1-orb-inactive.
+    bool isRelicSlot(Rml::Element* e)
+    {
+        return e->GetId().starts_with("Equip-Slot-Orb");
+    }
+
+    // A slot's name as it is said: a relic slot with what its set is ("Reliquien-Satz 2, Platz 1, nicht aktiv").
+    std::string slotLabel(Rml::Element* e)
+    {
+        std::string name = slotName(e->GetId());
+        if (isRelicSlot(e))
+        {
+            name += e->IsClassSet("panel-1-1-orb-inactive") ? Lang::tr(", nicht aktiv", ", not active") : Lang::tr(", aktiv", ", active");
+        }
+        return name;
+    }
+
+    // The button of a relic set: "Reliquien-Satz 2, Schaltfläche, aktiv".
+    std::string relicSetLabel(Rml::Element* e)
+    {
+        const std::string& id = e->GetId();
+        return std::format("{} {}, {}, {}", Lang::tr("Reliquien-Satz", "Relic set"), id.empty() ? 0 : id.back() - '0',
+            Lang::tr("Schaltfläche", "button"),
+            e->IsPseudoClassSet("selected") ? Lang::tr("aktiv", "active") : Lang::tr("nicht aktiv", "not active"));
     }
 
     void collectSlots(Rml::Element* e, std::vector<Slot>& out)
@@ -647,12 +702,21 @@ namespace
         {
             Slot s;
             s.el = e;
-            s.name = slotName(e->GetId());
+            s.name = slotLabel(e);
             for (int i = 0; i < e->GetNumChildren(false); ++i)
             {
                 Rml::Element* c = e->GetChild(i);
                 s.filled |= c && c->IsClassSet("equip-item-icon");
             }
+            out.push_back(s);
+            return;
+        }
+        if (e->IsClassSet("orb-preset-selector-button"))
+        {
+            Slot s;
+            s.el = e;
+            s.name = relicSetLabel(e);
+            s.button = true;
             out.push_back(s);
             return;
         }
@@ -737,7 +801,8 @@ namespace
         {
             g_watch.stop();
             cancelCompare();
-            Speech::say(std::format("{}, {}, {}", s.name, Lang::tr("leer", "empty"), pos), true, "item");
+            Speech::say(s.button ? std::format("{}, {}", s.name, pos)
+                                 : std::format("{}, {}, {}", s.name, Lang::tr("leer", "empty"), pos), true, "item");
         }
     }
 
@@ -989,6 +1054,23 @@ namespace
     bool g_padWornKnown = false;
     std::string g_padCrossName;
     int g_padCrossFrames = 0;
+    Rml::Element* g_padCrossItem = nullptr;   // the backpack item Cross was pressed on (compared, never used)
+    std::string g_padCrossPicture;
+    Rml::Vector2f g_padCrossAt;
+
+    // The picture of an item of a grid.
+    std::string itemPicture(Rml::Element* item)
+    {
+        for (int i = 0; i < item->GetNumChildren(false); ++i)
+        {
+            Rml::Element* c = item->GetChild(i);
+            if (c && c->IsClassSet("item-icon"))
+            {
+                return Rmlx::attr(c, "src");
+            }
+        }
+        return {};
+    }
 
     std::string picturesOf(Rml::Element* slot)
     {
@@ -1014,6 +1096,10 @@ namespace
         {
             g_padCrossName = g_lastName;
             g_padCrossFrames = 90;
+            const PadSel sel = padSelection(false);
+            g_padCrossItem = sel.kind == PadKind::Item ? sel.el : nullptr;
+            g_padCrossPicture = g_padCrossItem ? itemPicture(g_padCrossItem) : std::string();
+            g_padCrossAt = g_padCrossItem ? g_padCrossItem->GetAbsoluteOffset(Rml::BoxArea::Border) : Rml::Vector2f();
         }
         else if (g_padCrossFrames > 0)
         {
@@ -1024,6 +1110,61 @@ namespace
         for (const Slot& s : all)
         {
             now.emplace_back(s.el->GetId(), picturesOf(s.el));
+        }
+        // A weapon slot that got an item: the weapon's name for the switch in the world (Weapons), where the gamepad
+        // gets no tooltip. The name is the carried item's, or that of the item Cross was pressed on.
+        bool slotChanged = false;
+        for (size_t i = 0; g_padWornKnown && now.size() == g_padWorn.size() && i < now.size(); ++i)
+        {
+            if (now[i].first != g_padWorn[i].first || now[i].second == g_padWorn[i].second)
+            {
+                continue;
+            }
+            slotChanged = true;
+            const std::string name = (carried || g_carrying) ? g_carriedName : g_padCrossFrames > 0 ? g_padCrossName : std::string();
+            if (!all[i].el->IsClassSet("hudSlot") || name.empty())
+            {
+                continue;
+            }
+            const int k = numberAtEnd(now[i].first);
+            std::vector<std::string> fresh;
+            for (const std::string& p : Weapons::pictures(k))
+            {
+                if (g_padWorn[i].second.find(p + ";") == std::string::npos)
+                {
+                    fresh.push_back(p);
+                }
+            }
+            if (fresh.size() == 1)
+            {
+                Weapons::learn(k, fresh.front(), name);
+            }
+        }
+        // Cross swapped the item for an equipped one of the same picture: no slot looks different, but another
+        // item (a new element) lies where the item was.
+        if (g_padCrossFrames > 0 && g_padCrossFrames < 80 && !slotChanged && g_padCrossItem && !g_padCrossPicture.empty() && !carried)
+        {
+            const PadSel sel = padSelection(false);
+            if (sel.kind == PadKind::Item && sel.el != g_padCrossItem &&
+                sel.el->GetAbsoluteOffset(Rml::BoxArea::Border) == g_padCrossAt && !g_lastName.empty() && g_lastName != g_padCrossName)
+            {
+                int slot = -1;
+                int found = 0;
+                for (int k = 0; k < 5; ++k)
+                {
+                    const std::vector<std::string> p = Weapons::pictures(k);
+                    if (std::find(p.begin(), p.end(), g_padCrossPicture) != p.end())
+                    {
+                        slot = k;
+                        ++found;
+                    }
+                }
+                if (found == 1)
+                {
+                    Weapons::learn(slot, g_padCrossPicture, g_padCrossName);
+                }
+                g_padCrossItem = nullptr;
+            }
         }
         // A carried item put into a slot is said as put down already.
         if (g_padWornKnown && !carried && !g_carrying && now.size() == g_padWorn.size())
@@ -1246,7 +1387,7 @@ namespace
         }
         case PadKind::Slot:
             area = Lang::tr("Ausrüstung", "Equipment");
-            place = slotName(sel.el->GetId());
+            place = slotLabel(sel.el);
             break;
         case PadKind::Weapon:
         {
@@ -1265,7 +1406,10 @@ namespace
                 }
             }
             // For the weapon switch in the world, where the gamepad gets no tooltip.
-            Weapons::remember(numberAtEnd(sel.el->GetId()), picturesOf(sel.el), names);
+            if (filled && !lines.empty())
+            {
+                Weapons::learnFromTooltips(numberAtEnd(sel.el->GetId()));
+            }
             break;
         }
         case PadKind::Potion:
@@ -1290,11 +1434,7 @@ namespace
         }
         case PadKind::Orb:
             area = Lang::tr("Ausrüstung", "Equipment");
-            place = std::format("{} {}", Lang::tr("Orb-Satz", "Orb set"), numberAtEnd(sel.el->GetId()));
-            if (sel.el->IsPseudoClassSet("selected"))
-            {
-                place += Lang::tr(", gewählt", ", chosen");
-            }
+            place = relicSetLabel(sel.el);
             lines.clear();
             break;
         case PadKind::Button:
@@ -1521,6 +1661,141 @@ bool Inventory::atCombomaster()
     return g_open && g_area == Runes;
 }
 
+bool Inventory::padGridItem(Rml::Element* e)
+{
+    bool known = false;
+    if (e && e->IsClassSet("inventory-item"))
+    {
+        areaOfItem(e, known);
+    }
+    return known;
+}
+
+Rml::Element* Inventory::padStep(Rml::Element* current, int dx, int dy)
+{
+    bool known = false;
+    if (!current || !current->IsClassSet("inventory-item"))
+    {
+        return nullptr;
+    }
+    const Area a = areaOfItem(current, known);
+    Grid g;
+    if (!known || !readGrid(g, a))
+    {
+        return nullptr;
+    }
+    const Item* cur = nullptr;
+    int cols = g.cols;
+    int rows = g.rows;
+    for (const Item& it : g.items)
+    {
+        if (it.el == current)
+        {
+            cur = &it;
+        }
+        cols = std::max(cols, it.col + it.w);
+        rows = std::max(rows, it.row + it.h);
+    }
+    if (!cur)
+    {
+        return nullptr;
+    }
+    const auto inside = [](const Item& it, int c, int r) {
+        return c >= it.col && c < it.col + it.w && r >= it.row && r < it.row + it.h;
+    };
+    if (g_navItem != current || !inside(*cur, g_navCell.col, g_navCell.row))
+    {
+        g_navCell = {cur->col, cur->row};
+    }
+    const Item* target = nullptr;
+    Cell at = g_navCell;
+    // Straight back after a step: to where it came from, whatever way led here.
+    if (g_navBackTo == current && dx == -g_navBackDx && dy == -g_navBackDy)
+    {
+        for (const Item& it : g.items)
+        {
+            if (it.el == g_navBackFrom && inside(it, g_navBackCell.col, g_navBackCell.row))
+            {
+                target = &it;
+                at = g_navBackCell;
+            }
+        }
+    }
+    // Along the cursor's row or column.
+    for (int c = at.col + dx, r = at.row + dy; !target && c >= 0 && r >= 0 && c < cols && r < rows; c += dx, r += dy)
+    {
+        const Item* it = itemAt(g, c, r);
+        if (it && it != cur)
+        {
+            target = it;
+            at = {c, r};
+            break;
+        }
+    }
+    // Nothing in that row or column: the item beyond the selected one that is nearest to the row or column, then
+    // nearest along it.
+    if (!target)
+    {
+        int best = INT_MAX;
+        for (const Item& it : g.items)
+        {
+            if (&it == cur)
+            {
+                continue;
+            }
+            int along = 0;
+            int off = 0;
+            if (dx != 0)
+            {
+                along = dx > 0 ? it.col - (cur->col + cur->w - 1) : cur->col - (it.col + it.w - 1);
+                off = g_navCell.row < it.row ? it.row - g_navCell.row : std::max(0, g_navCell.row - (it.row + it.h - 1));
+            }
+            else
+            {
+                along = dy > 0 ? it.row - (cur->row + cur->h - 1) : cur->row - (it.row + it.h - 1);
+                off = g_navCell.col < it.col ? it.col - g_navCell.col : std::max(0, g_navCell.col - (it.col + it.w - 1));
+            }
+            if (along <= 0)
+            {
+                continue;
+            }
+            const int score = off * 1000 + along;
+            if (score < best)
+            {
+                best = score;
+                target = &it;
+            }
+        }
+        if (target)
+        {
+            if (dx != 0)
+            {
+                at = {dx > 0 ? target->col : target->col + target->w - 1, std::clamp(g_navCell.row, target->row, target->row + target->h - 1)};
+            }
+            else
+            {
+                at = {std::clamp(g_navCell.col, target->col, target->col + target->w - 1), dy > 0 ? target->row : target->row + target->h - 1};
+            }
+        }
+    }
+    if (!target)
+    {
+        return nullptr;
+    }
+    g_navBackFrom = current;
+    g_navBackCell = g_navCell;
+    g_navBackTo = target->el;
+    g_navBackDx = dx;
+    g_navBackDy = dy;
+    g_navItem = target->el;
+    g_navCell = at;
+    if (a == Trader)
+    {
+        target->el->ScrollIntoView(false);   // a trader's goods scroll
+    }
+    return target->el;
+}
+
 std::string Inventory::carriedName()
 {
     return g_carriedName;
@@ -1601,6 +1876,32 @@ void Inventory::frame()
         padReset();
         g_padWornKnown = false;
         watchTip();
+        // Enter on the button of a relic set chose it: said with what it is now.
+        {
+            static std::string chosen;
+            Rml::Element* set = nullptr;
+            for (const Slot& sl : slots())
+            {
+                if (sl.button && sl.el->IsPseudoClassSet("selected"))
+                {
+                    set = sl.el;
+                }
+            }
+            if (set && !chosen.empty() && set->GetId() != chosen && g_area == Equipment)
+            {
+                Speech::say(relicSetLabel(set), true, "item");
+            }
+            chosen = set ? set->GetId() : std::string();
+        }
+        // The pointer on a weapon slot: its tooltip's names for the weapon switch with the gamepad (Weapons).
+        if (g_area == Equipment && !g_watch.waiting() && visibleDocument("items_Tooltip"))
+        {
+            const std::vector<Slot> all = slots();
+            if (g_slot >= 0 && g_slot < static_cast<int>(all.size()) && all[static_cast<size_t>(g_slot)].el->IsClassSet("hudSlot"))
+            {
+                Weapons::learnFromTooltips(numberAtEnd(all[static_cast<size_t>(g_slot)].el->GetId()));
+            }
+        }
     }
     watchEquipped();
     watchCarrying();

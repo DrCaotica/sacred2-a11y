@@ -1,5 +1,8 @@
 #pragma once
 #include <string>
+
+namespace Rml { class Element; }
+
 // The inventory window (I): the backpack as a grid, cell by cell, and the equipment slots, each read with the game's
 // own tooltip (name, values, bonuses, set, price, what the mouse buttons do).
 //
@@ -22,6 +25,12 @@ namespace Inventory
     bool atSmith();
     // The same for the area "rune exchange" (combomaster.cpp).
     bool atCombomaster();
+    // With the gamepad (see padnav.cpp): true for an item of the backpack's, a trader's or the chest's grid.
+    bool padGridItem(Rml::Element* e);
+    // The item the game's selection goes to from `current` in a direction (dx, dy: one of them -1 or 1), along the
+    // row or column of the mod's cursor cell, so that the way back ends where it began. Null when no item lies
+    // further that way (the selection leaves the grid).
+    Rml::Element* padStep(Rml::Element* current, int dx, int dy);
     // The name of the item at the pointer, as its tooltip gave it when it was picked up ("" when unknown).
     std::string carriedName();
 }

@@ -258,6 +258,9 @@ namespace
             {"books-tab", "Bücher", "Books"},
             {"stats-tab", "Statistik", "Statistics"},
             {"special-mount-icon", "Besonderes Reittier", "Special mount"},
+            // Horse trader
+            {"prev", "Voriges Reittier", "Previous mount"},
+            {"next", "Nächstes Reittier", "Next mount"},
         };
         for (const Name& n : names)
         {
@@ -400,6 +403,12 @@ namespace
     std::string labelOf(const Item& item)
     {
         Rml::Element* e = item.el;
+        if (item.kind == Kind::Choice && e->IsClassSet("mount-panel"))
+        {
+            // The horse trader's mount with its two arrows: no words of its own (Horsetrader says the mount's values).
+            Rml::Element* name = e->GetOwnerDocument() ? e->GetOwnerDocument()->GetElementById("horse-name") : nullptr;
+            return std::format("{}: {}", Lang::tr("Reittier", "Mount"), name ? Util::squeeze(Rmlx::text(name)) : std::string());
+        }
         if (item.kind == Kind::Choice)
         {
             std::string label;

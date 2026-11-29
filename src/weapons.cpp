@@ -9,13 +9,17 @@
 #include "rml.h"
 #include "speech.h"
 #include "tooltip.h"
+#include "util.h"
 #include "world.h"
 
 #include <windows.h>
 #include <RmlUi/Core.h>
 
+#include <algorithm>
+#include <cstdio>
 #include <format>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -102,74 +106,201 @@ namespace
         }
     }
 
-    // ---- With the gamepad: no tooltip ---------------------------------------------------------------------
-
-    struct Known
+    // ---- The names of the weapons, kept -------------------------------------------------------------------
+    //
+    // With the gamepad the game shows a tooltip only for what its selection is on in a window; in the world there
+    // is none for the weapon bar (a pointer of the UI or its events get none either: tried on 29.11.2026). The
+    // names the game makes up ("Erleuchtender Zerstampfer") are in no table. So the mod keeps every name it sees:
+    // from the tooltip of a weapon slot in the inventory (keyboard and gamepad), from the item put into a slot, and
+    // from the tooltip of a switch with the keyboard. They are kept per hero class, slot and picture in
+    // Sacred2A11y-weapons.txt in the game's folder, so they are there after a new start as well.
+    struct Name
     {
-        std::string pictures;
-        std::string names;
+        std::string hero;      // the hero's class picture ("ShadowWariorIcon")
+        int slot = 0;
+        std::string picture;   // "Textures/data/icons/items/002521a.dds"
+        std::string name;
     };
-    Known g_known[5];
+    std::vector<Name> g_names;
+    bool g_namesLoaded = false;
 
-    // The pictures in a slot, as the inventory takes them (the "src" of its children).
-    std::string picturesOf(Rml::Element* slot)
+    std::wstring namesPath() { return Util::gameDir() + L"\\Sacred2A11y-weapons.txt"; }
+
+    void loadNames()
     {
-        std::string out;
-        for (int i = 0; i < slot->GetNumChildren(false); ++i)
+        if (g_namesLoaded)
         {
-            Rml::Element* c = slot->GetChild(i);
-            if (c && !Rmlx::isTextNode(c))
-            {
-                out += Rmlx::attr(c, "src") + ";";
-            }
+            return;
         }
-        return out.find_first_not_of(';') == std::string::npos ? std::string() : out;
-    }
-
-    // A general word per item in the slot, from its picture ("Textures/data/icons/items/007474a.dds": the item
-    // type) and the type's class.
-    std::string generalNames(Rml::Element* slot)
-    {
-        std::string out;
-        for (int i = 0; i < slot->GetNumChildren(false); ++i)
+        g_namesLoaded = true;
+        FILE* f = _wfopen(namesPath().c_str(), L"rb");
+        if (!f)
         {
-            Rml::Element* c = slot->GetChild(i);
-            if (!c || Rmlx::isTextNode(c))
+            return;
+        }
+        char line[512];
+        while (fgets(line, sizeof(line), f))
+        {
+            std::string l = line;
+            while (!l.empty() && (l.back() == '\n' || l.back() == '\r'))
+            {
+                l.pop_back();
+            }
+            const size_t a = l.find('\t');
+            const size_t b = a == std::string::npos ? a : l.find('\t', a + 1);
+            const size_t c = b == std::string::npos ? b : l.find('\t', b + 1);
+            if (c == std::string::npos)
             {
                 continue;
             }
-            const std::string src = Rmlx::attr(c, "src");
-            const size_t slash = src.find_last_of('/');
-            const uint32_t type = static_cast<uint32_t>(std::strtoul(src.c_str() + (slash == std::string::npos ? 0 : slash + 1), nullptr, 10));
-            const GameData::Type* t = type ? GameData::type(type) : nullptr;
-            const std::string word = t ? GameData::genericName(t->classification) : std::string();
-            if (!word.empty())
+            Name n{l.substr(0, a), std::atoi(l.c_str() + a + 1), l.substr(b + 1, c - b - 1), l.substr(c + 1)};
+            if (n.slot >= 0 && n.slot < 5 && !n.picture.empty() && !n.name.empty())
             {
-                out += (out.empty() ? "" : std::string(" ") + Lang::tr("und", "and") + " ") + word;
+                g_names.push_back(std::move(n));
+            }
+        }
+        fclose(f);
+        LOG("Weapons: {} names of weapons read from Sacred2A11y-weapons.txt", g_names.size());
+    }
+
+    void saveNames()
+    {
+        FILE* f = _wfopen(namesPath().c_str(), L"wb");
+        if (!f)
+        {
+            return;
+        }
+        for (const Name& n : g_names)
+        {
+            fprintf(f, "%s\t%d\t%s\t%s\n", n.hero.c_str(), n.slot, n.picture.c_str(), n.name.c_str());
+        }
+        fclose(f);
+    }
+
+    // The hero as far as the HUD tells: his class picture.
+    // The portrait is hidden while a window is open: the class last seen counts until the hero is gone.
+    std::string g_hero;
+
+    std::string heroKey()
+    {
+        Rml::ElementDocument* d = Rmlx::visibleDocument("hud_characterDetails");
+        Rml::Element* e = d ? d->GetElementById("character-icon") : nullptr;
+        const std::string now = e ? Rmlx::attr(e, "sprite") : std::string();
+        if (!now.empty())
+        {
+            g_hero = now;
+        }
+        return g_hero;
+    }
+
+    // The pictures in a slot (the "src" of its children), one per item.
+    std::vector<std::string> picturesOf(Rml::Element* slot)
+    {
+        std::vector<std::string> out;
+        for (int i = 0; i < slot->GetNumChildren(false); ++i)
+        {
+            Rml::Element* c = slot->GetChild(i);
+            const std::string src = c && !Rmlx::isTextNode(c) ? Rmlx::attr(c, "src") : std::string();
+            if (!src.empty())
+            {
+                out.push_back(src);
             }
         }
         return out;
     }
 
+    const std::string* knownName(const std::string& hero, int slot, const std::string& picture)
+    {
+        for (const Name& n : g_names)
+        {
+            if (n.slot == slot && n.picture == picture && n.hero == hero)
+            {
+                return &n.name;
+            }
+        }
+        return nullptr;
+    }
+
+    // A general word for an item from its picture ("Textures/data/icons/items/007474a.dds": the item type) and the
+    // type's class.
+    std::string generalName(const std::string& src)
+    {
+        const size_t slash = src.find_last_of('/');
+        const uint32_t type = static_cast<uint32_t>(std::strtoul(src.c_str() + (slash == std::string::npos ? 0 : slash + 1), nullptr, 10));
+        const GameData::Type* t = type ? GameData::type(type) : nullptr;
+        return t ? GameData::genericName(t->classification) : std::string();
+    }
+
+    // The picture a tooltip shows of its item.
+    std::string tooltipPicture(Rml::ElementDocument* d)
+    {
+        Rml::Element* e = d ? d->GetElementById("tooltip-item-icon") : nullptr;
+        return e ? Rmlx::attr(e, "src") : std::string();
+    }
+
+    // What the pictures of the slots were a frame ago: an item that left a slot takes its name with it.
+    std::vector<std::string> g_seen[5];
+    bool g_seenKnown = false;
+    std::string g_seenHero;
+
+    void watchSlots(Rml::ElementDocument* bar)
+    {
+        const std::string hero = heroKey();
+        if (hero.empty() || Hud::quiet())
+        {
+            g_seenKnown = false;   // loading, a cut scene: the bar may be empty for a while
+            return;
+        }
+        bool changed = false;
+        for (int k = 0; k < 5; ++k)
+        {
+            Rml::Element* slot = bar->GetElementById(std::format("slot-{}", k).c_str());
+            if (!slot)
+            {
+                continue;
+            }
+            std::vector<std::string> now = picturesOf(slot);
+            if (g_seenKnown && hero == g_seenHero && now != g_seen[k])
+            {
+                const size_t before = g_names.size();
+                std::erase_if(g_names, [&](const Name& n) {
+                    return n.hero == hero && n.slot == k && std::find(now.begin(), now.end(), n.picture) == now.end();
+                });
+                changed |= g_names.size() != before;
+            }
+            g_seen[k] = std::move(now);
+        }
+        g_seenKnown = true;
+        g_seenHero = hero;
+        if (changed)
+        {
+            saveNames();
+        }
+    }
+
     void sayWithoutTooltip(Rml::Element* slot, int k)
     {
-        const std::string pictures = picturesOf(slot);
-        std::string name;
+        const std::string hero = heroKey();
+        const std::vector<std::string> pictures = picturesOf(slot);
+        std::string names;
+        int known = 0;
+        for (const std::string& p : pictures)
+        {
+            const std::string* n = knownName(hero, k, p);
+            const std::string word = n ? *n : generalName(p);
+            known += n ? 1 : 0;
+            if (!word.empty())
+            {
+                names += (names.empty() ? "" : std::string(" ") + Lang::tr("und", "and") + " ") + word;
+            }
+        }
         if (pictures.empty())
         {
-            name = Lang::tr("leer", "empty");
+            names = Lang::tr("leer", "empty");
         }
-        else if (g_known[k].pictures == pictures && !g_known[k].names.empty())
-        {
-            name = g_known[k].names;
-        }
-        else
-        {
-            name = generalNames(slot);
-        }
-        LOG("Weapons: slot {} '{}' (gamepad, {})", k + 1, name, g_known[k].pictures == pictures ? "as read in the inventory" : "by its kind");
-        Speech::say(name.empty() ? std::format("{} {}", Lang::tr("Waffe", "Weapon"), k + 1)
-                                 : std::format("{} {}: {}", Lang::tr("Waffe", "Weapon"), k + 1, name),
+        LOG("Weapons: slot {} '{}' (gamepad, {} of {} names known)", k + 1, names, known, pictures.size());
+        Speech::say(names.empty() ? std::format("{} {}", Lang::tr("Waffe", "Weapon"), k + 1)
+                                  : std::format("{} {}: {}", Lang::tr("Waffe", "Weapon"), k + 1, names),
             true, "weapon");
     }
 
@@ -183,12 +314,62 @@ namespace
     }
 }
 
-void Weapons::remember(int slot, const std::string& pictures, const std::string& names)
+void Weapons::learn(int slot, const std::string& picture, const std::string& name)
 {
-    if (slot >= 0 && slot < 5)
+    if (slot < 0 || slot >= 5 || picture.empty() || name.empty())
     {
-        g_known[slot] = {pictures, names};
+        return;
     }
+    loadNames();
+    const std::string hero = heroKey();
+    Rml::ElementDocument* bar = weaponBar();
+    Rml::Element* el = bar ? bar->GetElementById(std::format("slot-{}", slot).c_str()) : nullptr;
+    if (hero.empty() || !el)
+    {
+        return;
+    }
+    // Only what the slot holds.
+    const std::vector<std::string> pictures = picturesOf(el);
+    if (std::find(pictures.begin(), pictures.end(), picture) == pictures.end())
+    {
+        return;
+    }
+    for (Name& n : g_names)
+    {
+        if (n.slot == slot && n.picture == picture && n.hero == hero)
+        {
+            if (n.name != name)
+            {
+                LOG("Weapons: slot {} now holds '{}' (was '{}')", slot + 1, name, n.name);
+                n.name = name;
+                saveNames();
+            }
+            return;
+        }
+    }
+    LOG("Weapons: slot {} holds '{}'", slot + 1, name);
+    g_names.push_back({hero, slot, picture, name});
+    saveNames();
+}
+
+void Weapons::learnFromTooltips(int slot)
+{
+    for (Rml::ElementDocument* d : Rmlx::visibleDocuments("items_Tooltip"))
+    {
+        const std::string picture = tooltipPicture(d);
+        const std::vector<std::string> lines = picture.empty() ? std::vector<std::string>() : Tooltip::lines(d, false);
+        if (!lines.empty())
+        {
+            learn(slot, picture, lines.front());
+        }
+    }
+}
+
+std::vector<std::string> Weapons::pictures(int slot)
+{
+    Rml::ElementDocument* bar = weaponBar();
+    Rml::Element* el = bar ? bar->GetElementById(std::format("slot-{}", slot).c_str()) : nullptr;
+    return el ? picturesOf(el) : std::vector<std::string>();
 }
 
 void Weapons::frame()
@@ -197,17 +378,29 @@ void Weapons::frame()
     {
         g_active = -1;
         g_activeArt = -1;
+        g_seenKnown = false;
+        g_hero.clear();
         return;
     }
+    loadNames();
     watchCombatArt();
     std::string tip;
     if (g_saying >= 0 && g_watch.frame(tip))
     {
-        const std::vector<std::string>& lines = g_watch.lastLines();
-        const std::string name = lines.empty() ? std::string() : lines.front();
-        LOG("Weapons: slot {} '{}'", g_saying + 1, name);
-        Speech::say(name.empty() ? std::format("{} {}", Lang::tr("Waffe", "Weapon"), g_saying + 1)
-                                 : std::format("{} {}: {}", Lang::tr("Waffe", "Weapon"), g_saying + 1, name),
+        // A slot with a weapon and a shield shows two tooltips.
+        std::string names;
+        for (Rml::ElementDocument* d : Rmlx::visibleDocuments("items_Tooltip"))
+        {
+            const std::vector<std::string> lines = Tooltip::lines(d, false);
+            if (!lines.empty() && !lines.front().empty())
+            {
+                names += (names.empty() ? "" : std::string(" ") + Lang::tr("und", "and") + " ") + lines.front();
+            }
+        }
+        learnFromTooltips(g_saying);
+        LOG("Weapons: slot {} '{}'", g_saying + 1, names);
+        Speech::say(names.empty() ? std::format("{} {}", Lang::tr("Waffe", "Weapon"), g_saying + 1)
+                                  : std::format("{} {}: {}", Lang::tr("Waffe", "Weapon"), g_saying + 1, names),
             true, "weapon");
         g_saying = -1;
         putPointerBack();
@@ -217,6 +410,7 @@ void Weapons::frame()
     {
         return;
     }
+    watchSlots(bar);
     const int now = activeSlot(bar);
     if (now < 0 || now == g_active)
     {

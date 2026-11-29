@@ -4,6 +4,7 @@
 #include "log.h"
 #include "mouse.h"
 #include "rml.h"
+#include "skillnames.h"
 #include "speech.h"
 #include "tooltip.h"
 #include "util.h"
@@ -26,6 +27,10 @@ namespace
         Rml::Element* hover = nullptr;  // the pointer goes here (tooltip, click)
         std::string tipSkip;            // a tooltip line already said
         Rml::Element* pad = nullptr;    // what the game marks for this line when driven by the gamepad
+        // A skill whose name the mod does not know yet: its picture. The tooltip's first line is the name; `text`
+        // is then said after it ("Schwertkämpfer, lernbar, Fertigkeit 1 von 4, Stufe 1, ...").
+        std::string unnamed;
+        std::string tipSkip2;           // another tooltip line the text says already ("Stufe 4")
     };
 
     bool g_open = false;
@@ -191,18 +196,29 @@ namespace
         }
     }
 
+    // What can be done with a skill to choose from: its frame is div.skill-icon-frame with img.skill-icon, which is
+    // a .skill-learn-button while a point can be spent on it and .not-available otherwise; a skill the hero has
+    // stands in div.skill-icon-frame-already-learned (seen on 29.11.2026).
     std::string skillState(Rml::Element* frame)
     {
+        if (frame->IsClassSet("skill-icon-frame-already-learned"))
+        {
+            return Lang::tr("bereits erlernt", "learned already");
+        }
         Rml::Element* icon = firstWithClass(frame, "skill-icon");
         if (!icon)
         {
             return {};
         }
+        if (icon->IsClassSet("skill-learn-button"))
+        {
+            return Lang::tr("lernbar", "can be learned");
+        }
         if (icon->IsClassSet("not-available"))
         {
-            return Lang::tr("nicht verfügbar", "not available");
+            return Lang::tr("nicht lernbar", "cannot be learned");
         }
-        // Other states the game marks (seen so far only "not-available"): say the class as it is, for the log.
+        // Another state the game marks: its classes, for the log.
         static std::string logged;
         if (const std::string cls = icon->GetClassNames(); cls != logged)
         {
@@ -210,6 +226,33 @@ namespace
             LOG("Attributes: skill icon classes '{}'", cls);
         }
         return {};
+    }
+
+    // A skill's picture: the sprite of the img in its frame or slot.
+    std::string skillSprite(Rml::Element* box)
+    {
+        std::string sprite;
+        walk(box, [&](Rml::Element* e) {
+            if (sprite.empty() && (e->IsClassSet("skill-icon") || e->IsClassSet("learned-skill-icon")))
+            {
+                sprite = Rmlx::attr(e, "sprite");
+            }
+        });
+        return sprite;
+    }
+
+    // A skill's line: with its name when the mod knows it (the tooltip's name is then left out), else to be said
+    // after the name the tooltip gives.
+    Line skillLine(Rml::Element* box, const std::string& rest, int group, const std::string& groupName, Rml::Element* hover)
+    {
+        const std::string sprite = skillSprite(box);
+        const std::string name = SkillNames::name(sprite);
+        Line l{name.empty() ? rest : std::format("{}, {}", name, rest), group, groupName, hover, name, box};
+        if (name.empty())
+        {
+            l.unnamed = sprite;
+        }
+        return l;
     }
 
     void skillLines(std::vector<Line>& out)
@@ -220,29 +263,43 @@ namespace
         {
             Rml::Element* head = firstWithClass(doc(), "learned-skills-text");
             const std::string g = head ? Util::squeeze(Rmlx::text(head)) : Lang::tr("Erlernte Fertigkeiten", "Learned skills");
+            std::vector<Rml::Element*> all;
             for (int i = 0; i < slots->GetNumChildren(false); ++i)
             {
                 Rml::Element* s = slots->GetChild(i);
-                if (!s || Rmlx::isTextNode(s) || !s->IsVisible(true))
+                if (s && !Rmlx::isTextNode(s) && s->IsVisible(true))
                 {
-                    continue;
+                    all.push_back(s);
                 }
+            }
+            for (size_t i = 0; i < all.size(); ++i)
+            {
+                Rml::Element* s = all[i];
+                const std::string place = std::format("{} {} {} {}", Lang::tr("Platz", "slot"), i + 1, Lang::tr("von", "of"), all.size());
                 if (s->IsClassSet("skill-slot-locked"))
                 {
                     Rml::Element* lv = firstWithClass(s, "skill-level-text");
-                    out.push_back({std::format("{}, {} {}", Lang::tr("Gesperrt", "Locked"), Lang::tr("ab Stufe", "from level"),
-                        lv ? Util::squeeze(Rmlx::text(lv)) : std::string()), 1, g, nullptr, {}, s});
+                    out.push_back({std::format("{}, {} {}, {}", Lang::tr("Gesperrt", "Locked"), Lang::tr("ab Stufe", "from level"),
+                        lv ? Util::squeeze(Rmlx::text(lv)) : std::string(), place), 1, g, nullptr, {}, s});
+                }
+                else if (Rml::Element* frame = firstWithClass(s, "learned-skill-icon-frame"))
+                {
+                    // A learned skill: its level, and whether a point can be spent on it (its plus button).
+                    Rml::Element* lv = firstWithClass(s, "skill-level-value");
+                    Rml::Element* plus = firstWithClass(s, "skill-increase-button");
+                    std::string rest = std::format("{} {}", Lang::tr("Stufe", "level"), lv ? Util::squeeze(Rmlx::text(lv)) : std::string());
+                    if (plus && plus->IsVisible(true) && !plus->IsPseudoClassSet("disabled"))
+                    {
+                        rest += Lang::tr(", steigerbar", ", can be raised");
+                    }
+                    const std::string level = rest.substr(0, rest.find(','));
+                    out.push_back(skillLine(s, std::format("{}, {}", rest, place), 1, g, frame));
+                    out.back().tipSkip2 = level;
                 }
                 else
                 {
-                    // A learned skill (or a free slot): its text, and its tooltip when it has an icon.
-                    Rml::Element* frame = firstWithClass(s, "skill-icon-frame");
-                    std::string t = Util::squeeze(Rmlx::text(s));
-                    if (t.empty())
-                    {
-                        t = Lang::tr("Freier Platz", "Free slot");
-                    }
-                    out.push_back({t, 1, g, frame ? frame : s, {}, s});
+                    // A free slot (the game writes "Auswählen"): a skill learned now goes here.
+                    out.push_back({std::format("{}, {}", Lang::tr("Freier Platz", "Free slot"), place), 1, g, nullptr, {}, s});
                 }
             }
         }
@@ -260,7 +317,7 @@ namespace
                 const std::string g = head ? Util::squeeze(Rmlx::text(head)) : std::string();
                 std::vector<Rml::Element*> frames;
                 walk(grp, [&](Rml::Element* e) {
-                    if (e->IsClassSet("skill-icon-frame") && e->IsVisible(true))
+                    if ((e->IsClassSet("skill-icon-frame") || e->IsClassSet("skill-icon-frame-already-learned")) && e->IsVisible(true))
                     {
                         frames.push_back(e);
                     }
@@ -271,9 +328,11 @@ namespace
                     const std::string st = skillState(frames[k]);
                     if (!st.empty())
                     {
-                        t += ", " + st;
+                        t = st + ", " + t;
                     }
-                    out.push_back({t, group, g, frames[k], {}, frames[k]});
+                    // The tooltip of a learned one is at the smaller frame inside.
+                    Rml::Element* inner = firstWithClass(frames[k], "skill-icon-frame-smaller");
+                    out.push_back(skillLine(frames[k], t, group, g, inner ? inner : frames[k]));
                 }
                 ++group;
             }
@@ -295,6 +354,8 @@ namespace
     }
 
     bool g_padTip = false;   // the line said is the one the game chose: its tooltip is the one shown
+    std::string g_fallback;  // the line to say when the tooltip that should give a skill's name does not come
+    bool g_tipInterrupt = false;
 
     void sayLine(bool interrupt = true)
     {
@@ -312,18 +373,44 @@ namespace
             s = l.groupName + ": ";
         }
         g_lastGroup = l.groupName;
-        s += l.text;
-        Speech::say(s, interrupt, "attr");
+        g_fallback.clear();
+        g_tipInterrupt = false;
         if (!l.hover || (World::inputDevice() == 1 && !g_padTip))
         {
             // No tooltip of its own; with the gamepad the tooltip shown is the one of the game's selection.
+            Speech::say(s + l.text, interrupt, "attr");
             g_watch.stop();
             return;
         }
         Mouse::moveToElement(l.hover);
+        if (!l.unnamed.empty())
+        {
+            // A skill the mod has no name for: the tooltip's first line is the name, the line follows it. The name is
+            // kept, so the next time the line is said at once.
+            if (!s.empty())
+            {
+                Speech::say(s, interrupt, "attr");
+            }
+            g_tipInterrupt = s.empty() && interrupt;
+            g_fallback = l.text;
+            const std::string rest = l.text;
+            const std::string sprite = l.unnamed;
+            const std::string skip2 = l.tipSkip2;
+            g_watch.start({"skill_Tooltip"}, [rest, sprite, skip2](std::vector<std::string>& tip) {
+                if (!tip.empty())
+                {
+                    SkillNames::learn(sprite, tip.front());
+                    std::erase_if(tip, [&](const std::string& t) { return !skip2.empty() && t == skip2; });
+                    tip.insert(tip.begin() + 1, rest);
+                }
+            });
+            return;
+        }
+        Speech::say(s + l.text, interrupt, "attr");
         const std::string skip = l.tipSkip;
-        g_watch.start({"atribute_Tooltip", "skill_Tooltip"}, [skip](std::vector<std::string>& tip) {
-            std::erase_if(tip, [&](const std::string& t) { return !skip.empty() && t == skip; });
+        const std::string skip2 = l.tipSkip2;
+        g_watch.start({"atribute_Tooltip", "skill_Tooltip"}, [skip, skip2](std::vector<std::string>& tip) {
+            std::erase_if(tip, [&](const std::string& t) { return (!skip.empty() && t == skip) || (!skip2.empty() && t == skip2); });
         });
     }
 
@@ -482,16 +569,26 @@ namespace
         {
             return;   // a panel or the like
         }
-        g_padStable = el == g_padEl && text == g_padKey ? g_padStable + 1 : 0;
+        // What tells a change of the line: its text without a skill's name (the name comes once its tooltip was read).
+        std::string key = text;
+        if (line >= 0)
+        {
+            const std::string& name = list[static_cast<size_t>(line)].tipSkip;
+            if (g_skills && !name.empty() && key.starts_with(name + ", "))
+            {
+                key.erase(0, name.size() + 2);
+            }
+        }
+        g_padStable = el == g_padEl && key == g_padKey ? g_padStable + 1 : 0;
         g_padEl = el;
-        g_padKey = text;
-        if (g_padStable != 2 || (el == g_padSaidEl && text == g_padSaid))
+        g_padKey = key;
+        if (g_padStable != 2 || (el == g_padSaidEl && key == g_padSaid))
         {
             return;
         }
         const bool sameElement = el == g_padSaidEl;
         g_padSaidEl = el;
-        g_padSaid = text;
+        g_padSaid = key;
         const bool interrupt = !g_padFirst;
         g_padFirst = false;
         if (line < 0)
@@ -501,6 +598,15 @@ namespace
             return;
         }
         g_line = line;
+        if (sameElement && g_skills)
+        {
+            // A point was spent on the skill under the selection: the points left, then the skill as it is now.
+            Speech::say(list.front().text, true, "attr");
+            g_padTip = true;
+            sayLine(false);
+            g_padTip = false;
+            return;
+        }
         if (sameElement)
         {
             // The value changed under the selection (a point was spent): the line and the points left.
@@ -570,9 +676,18 @@ void Attributes::frame()
         return;
     }
     std::string tip;
-    if (g_watch.frame(tip) && !tip.empty())
+    if (g_watch.frame(tip))
     {
-        Speech::say(tip, false, "attr");
+        if (!tip.empty())
+        {
+            Speech::say(tip, g_tipInterrupt, "attr");
+        }
+        else if (!g_fallback.empty())
+        {
+            Speech::say(g_fallback, g_tipInterrupt, "attr");
+        }
+        g_fallback.clear();
+        g_tipInterrupt = false;
     }
     if (g_sayTabIn > 0 && --g_sayTabIn == 0)
     {
@@ -583,7 +698,17 @@ void Attributes::frame()
         g_lastGroup.clear();
         // The new value without moving the pointer again (the tooltip stays).
         const std::vector<Line> list = lines();
-        if (g_line >= 0 && g_line < static_cast<int>(list.size()))
+        if (g_skills && !list.empty())
+        {
+            // A skill was learned or raised: the lines changed (a learned skill has its slot now). The points left,
+            // then the line the cursor is on.
+            Speech::say(list.front().text, true, "attr");
+            if (g_line >= 0)
+            {
+                sayLine(false);
+            }
+        }
+        else if (g_line >= 0 && g_line < static_cast<int>(list.size()))
         {
             const std::string pts = list.front().text;
             Speech::say(std::format("{}. {}", list[static_cast<size_t>(g_line)].text, pts), true, "attr");

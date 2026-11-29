@@ -1,6 +1,7 @@
 #include "tooltip.h"
 #include "lang.h"
 #include "rml.h"
+#include "skillnames.h"
 #include "world.h"
 
 #include <format>
@@ -127,6 +128,45 @@ namespace
         return p && p->Get<float>() <= 0.0f;
     }
 
+    // An item's tooltip names one skill in words: "Modifiziert durch: Fernkämpfer" (#tooltip-item-mastery-
+    // requirements) beside its picture (#requirement-skill-icon). Kept for the places that show the picture only.
+    void learnSkill(Rml::ElementDocument* d)
+    {
+        Rml::Element* icon = d->GetElementById("requirement-skill-icon");
+        Rml::Element* words = d->GetElementById("tooltip-item-mastery-requirements");
+        if (!icon || !words || !icon->IsVisible(true) || !words->IsVisible(true))
+        {
+            return;
+        }
+        const std::string t = Rmlx::text(words);
+        const size_t colon = t.find(':');
+        if (colon == std::string::npos)
+        {
+            return;
+        }
+        size_t from = colon + 1;
+        while (from < t.size() && t[from] == ' ')
+        {
+            ++from;
+        }
+        SkillNames::learn(Rmlx::attr(icon, "sprite"), t.substr(from));
+    }
+
+    // The name of the skill whose picture (img.stat-value-icon) stands beside a bonus; empty when unknown.
+    std::string skillBeside(Rml::Element* e)
+    {
+        Rml::Element* box = e->GetParentNode();
+        for (int i = 0; box && i < box->GetNumChildren(false); ++i)
+        {
+            Rml::Element* c = box->GetChild(i);
+            if (c && !Rmlx::isTextNode(c) && c->IsClassSet("stat-value-icon"))
+            {
+                return SkillNames::name(Rmlx::attr(c, "sprite"));
+            }
+        }
+        return {};
+    }
+
     void collect(Rml::Element* e, std::vector<std::string>& out, bool price)
     {
         if (!e->IsVisible(false) || hiddenPrompt(e) || transparent(e) || (!price && e->GetId() == "price-panel"))
@@ -184,6 +224,25 @@ namespace
         if (Rmlx::isTextNode(e) || isLeaf(e))
         {
             std::string t = Rmlx::text(e);
+            // A bonus the hero does not get ("Nicht freigeschaltet"): the game shows the skill it needs as a picture
+            // beside it only.
+            if (!Rmlx::isTextNode(e) && !t.empty())
+            {
+                // The line is the bonus's container (picture and words) or the words themselves.
+                Rml::Element* words = e->IsClassSet("stat-value-not-learned") ? e : nullptr;
+                for (int i = 0; !words && i < e->GetNumChildren(false); ++i)
+                {
+                    Rml::Element* c = e->GetChild(i);
+                    if (c && !Rmlx::isTextNode(c) && c->IsClassSet("stat-value-not-learned"))
+                    {
+                        words = c;
+                    }
+                }
+                if (const std::string skill = words ? skillBeside(words) : std::string(); !skill.empty())
+                {
+                    t += std::format(", {} {}", Lang::tr("braucht die Fertigkeit", "needs the skill"), skill);
+                }
+            }
             for (size_t at; (at = t.find(" :")) != std::string::npos;)
             {
                 t.erase(at, 1);
@@ -243,6 +302,7 @@ std::vector<std::string> Tooltip::lines(Rml::ElementDocument* d, bool price)
     {
         return out;
     }
+    learnSkill(d);
     collect(panel, out, price);
     std::erase_if(out, isKey);   // a key without its text
     return out;
