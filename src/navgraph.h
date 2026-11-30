@@ -26,6 +26,8 @@ namespace NavGraph
         // More than 0: the goal itself cannot be reached (it stands on something, behind a fence); the way ends
         // this far before it, at the nearest place that can.
         double gap = 0;
+        // The goal lies on another floor than the start (an upper floor, a wall's walk): the way leads up or down.
+        bool floors = false;
     };
     // The newest answer not taken yet (false: none).
     bool result(Result& out);

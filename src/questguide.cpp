@@ -35,7 +35,8 @@ namespace
         {
             for (uint32_t t : tasks)
             {
-                if (c.taskId == t)
+                // (One the game has not placed yet waits at the height 0 or 1: the tables' place serves until then.)
+                if (c.taskId == t && c.active)
                 {
                     const double d = std::hypot(c.at.x - hero.x, c.at.y - hero.y);
                     if (d < best)
@@ -86,6 +87,10 @@ namespace
         LOG("QuestGuide: {} -> task creature {} at ({:.0f}, {:.0f}), {:.0f} m away", step, who, best.x, best.y,
             bestD / World::kUnitsPerMetre);
         Guide::setPlace(toVec(best, hero), std::format("{}: {}", title, what), best.layer);
+        if (best.z == 0)
+        {
+            Guide::heightUnknown();
+        }
         g_watch = {Guide::serial(), tasks, title};
         return true;
     }
@@ -118,6 +123,38 @@ void QuestGuide::frame()
         g_watch = {};
         Guide::setCreature(c.ref, c.at, title, c.layer);
     }
+}
+
+bool QuestGuide::figureAt(double x, double y, const std::string& name)
+{
+    World::Pos hp;
+    uint32_t task = 0;
+    GameData::Place p;
+    // Only a figure the tables put right there (1 m): within 4 m it took a figure of another quest that stands
+    // beside the symbol's place (a class quest's goal in the church of Thylysium became task creature 3765).
+    if (!World::heroPos(hp) || hp.sz != 0 || !GameData::taskCreatureAt(x, y, 40, task, p))
+    {
+        return false;
+    }
+    const World::Vec3 hero = World::global(hp);
+    const std::vector<uint32_t> tasks{task};
+    World::Creature c;
+    if (nearestCreature(tasks, hero, c))
+    {
+        LOG("QuestGuide: the map's symbol at ({:.0f}, {:.0f}) is task creature {} '{}', near", x, y, task, c.name);
+        g_watch = {};
+        Guide::setCreature(c.ref, c.at, std::format("{}: {}", name, c.name), c.layer);
+        return true;
+    }
+    LOG("QuestGuide: the map's symbol at ({:.0f}, {:.0f}) is task creature {}, placed at ({:.0f}, {:.0f}, {:.0f})", x, y, task, p.x,
+        p.y, p.z);
+    Guide::setPlace(toVec(p, hero), name, p.layer);
+    if (p.z == 0)
+    {
+        Guide::heightUnknown();
+    }
+    g_watch = {Guide::serial(), tasks, name};
+    return true;
 }
 
 bool QuestGuide::track(uint32_t entry, uint32_t step, const std::string& title, const std::vector<bool>& done)
@@ -287,6 +324,10 @@ bool QuestGuide::track(uint32_t entry, uint32_t step, const std::string& title, 
         }
         LOG("QuestGuide: {} -> place ({:.0f}, {:.0f})", step, best->x, best->y);
         Guide::setPlace(toVec(*best, hero), std::format("{}: {}", title, Lang::tr("Questziel", "quest target")), best->layer);
+        if (best->z == 0)
+        {
+            Guide::heightUnknown();
+        }
         return true;
     }
     // 4. Under way: the quest's creatures where the tables put them (not near enough to exist yet: a missing son, a

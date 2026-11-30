@@ -11,6 +11,7 @@
 #include <windows.h>
 #include <RmlUi/Core.h>
 
+#include <algorithm>
 #include <format>
 #include <string>
 #include <vector>
@@ -25,6 +26,9 @@ namespace
         std::string text;
         bool opens = false;           // a quest or book whose page is read after the click
         std::string title;            // a quest's title alone ("Michel, der Schmiedelehrling")
+        bool chapter = false;         // a chapter's button
+        bool achievement = false;
+        bool locked = false;          // an achievement not reached yet
     };
 
     bool g_open = false;
@@ -99,6 +103,25 @@ namespace
         return false;
     }
 
+    // The chapters' buttons show Roman numbers ("XI"), which a voice spells: "11". Other text stays.
+    std::string chapterNumber(const std::string& text)
+    {
+        int sum = 0;
+        int last = 0;
+        for (size_t i = text.size(); i-- > 0;)
+        {
+            const char c = text[i];
+            const int v = c == 'I' ? 1 : c == 'V' ? 5 : c == 'X' ? 10 : c == 'L' ? 50 : 0;
+            if (v == 0)
+            {
+                return text;
+            }
+            sum += v < last ? -v : v;
+            last = std::max(last, v);
+        }
+        return sum > 0 ? std::to_string(sum) : text;
+    }
+
     std::vector<Entry> entries(Tab tab)
     {
         std::vector<Entry> out;
@@ -119,12 +142,13 @@ namespace
         if (tab == Quests)
         {
             children(byId("chapter-button-list"), [&](Rml::Element* c) {
-                std::string t = std::format("{} {}", Lang::tr("Kapitel", "Chapter"), Rmlx::text(c));
+                std::string t = std::format("{} {}", Lang::tr("Kapitel", "Chapter"), chapterNumber(Rmlx::text(c)));
                 if (c->IsClassSet("current-chapter"))
                 {
                     t += Lang::tr(", gewählt", ", chosen");
                 }
                 out.push_back({c, t, false});
+                out.back().chapter = true;
             });
             // Between the quests stand the headings of quest chains (li.intended without a click, "Leidige
             // Piraten"); the quests below one are indented (class "intended"). A heading is no entry: it is said
@@ -230,9 +254,85 @@ namespace
                     t += Lang::tr(", nicht erreicht", ", not achieved");
                 }
                 out.push_back({nullptr, t, false});
+                out.back().achievement = true;
+                out.back().locked = locked;
             });
         }
         return out;
+    }
+
+    // What is said when a tab is shown: its name and what is in it. With the gamepad also how to get on, where the
+    // game's own selection does not say it.
+    std::string tabWords(Tab tab)
+    {
+        const std::vector<Entry> list = entries(tab);
+        const bool pad = World::inputDevice() == 1;
+        const auto count = [](size_t n, const char* one, const char* many) { return std::format("{} {}", n, n == 1 ? one : many); };
+        if (tab == Quests)
+        {
+            size_t chapters = 0;
+            size_t quests = 0;
+            std::string current;
+            for (const Entry& e : list)
+            {
+                chapters += e.chapter;
+                quests += e.opens;
+                if (e.chapter && e.el->IsClassSet("current-chapter"))
+                {
+                    current = chapterNumber(Rmlx::text(e.el));
+                }
+            }
+            std::string t = tabName(tab);
+            if (!current.empty())
+            {
+                t += std::format(", {} {}", Lang::tr("Kapitel", "chapter"), current);
+            }
+            t += ", " + count(quests, Lang::tr("Quest", "quest"), Lang::tr("Quests", "quests"));
+            if (chapters > 1)
+            {
+                t += ", " + count(chapters, Lang::tr("Kapitel", "chapter"), Lang::tr("Kapitel", "chapters"));
+                if (pad)
+                {
+                    t += Lang::tr(", Steuerkreuz links: Kapitel wechseln", ", D-pad left: change the chapter");
+                }
+            }
+            return t;
+        }
+        if (tab == Books)
+        {
+            std::string t = list.empty() ? std::format("{}, {}", tabName(tab), Lang::tr("leer", "empty"))
+                                         : count(list.size(), Lang::tr("Buch", "book"), Lang::tr("Bücher", "books"));
+            if (pad && !list.empty())
+            {
+                t += Lang::tr(", Steuerkreuz hoch und runter wählt, Kreuz liest noch einmal", ", D-pad up and down choose, Cross reads again");
+            }
+            return t;
+        }
+        size_t achievements = 0;
+        size_t reached = 0;
+        for (const Entry& e : list)
+        {
+            achievements += e.achievement;
+            reached += e.achievement && !e.locked;
+        }
+        std::string t = std::format("{}, {}, {}, {} {}", tabName(tab),
+            count(list.size() - achievements, Lang::tr("Wert", "value"), Lang::tr("Werte", "values")),
+            count(achievements, Lang::tr("Erfolg", "achievement"), Lang::tr("Erfolge", "achievements")),
+            reached, Lang::tr("erreicht", "reached"));
+        if (Rml::Element* points = byId("stats-points-content"))
+        {
+            const std::string v = Rmlx::text(points);
+            if (!v.empty())
+            {
+                t += std::format(", {}: {}", Lang::tr("Punkte", "points"), v);
+            }
+        }
+        if (pad)
+        {
+            t += Lang::tr(", Steuerkreuz hoch und runter liest die Einträge, rechts springt zu den Erfolgen, links zu den Werten",
+                ", D-pad up and down read the entries, right jumps to the achievements, left to the values");
+        }
+        return t;
     }
 
     // The quest page: title, difficulty, rewards, story, goals.
@@ -436,17 +536,17 @@ namespace
         }
         g_index = -1;
         g_lastTab = next;
-        const size_t n = entries(next).size();
-        Speech::say(std::format("{}, {} {}", tabName(next), n, n == 1 ? Lang::tr("Eintrag", "entry") : Lang::tr("Einträge", "entries")),
-            true, "logbook");
+        Speech::say(tabWords(next), true, "logbook");
     }
 
     // ---- With the gamepad -----------------------------------------------------------------------------------
     //
-    // L2 / R2 change the tab. In the quests (and books) the game has a selection of its own, moved with the D-pad;
-    // it marks the entry with the class "hover". The page beside the list stays the one of the entry last opened
-    // (":checked") until Cross opens the selected one (the game's click). The statistics have no selection: they
-    // are read with the mod's own list.
+    // L2 / R2 change the tab. In the quests the game has a selection of its own, moved with the D-pad; it marks
+    // the entry with the class "hover". The page beside the list stays the one of the entry last opened
+    // (":checked") until Cross opens the selected one (the game's click). D-pad left goes to the chapters' buttons
+    // (class "hover" as well), and the chapter the selection is on is shown at once. In the books the selected
+    // one has the class "focus" (no "hover"), and its page is shown at once. The statistics have no selection and
+    // the D-pad does nothing there in the game: it goes through the mod's own list.
     std::string g_padSaid;
     std::string g_padKey;
     int g_padStable = 0;
@@ -470,19 +570,49 @@ namespace
             g_readIn = 0;
             g_padSaid.clear();
             g_padFirst = true;   // the entry chosen there is said after the tab's name
-            const size_t n = entries(tab).size();
-            Speech::say(std::format("{}, {} {}", tabName(tab), n, n == 1 ? Lang::tr("Eintrag", "entry") : Lang::tr("Einträge", "entries")),
-                true, "logbook");
+            Speech::say(tabWords(tab), true, "logbook");
         }
         g_padTabStable = 0;
         const std::vector<Entry> list = entries(tab);
+        if (tab == Stats)
+        {
+            g_padStable = 0;
+            g_padKey.clear();
+            g_pageWait = 0;
+            if (Pad::modifierDown() || list.empty())
+            {
+                return;
+            }
+            if (Pad::pressedAlone(Pad::DpadDown)) Logbook::step(1);
+            else if (Pad::pressedAlone(Pad::DpadUp)) Logbook::step(-1);
+            else if (Pad::pressedAlone(Pad::DpadLeft)) { g_index = 0; sayEntry(false); }
+            else if (Pad::pressedAlone(Pad::DpadRight))
+            {
+                for (size_t i = 0; i < list.size(); ++i)
+                {
+                    if (list[i].achievement)
+                    {
+                        g_index = static_cast<int>(i);
+                        sayEntry(false);
+                        break;
+                    }
+                }
+            }
+            return;
+        }
         int at = -1;
-        for (size_t i = 0; i < list.size() && at < 0; ++i)
+        size_t quests = 0;       // the entries without the chapters, and the selected one's place among them
+        size_t questAt = 0;
+        for (size_t i = 0; i < list.size(); ++i)
         {
             Rml::Element* e = list[i].el;
-            if (e && list[i].opens && (e->IsClassSet("hover") || e->IsPseudoClassSet("hover")))
+            quests += list[i].opens;
+            const bool marked = tab == Books ? e && e->IsClassSet("focus")
+                                             : e && (e->IsClassSet("hover") || e->IsPseudoClassSet("hover"));
+            if (marked && at < 0)
             {
                 at = static_cast<int>(i);
+                questAt = quests;
             }
         }
         if (at < 0)
@@ -497,16 +627,53 @@ namespace
         const std::string key = std::format("{} {}", e.el->GetId(), Rmlx::attr(e.el, "onclick"));
         g_padStable = key == g_padKey ? g_padStable + 1 : 0;
         g_padKey = key;
+        if (e.chapter)
+        {
+            // The chapter under the selection is shown at once; its quests are in the list some frames later.
+            if (g_padStable == 6 && key != g_padSaid)
+            {
+                const bool interrupt = !g_padFirst;
+                g_padFirst = false;
+                g_padSaid = key;
+                g_index = at;
+                g_readIn = 0;
+                std::string names;
+                for (const Entry& q : list)
+                {
+                    if (q.opens && names.size() < 200)
+                    {
+                        names += (names.empty() ? ": " : "; ") + q.title;
+                    }
+                }
+                LOG("Logbook: the selection is on a chapter's button: {} quests there", quests);
+                Speech::say(std::format("{} {}, {} {}{}{}", Lang::tr("Kapitel", "Chapter"), chapterNumber(Rmlx::text(e.el)), quests,
+                        quests == 1 ? Lang::tr("Quest", "quest") : Lang::tr("Quests", "quests"), names,
+                        Lang::tr(". Steuerkreuz rechts: zu den Quests", ". D-pad right: to the quests")), interrupt, "logbook");
+            }
+            g_pageWait = 0;
+            return;
+        }
         if (g_padStable == 2 && key != g_padSaid)
         {
             const bool interrupt = !g_padFirst;
             g_padFirst = false;
             g_padSaid = key;
             g_index = at;
-            Speech::say(std::format("{}, {} {} {}", e.text, at + 1, Lang::tr("von", "of"), list.size()), interrupt, "logbook");
+            Speech::say(std::format("{}, {} {} {}", e.text, questAt, Lang::tr("von", "of"), quests), interrupt, "logbook");
             // The page beside the list is the opened entry's (the one last chosen with Cross), not the selected
-            // one's: it is read only when the selection is on that entry.
-            g_readIn = e.el->IsPseudoClassSet("checked") ? 4 : 0;
+            // one's: it is read only when the selection is on that entry. A book's page is shown at once.
+            g_readIn = tab == Books ? 6 : e.el->IsPseudoClassSet("checked") ? 4 : 0;
+        }
+        if (tab == Books)
+        {
+            // Cross: the book again, from its beginning.
+            if (Pad::pressedAlone(Pad::Cross))
+            {
+                Speech::say(e.text, true, "logbook");
+                g_readIn = 2;
+            }
+            g_pageWait = 0;
+            return;
         }
         // Cross on a quest: the game opens it (its page is shown now), and the guide follows it as with Enter.
         if (Pad::pressedAlone(Pad::Cross))
@@ -594,9 +761,7 @@ void Logbook::frame()
         g_lastTab = currentTab();
         g_padSaid.clear();
         g_padFirst = true;
-        const size_t n = entries(g_lastTab).size();
-        Speech::say(std::format("{}, {} {}", tabName(g_lastTab), n, n == 1 ? Lang::tr("Eintrag", "entry") : Lang::tr("Einträge", "entries")),
-            false, "logbook");
+        Speech::say(tabWords(g_lastTab), false, "logbook");
     }
     g_open = open;
     if (!open)

@@ -58,6 +58,16 @@ namespace
     constexpr double kJoin = 1600.0;            // the graph is joined at a node at most this far (40 m)
     constexpr double kHeight = 150.0;           // obstacles further above or below are another floor
     constexpr double kTrim = 600.0;             // the way's ends are straightened up to this far (15 m)
+    // Floors: a house with an upper floor, a wall's walk and a bridge lie over other ground in the same coordinates.
+    // What is more than this higher or lower than a point (2.5 m) is not the ground it stands on.
+    constexpr double kFloor = 100.0;
+    constexpr double kStacked = 300.0;          // ground of another floor this near a point (flat): floors lie over each other there
+
+    // A straight line between two points stays on one floor: no more of a rise than a slope has.
+    bool sameFloor(const World::Vec3& a, const World::Vec3& b)
+    {
+        return std::abs(a.z - b.z) <= 40.0 + 0.05 * std::hypot(a.x - b.x, a.y - b.y);
+    }
 
     std::string layerName(int layer)
     {
@@ -118,7 +128,8 @@ namespace
             for (uint32_t i = 0; i < count && p + 16 <= data + size; ++i, p += 16)
             {
                 Node& n = g_nodes[rd<uint32_t>(p) & kIdMask];
-                n.p = {rd<float>(p + 4), rd<float>(p + 12), rd<float>(p + 8)};
+                // (The files' heights lie above the ground the figures stand on: Obstacles::kAboveGround.)
+                n.p = {rd<float>(p + 4), rd<float>(p + 12), rd<float>(p + 8) - Obstacles::kAboveGround};
             }
         }
         if (const uint8_t* ed = findTag(data, size, "GrEd"))
@@ -549,17 +560,26 @@ namespace
     {
         auto& g_nodes = g_byLayer[layer];
         constexpr size_t kCandidates = 16;
+        // Of the point's own floor (a figure on an upper floor is not reached from the node under it); only where
+        // there is none of it near, any.
         std::vector<std::pair<double, uint32_t>> near;
-        for (const auto& [id, n] : g_nodes)
+        for (const bool anyFloor : {false, true})
         {
-            if (!known(n) || n.edges.empty())
+            for (const auto& [id, n] : g_nodes)
             {
-                continue;   // (a node without an edge leads nowhere)
+                if (!known(n) || n.edges.empty())
+                {
+                    continue;   // (a node without an edge leads nowhere)
+                }
+                const double d = flat(n.p, p);
+                if (d < kJoin && (anyFloor || std::abs(n.p.z - p.z) <= kFloor + 0.1 * d))
+                {
+                    near.push_back({d + std::abs(n.p.z - p.z) * 2, id});
+                }
             }
-            const double d = flat(n.p, p);
-            if (d < kJoin)
+            if (!near.empty())
             {
-                near.push_back({d + std::abs(n.p.z - p.z) * 2, id});
+                break;
             }
         }
         std::vector<Join> out;
@@ -597,7 +617,7 @@ namespace
         std::vector<std::pair<uint32_t, World::Vec3>> nodes;
         for (const auto& [id, n] : g_nodes)
         {
-            if (known(n) && flat(n.p, p) < kRadius + kSee && std::abs(n.p.z - p.z) < 400)
+            if (known(n) && flat(n.p, p) < kRadius + kSee && std::abs(n.p.z - p.z) < kFloor + 20)
             {
                 nodes.push_back({id, n.p});
             }
@@ -681,9 +701,35 @@ namespace
                 to.z = z;
             }
         }
-        // 1. Near: straight there on the fine grid.
+        // 1. Near: straight there on the fine grid. Not to another floor: the grid is flat, and its way to a figure on
+        // the upper floor of a house ended on the ground under it ("arrived", with nobody there). Another floor: the
+        // target is higher or lower than the hero, and at one of the two there is ground at both heights. The game's
+        // waypoints know the stairs.
         const double straight = flat(from, to);
-        if (fineFirst && straight <= kLocal)
+        bool floors = false;
+        if (std::abs(from.z - to.z) > kFloor)
+        {
+            for (const auto& [id, n] : g_nodes)
+            {
+                if (!known(n))
+                {
+                    continue;
+                }
+                if ((flat(n.p, to) < kStacked && std::abs(n.p.z - from.z) <= kFloor) ||
+                    (flat(n.p, from) < kStacked && std::abs(n.p.z - to.z) <= kFloor))
+                {
+                    floors = true;
+                    break;
+                }
+            }
+            if (floors)
+            {
+                LOG("NavGraph: the target at ({:.0f},{:.0f},{:.0f}) is on another floor than ({:.0f},{:.0f},{:.0f}): through the waypoints",
+                    to.x, to.y, to.z, from.x, from.y, from.z);
+            }
+        }
+        r.floors = floors;
+        if (fineFirst && straight <= kLocal && !floors)
         {
             std::vector<World::Vec3> cells;
             double gap = 0;
@@ -885,7 +931,7 @@ namespace
                 {
                     break;
                 }
-                if (flat(from, pts[i]) < kTrim && !blockedWide(from, pts[i], layer))
+                if (flat(from, pts[i]) < kTrim && sameFloor(from, pts[i]) && !blockedWide(from, pts[i], layer))
                 {
                     skipTo = i;
                 }
@@ -902,7 +948,7 @@ namespace
                 {
                     break;
                 }
-                if (flat(pts[i - 1], to) < kTrim && !blockedWide(pts[i - 1], shortOf(pts[i - 1], to), layer))
+                if (flat(pts[i - 1], to) < kTrim && sameFloor(pts[i - 1], to) && !blockedWide(pts[i - 1], shortOf(pts[i - 1], to), layer))
                 {
                     keepTo = i;
                 }

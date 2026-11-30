@@ -20,6 +20,9 @@ namespace Guide
     void setPlace(const World::Vec3& at, const std::string& name, int layer = kHeroLayer);
     // A creature (followed while it lives).
     void setCreature(uint32_t ref, const World::Vec3& at, const std::string& name, int layer = kHeroLayer);
+    // The place just set has no height of its own (a marker of the map, a place of the tables without one): it
+    // counts as being at the hero's height, wherever he goes - never as "on another floor".
+    void heightUnknown();
     void clear();
     bool active();
     // Changes with every target set or cleared (never 0): to tell whether the target is still the one set.

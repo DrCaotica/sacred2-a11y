@@ -32,6 +32,7 @@ namespace
     constexpr ULONGLONG kFastest = 160;       // ms between pings, near
     constexpr ULONGLONG kSlowest = 1200;      // ms between pings, far
     constexpr double kFar = 4000;             // the way's length at which the pings are slowest (100 m)
+    constexpr double kFloor = 120;            // higher or lower than this (3 m): another floor, not "here"
 
     struct Target
     {
@@ -41,6 +42,8 @@ namespace
         World::Vec3 at;
         std::string name;
         int layer = 0;
+        bool placed = true;             // a creature: the game has given it its real height (World::Creature::active);
+                                        // a place: its height is known (not: the hero's, Guide::heightUnknown)
     } g_target;
 
     // Where the guide leads now: the target, or - while it lies on another layer - the passage to step on.
@@ -64,6 +67,8 @@ namespace
     double g_gap = 0;                   // more than 0: the way ends this far before the target (it cannot be reached)
     double g_rearm = 0;                 // arrived: leads again once this far from the target
     size_t g_segment = 0;               // the part of the way the hero is on
+    bool g_floors = false;              // the way leads to another floor (up the stairs of a house, onto a wall)
+    bool g_floorsSaid = false;          // ... and that was said for this target
     uint32_t g_serial = 1;              // changes with every target set or cleared
 
     double flat(const World::Vec3& a, const World::Vec3& b) { return std::hypot(a.x - b.x, a.y - b.y); }
@@ -208,24 +213,37 @@ namespace
     World::Vec3 lookAhead(const World::Vec3& hero, double& rest, double& off)
     {
         // The hero's place: the nearest point on the parts from the current one on (and one back).
+        // Not a part that runs over or under him on another floor (the way up a house's stairs comes back over the
+        // ground floor): only when no part is at his height, any.
         double best = 1e300;
         size_t bestSeg = g_segment;
         double bestT = 0;
         const size_t from = g_segment > 0 ? g_segment - 1 : 0;
-        for (size_t i = from; i + 1 < g_way.size() && i < g_segment + 6; ++i)
+        for (const bool anyFloor : {false, true})
         {
-            const World::Vec3& a = g_way[i];
-            const World::Vec3& b = g_way[i + 1];
-            const double vx = b.x - a.x;
-            const double vy = b.y - a.y;
-            const double len2 = vx * vx + vy * vy;
-            const double t = len2 > 0 ? std::clamp(((hero.x - a.x) * vx + (hero.y - a.y) * vy) / len2, 0.0, 1.0) : 0.0;
-            const double d = std::hypot(a.x + vx * t - hero.x, a.y + vy * t - hero.y);
-            if (d < best)
+            for (size_t i = from; i + 1 < g_way.size() && i < g_segment + 6; ++i)
             {
-                best = d;
-                bestSeg = i;
-                bestT = t;
+                const World::Vec3& a = g_way[i];
+                const World::Vec3& b = g_way[i + 1];
+                const double vx = b.x - a.x;
+                const double vy = b.y - a.y;
+                const double len2 = vx * vx + vy * vy;
+                const double t = len2 > 0 ? std::clamp(((hero.x - a.x) * vx + (hero.y - a.y) * vy) / len2, 0.0, 1.0) : 0.0;
+                const double d = std::hypot(a.x + vx * t - hero.x, a.y + vy * t - hero.y);
+                if (!anyFloor && std::abs(a.z + (b.z - a.z) * t - hero.z) > kFloor)
+                {
+                    continue;
+                }
+                if (d < best)
+                {
+                    best = d;
+                    bestSeg = i;
+                    bestT = t;
+                }
+            }
+            if (best < 1e299)
+            {
+                break;
             }
         }
         g_segment = bestSeg;
@@ -265,6 +283,19 @@ namespace
         Speech::say(text, interrupt, "guide");
     }
 
+    // ", 6 Meter höher" for a target on another floor (its height is known: a figure, or the way search found the
+    // floors); empty else.
+    std::string floorWords(const World::Vec3& hero)
+    {
+        const double dz = g_target.at.z - hero.z;
+        if (std::abs(dz) <= kFloor || !((g_target.creature && g_target.placed) || g_floors))
+        {
+            return {};
+        }
+        return std::format(", {} {} {}", std::max(1, static_cast<int>(std::lround(std::abs(dz) / World::kUnitsPerMetre))),
+            Lang::tr("Meter", "metres"), dz > 0 ? Lang::tr("höher", "higher") : Lang::tr("tiefer", "lower"));
+    }
+
     void announce()
     {
         World::Vec3 h;
@@ -280,6 +311,7 @@ namespace
         }
         std::string s = std::format("{}: {}, {}", Lang::tr("Ziel", "Target"), g_target.name,
             Directions::place(g_target.at.x - h.x, g_target.at.y - h.y));
+        s += floorWords(h);
         if (g_via)
         {
             s += std::format(", {}: {}", g_down ? Lang::tr("unter der Erde. Eingang", "underground. Way in")
@@ -295,7 +327,7 @@ namespace
             double rest = 0;
             double off = 0;
             const World::Vec3 aim = lookAhead(h, rest, off);
-            if (rest > flat(h, g_goal) * 1.3)
+            if (rest > flat(h, g_goal) * 1.3 || (g_floors && rest > 100))
             {
                 // A detour: its length and where it starts off ("Weg 60 Meter, zuerst Norden").
                 s += std::format(", {} {}, {} {}", Lang::tr("Weg", "way"), Directions::distance(rest),
@@ -333,6 +365,8 @@ void Guide::setPlace(const World::Vec3& at, const std::string& name, int layer)
     g_arrived = false;
     g_gap = 0;
     g_segment = 0;
+    g_floors = false;
+    g_floorsSaid = false;
     g_lastPlan = 0;
     g_waitingFor = 0;
     LOG("Guide: target '{}' at ({:.0f},{:.0f},{:.0f}) layer {}", name, at.x, at.y, at.z, layer);
@@ -344,6 +378,21 @@ void Guide::setCreature(uint32_t ref, const World::Vec3& at, const std::string& 
     setPlace(at, name, layer);
     g_target.creature = true;
     g_target.ref = ref;
+    // One the game has not placed yet stands at the height 0 or 1: the hero's until it has its own.
+    for (const World::Creature& c : World::creatures())
+    {
+        if (c.ref == ref && !c.active)
+        {
+            World::Pos hp;
+            g_target.placed = false;
+            g_target.at.z = World::heroPos(hp) ? World::global(hp).z : at.z;
+        }
+    }
+}
+
+void Guide::heightUnknown()
+{
+    g_target.placed = false;
 }
 
 void Guide::sayTarget()
@@ -408,11 +457,18 @@ void Guide::frame()
         {
             if (c.ref == g_target.ref)
             {
-                g_target.at = c.at;
+                g_target.placed = c.active;
+                g_target.at = {c.at.x, c.at.y, c.active ? c.at.z : hero.z};
                 g_target.layer = c.layer;
                 break;
             }
         }
+    }
+    // A place without a height of its own is at his height. (It kept the height he had when it was set: he went
+    // down into a church's sunken floor, and the mod led him "up" to a target 4 m beside him.)
+    if (!g_target.creature && !g_target.placed)
+    {
+        g_target.at.z = hero.z;
     }
     // The hero came to another layer (through a cave's mouth), or the target is new: where to lead now.
     if (layer != g_resolvedFor || g_target.layer != g_resolvedTo)
@@ -436,6 +492,19 @@ void Guide::frame()
             g_gap = r.gap;
             g_segment = 0;
             g_noWay = false;
+            g_floors = r.floors;
+            // Up the stairs (or down): said once, with the way's length - the target itself may be right over him.
+            if (g_floors && !g_floorsSaid && !g_via)
+            {
+                g_floorsSaid = true;
+                LOG("Guide: '{}' is on another floor ({:.0f} against the hero's {:.0f}); the way is {:.0f} long", g_target.name,
+                    g_target.at.z, hero.z, g_wayLength);
+                say(std::format("{} {}, {} {}",
+                        g_target.at.z > hero.z ? Lang::tr("Das Ziel liegt weiter oben, der Weg führt hinauf:", "The target is higher up, the way leads up:")
+                                               : Lang::tr("Das Ziel liegt weiter unten, der Weg führt hinunter:", "The target is lower down, the way leads down:"),
+                        Directions::distance(g_wayLength), Lang::tr("zuerst", "first"),
+                        g_way.size() > 1 ? Directions::of(g_way[1].x - hero.x, g_way[1].y - hero.y) : std::string()), false);
+            }
         }
         else
         {
@@ -450,6 +519,12 @@ void Guide::frame()
             if (!g_noWay)
             {
                 LOG("Guide: no way to '{}', straight on", g_target.name);
+                if (g_target.creature && g_target.placed && std::abs(g_target.at.z - hero.z) > kFloor && !g_floorsSaid)
+                {
+                    g_floorsSaid = true;
+                    say(g_target.at.z > hero.z ? Lang::tr("Das Ziel liegt weiter oben, die Mod kennt keinen Weg hinauf", "The target is higher up, the mod knows no way up")
+                                               : Lang::tr("Das Ziel liegt weiter unten, die Mod kennt keinen Weg hinunter", "The target is lower down, the mod knows no way down"), false);
+                }
             }
             g_way.clear();
             g_gap = 0;
@@ -467,7 +542,10 @@ void Guide::frame()
         const double k = (straight - 30) / straight;   // up to the target's own outline
         wall = Walls::blocked(hero, {hero.x + (g_goal.x - hero.x) * k, hero.y + (g_goal.y - hero.y) * k, g_goal.z}, layer);
     }
-    if (straight < kArrive && !wall && !g_via && !g_noPassage && (!g_target.creature || std::abs(hero.z - g_target.at.z) < 200))
+    // Not under or over it either: a figure on the upper floor of a house (the village elder of Schlehenfurt, 5.8 m
+    // over the ground floor) was "arrived at" below him.
+    const bool otherFloor = ((g_target.creature && g_target.placed) || g_floors) && std::abs(hero.z - g_target.at.z) > kFloor;
+    if (straight < kArrive && !wall && !g_via && !g_noPassage && !otherFloor)
     {
         if (!g_arrived)
         {

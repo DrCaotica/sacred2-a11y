@@ -744,3 +744,69 @@ Adressen als VA bei Basis 0x140000000 (das laufende Spiel lädt woanders, ASLR).
   eingelegten Gegenstands (das Bild kommt, während der Gegenstand noch am Zeiger hängt); „Aufgenommen:
   Schmiedekunst …“ (`Smith::carriedArtName`); „Geschmiedet: … Gold“ aus dem Gold des Rucksacks; das Inventar
   schweigt, solange die Auswahl im Schmied steht (`Smith::padSelected`).
+
+## Stockwerke: Figuren über und unter dem Helden (30.11.2026)
+
+- **Meldung:** Hauptquest, „mit dem Ortsvorsteher reden“: Quest-Klang und „Angekommen“ im Haus, aber niemand da; die
+  Liste sagte „hier, oben“. Befund: Die Position stimmt. Ortsvorsteher Throdeth (Aufgaben-Figur 1118, Schlehenfurt)
+  steht bei (69129, 85619) auf Höhe 472, im **Obergeschoss**; das Erdgeschoss liegt auf 272, der Platz vor dem Haus
+  auf 240. Die Führung rechnete flach: Das Feinraster endete unter ihm, „Angekommen“ kam ab 5 m Höhenunterschied
+  (Grenze war 200, er stand genau 200 über dem Erdgeschoss).
+- **Das Wegenetz kennt die Treppe:** Wegpunkte 162317 (69220, 85316) Erdgeschoss → 162319 → 162321 → 162324 →
+  162329 → 162330 → 162331 → 162332 (69111, 85624) oben. Die Treppe läuft im Haus an der Nordwand nach Westen hoch.
+  Im Spiel geprüft: J auf Throdeth lässt den Helden genau diesen Weg laufen (nach 3 s bei (68933, 85347, 452)), das
+  Gespräch geht auf.
+- **Höhen der Navi-Dateien liegen 35 über dem Boden der Figuren** (an sechs Stellen des Logs gemessen: 33 bis 46; Held
+  240 ↔ Wegpunkt 275). `Obstacles::kAboveGround` zieht das beim Lesen ab (Wegpunkte und Hindernis-Umrisse).
+- **Wegsuche (`navgraph.cpp`):** „anderes Stockwerk“ = Ziel mehr als 100 höher/tiefer als der Held **und** bei einem der
+  beiden gibt es innerhalb von 300 (flach) einen Wegpunkt auf der Höhe des anderen. Dann kein Feinraster, sondern
+  der Graph; Ein- und Ausstieg nur an Wegpunkten des eigenen Stockwerks (±100 + 10 % der Entfernung), Begradigen der
+  Enden nur ohne Stockwerkswechsel (`sameFloor`). `Result::floors` meldet es der Führung.
+- **Führung (`guide.cpp`):** kein „Angekommen“ bei mehr als 120 Höhenunterschied (Figuren mit echter Höhe, oder wenn
+  die Wegsuche Stockwerke fand); der Wegabschnitt des Helden wird nur unter denen seiner Höhe gesucht (der Weg nach
+  oben läuft über dem Erdgeschoss zurück); Ansage „Das Ziel liegt weiter oben, der Weg führt hinauf: …“; Figuren, die
+  das Spiel noch nicht gesetzt hat (Höhe 0 / 1), zählen mit der Höhe des Helden (`Target::placed`).
+- **Dazu:** Umgebungsliste sagt „5 Meter höher“ statt „oben“; Figuren zum Reden klingen nur auf der Höhe des Helden
+  (`WorldSounds::thingInView`, wie Truhen); der Hinweis nimmt keine Figur eines anderen Stockwerks („Öffnen:
+  Ortsvorsteher Throdeth“ war die Tür darunter); ein Quest-Symbol der Karte wird zur Figur der Tabellen an der Stelle
+  (`QuestGuide::figureAt`, `GameData::taskCreatureAt`, Umkreis 150), mit ihrer Höhe.
+- **Im Spiel geprüft (30.11.2026):** Liste, Ziel aus der Liste und von der Karte, Ansagen, Weg des Helden per J bis
+  zum Gespräch, „Angekommen“ erst oben. **Nicht geprüft:** der Weg mit dem Gamepad Schritt für Schritt nach dem Ton;
+  dass der Quest-Klang unten wirklich schweigt (nur gebaut); ein Ziel weiter unten.
+- **Alle Aufgaben-Figuren gegen das Wegenetz geprüft** (Skript nur im Scratchpad): 5976 Figuren haben einen Ort; 1423
+  mit Höhe, davon 4 ohne Boden auf ihrer Höhe in 10 m (6736, 2560, 10026, 9903), 310 an Stellen mit mehreren
+  Stockwerken (wie Throdeth, jetzt behandelt); 4408 ohne Höhe in der Tabelle (die Führung nimmt die Höhe des Helden,
+  bis die Figur auftaucht), 145 ohne Wegpunkt in 10 m. Die Orte selbst (x, y) waren in keinem geprüften Fall falsch.
+
+## Logbuch am Gamepad: Kapitel, Bücher, Statistik (30.11.2026)
+
+- **Meldung:** nach Annahme der Klassenquest „Gefallene Helden“ zeigte das Logbuch „nur noch drei Einträge, die nicht
+  vorgelesen werden“; Bücher und Statistik am Gamepad stumm.
+- **Kapitel:** `ul#chapter-button-list` hat zwölf `li.chapter-button` (`OnChapterClick(0..11)`, Text „I“ … „XII“),
+  sichtbar sind nur die mit Quests: bei hero03 Kapitel I (19 Quests) und **XI (nur die Klassenquest 1926)**. Das
+  gezeigte trägt `current-chapter`. Am Gamepad: Steuerkreuz links setzt die Auswahl (`.hover`, `:hover`) von der
+  Quest auf den Kapitel-Knopf, hoch / runter wechselt den Knopf, und **das Kapitel unter der Auswahl wird sofort
+  gezeigt** (kein Kreuz nötig); rechts geht zurück in die Quests. Die Mod sagte Kapitel-Knöpfe am Gamepad nicht an:
+  Der Spieler stand in Kapitel XI, ohne es zu wissen („3 Einträge“ = 2 Kapitel-Knöpfe + 1 Quest). Nach einem Neustart
+  zeigt das Logbuch wieder Kapitel I. Jetzt: Ansage des Kapitels beim Öffnen und auf dem Knopf (mit Questnamen),
+  römische Zahl als Zahl; am Gamepad zählt „N von M“ nur noch die Quests.
+- **Bücher:** das gewählte Buch trägt die Klasse `focus` (`li.book-title.focus`, kein `hover`); `#book-content` zeigt
+  es sofort. Kreuz tut dort für das Buch nichts (es setzt nebenbei die zuletzt gewählte Quest auf `:checked`). Die Mod
+  sagt das Buch an und liest die Seite; Kreuz liest noch einmal.
+- **Statistik:** keine Auswahl des Spiels, das Steuerkreuz bewirkt dort nichts → die Mod nimmt es für ihre Liste
+  (hoch / runter, rechts = erster Erfolg, links = erster Wert). Punkte in `#stats-points-content`.
+- **Im Spiel geprüft (Test-Pad, Stand des Spielers 18:12):** alle Ansagen oben, Kapitelwechsel hin und zurück, Kreuz
+  auf „Gefallene Helden“ (Seite gelesen, Führung zum „Ehemaligen Soldaten“), vier Bücher, Statistik-Schritte.
+  **Nicht geprüft:** mit dem echten DualSense; ob sehr lange Bücher von der Sprachausgabe ganz gelesen werden
+  (übergeben wird der ganze Text); welches Kapitel das Spiel beim Öffnen wählt (beim Spieler war es XI, nach Neustart I).
+- **Nachtrag 30.11.2026 19:25 (Kirche von Thylysium, Klassenquest „Angehörige“):** Die Mod sagte „Das Ziel liegt weiter
+  oben“, obwohl es 5 m neben dem Helden lag. Zwei Fehler der Stockwerks-Änderung: (1) `QuestGuide::figureAt` nahm im
+  Umkreis 150 die Aufgaben-Figur 3765 einer fremden Quest (91 neben dem Symbol bei (88002, 78391)); alle echten Treffer
+  in den Logs lagen genau auf dem Symbol, der Umkreis ist jetzt 40. (2) Orte ohne eigene Höhe behielten die Höhe des
+  Helden vom Setzen (90, vor der Kirche); der Kirchenboden liegt in Stufen tiefer (87 / 37 / -13 / -73, Podest beim
+  Ziel -47), also galt das Ziel als „anderes Stockwerk“ und „Angekommen“ blieb aus. Jetzt `Guide::heightUnknown()`:
+  solche Orte liegen immer auf der Höhe des Helden. Nur übersetzt, im Spiel noch nicht geprüft.
+  **Im Spiel geprüft (19:30, Stand des Spielers):** Symbol als Ziel → „Questgegenstand“ auf Heldenhöhe, Feinraster,
+  „Angekommen“ auf dem Podest (87993, 78392, -47); dort liegt der Questgegenstand „Buch 1“ (Q nimmt ihn: „Register
+  wiederbelebter Helden aufgenommen“). Nach dem Neuladen zeigt die Karte das Ziel als `item` statt `active_cq`.
+  Kreuz am Test-Pad nahm ihn im Stand nicht auf (kein Hinweis ohne Stick-Druck zum Gegenstand).

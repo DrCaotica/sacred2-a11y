@@ -211,13 +211,12 @@ namespace
             s += ", " + Directions::of(e.dx, e.dy);
         }
         s += ", " + Directions::distance(e.distance);
-        if (e.dz > kHeightSaid)
+        // On another floor or up a rock: by how much ("hier, oben" for somebody on the floor above read as a
+        // contradiction).
+        if (std::abs(e.dz) > kHeightSaid)
         {
-            s += std::string(", ") + Lang::tr("oben", "above");
-        }
-        else if (e.dz < -kHeightSaid)
-        {
-            s += std::string(", ") + Lang::tr("unten", "below");
+            s += std::format(", {} {} {}", std::max(1, static_cast<int>(std::lround(std::abs(e.dz) / World::kUnitsPerMetre))),
+                Lang::tr("Meter", "metres"), e.dz > 0 ? Lang::tr("höher", "higher") : Lang::tr("tiefer", "lower"));
         }
         s += std::format(", {} {} {}", index + 1, Lang::tr("von", "of"), count);
         return s;

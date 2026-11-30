@@ -76,6 +76,9 @@ namespace GameData
     // Where a task creature / task item is placed by the tables (createTaskCreature / createTaskItem).
     bool taskCreaturePlace(uint32_t id, Place& out);
     bool taskItemPlace(uint32_t id, Place& out);
+    // The task creature the tables place nearest to a point of the surface, within `radius` (a quest symbol of the
+    // map stands on its figure's place, and the map has no heights).
+    bool taskCreatureAt(double x, double y, double radius, uint32_t& id, Place& out);
 
     // A way from one layer to another (a cave's mouth, its way out, stairs between cave levels): stepping on `from`
     // puts the hero at `to` (scripts\server\triggervolumes.txt, the volumes with "teleport:").

@@ -1,6 +1,7 @@
 #include "worldmap.h"
 #include "config.h"
 #include "pad.h"
+#include "questguide.h"
 #include "directions.h"
 #include "guide.h"
 #include "keys.h"
@@ -547,7 +548,12 @@ namespace
             }
             // On the hero's height: the map has none.
             const World::Vec3 h = World::global(hp);
+            if (m.kind->group == Quests && QuestGuide::figureAt(h.x + m.dx, h.y + m.dy, name))
+            {
+                return;   // the figure the symbol stands for, with its height
+            }
             Guide::setPlace({h.x + m.dx, h.y + m.dy, h.z}, name);
+            Guide::heightUnknown();
         }
     }
 

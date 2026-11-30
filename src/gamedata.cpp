@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <format>
@@ -762,6 +763,28 @@ bool GameData::taskCreaturePlace(uint32_t id, Place& out)
     }
     out = it->second;
     return true;
+}
+
+bool GameData::taskCreatureAt(double x, double y, double radius, uint32_t& id, Place& out)
+{
+    if (!g_ready)
+    {
+        return false;
+    }
+    double best = radius;
+    bool found = false;
+    for (const auto& [task, p] : g_taskCreatures)
+    {
+        const double d = std::hypot(p.x - x, p.y - y);
+        if (p.layer == 0 && d < best)
+        {
+            best = d;
+            id = task;
+            out = p;
+            found = true;
+        }
+    }
+    return found;
 }
 
 bool GameData::taskItemPlace(uint32_t id, Place& out)

@@ -309,7 +309,11 @@ namespace
                 }
                 kind = hasQuestNow(c.taskId) ? Cues::Kind::QuestNpc : Cues::Kind::Npc;
             }
-            if (place(v, c.at, c.layer, pan, height, distance))
+            // People only on the ground the hero stands on, like chests: the village elder of Schlehenfurt sounded on
+            // the ground floor of his house, 5.8 m under him, with nobody there to talk to. Enemies from above and
+            // below as before (an archer on a rock shoots).
+            const bool person = kind == Cues::Kind::QuestNpc || kind == Cues::Kind::Npc;
+            if (place(v, c.at, c.layer, pan, height, distance, person))
             {
                 sources.push_back({c.ref, kind, pan, height, distance});
                 inReach += kind == Cues::Kind::EnemyInRange;

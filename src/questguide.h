@@ -15,6 +15,10 @@ namespace QuestGuide
     // erledigt"); empty when not known. When there are as many goals as the step has items (or creatures), the done
     // ones are left out: of four things to find the guide leads to one still missing, not to the nearest of all.
     bool track(uint32_t entry, uint32_t step, const std::string& title, const std::vector<bool>& done = {});
+    // A quest symbol of the map at (x, y): the map has no heights, but the symbol stands on a figure of the tables,
+    // which has one (the village elder of Schlehenfurt on the upper floor of his house). Leads to that figure - itself
+    // when it is near - and returns true; false when the tables place nobody there.
+    bool figureAt(double x, double y, const std::string& name);
     // Once per frame on the game's thread: a target taken from the tables becomes the figure itself once it is near.
     void frame();
 }

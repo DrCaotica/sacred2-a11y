@@ -49,7 +49,8 @@ void Obstacles::read(const uint8_t* data, size_t size, std::vector<Seg>& out)
             {
                 const uint8_t* a = p + 12 * j;
                 const uint8_t* b = a + 12;
-                out.push_back({rd<float>(a), rd<float>(a + 8), rd<float>(a + 4), rd<float>(b), rd<float>(b + 8), rd<float>(b + 4)});
+                out.push_back({rd<float>(a), rd<float>(a + 8), rd<float>(a + 4) - kAboveGround, rd<float>(b), rd<float>(b + 8),
+                    rd<float>(b + 4) - kAboveGround});
             }
             p += 12ull * n;
         }

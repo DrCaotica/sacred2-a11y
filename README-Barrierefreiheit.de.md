@@ -121,6 +121,14 @@ sucht die Mod so:
   Truhe, Norden, 4 Meter“, statt dass der Ton im Kreis führt.
 - Umschalt+Ende nennt bei einem Umweg auch, wohin es zuerst geht („Weg 60 Meter, zuerst Nordwesten“).
 
+**Stockwerke:** Steht das Ziel ein Stockwerk höher oder tiefer (eine Figur im Obergeschoss eines Hauses, auf einem
+Wehrgang, auf einer Brücke), führt die Mod über die Treppe: Der Weg geht dann durch das Wegenetz des Spiels, das die
+Treppen kennt, und die Mod sagt es an („Das Ziel liegt weiter oben, der Weg führt hinauf: 30 Meter, zuerst
+Südosten“). „Angekommen“ gibt es erst oben beim Ziel, nicht mehr darunter. Umschalt+Ende nennt den Höhenunterschied
+(„Ziel: Ortsvorsteher Throdeth, hier, 5 Meter höher, Weg 30 Meter, zuerst Südosten“). Ein Quest-Symbol der Weltkarte
+als Ziel führt zu der Figur, für die es steht, mit ihrer Höhe. Beispiel: Ortsvorsteher Throdeth in Schlehenfurt steht
+im Obergeschoss seines Hauses; die Treppe beginnt im Erdgeschoss an der Nordwand.
+
 **Höhlen:** Liegt ein Ziel unter der Erde (oder man selbst steht in einer Höhle und das Ziel draußen), führt die Mod
 zuerst zum Eingang bzw. Ausgang und sagt das an („Das Ziel liegt unter der Erde. Zuerst zum Eingang: Süden, 65 Meter,
 dort hineingehen“). Am Eingang gibt es kein „Angekommen“; man geht hinein, und drinnen führt der Ton weiter zum Ziel.
@@ -130,7 +138,7 @@ Bewegliches (Figuren, geschlossene Türen) kennt die Mod nicht. Am Ziel: ein Akk
 Laufen muss man selbst (W/S/U/O, A/D drehen die Kamera). Der Ton bezieht sich immer auf die Kamera (links im Ohr =
 links auf dem Bildschirm), auch wenn die Ansagen Himmelsrichtungen nennen.
 
-Angesagt wird: Name (so wie das Spiel ihn nennt), „Gegner“ bei Feinden, „in Reichweite“, wenn die angelegte Fernwaffe ihn erreicht, Himmelsrichtung, Entfernung in Metern, „oben“/„unten“ bei deutlichem Höhenunterschied,
+Angesagt wird: Name (so wie das Spiel ihn nennt), „Gegner“ bei Feinden, „in Reichweite“, wenn die angelegte Fernwaffe ihn erreicht, Himmelsrichtung, Entfernung in Metern, bei deutlichem Höhenunterschied (ab 3 Metern) „5 Meter höher“ bzw. „4 Meter tiefer“ (jemand im Stockwerk über einem heißt also „hier, 5 Meter höher“),
 Position in der Liste. Die Liste reicht 30 Meter weit und darüber hinaus so weit, wie der Bildschirm zeigt (also alles, was man hört), und nennt nur, was auf der eigenen Ebene ist (in einer
 Höhle nur die Höhle). In der Gruppe „Truhen und Gegenstände“ (und unter „Alles“) stehen Behälter, die sich öffnen lassen und noch zu sind (Truhe, Fass, Kiste, Sarg, Sarkophag, Korb, Krug; reine Deko-Truhen und -Fässer nicht),
 und die Gegenstände am Boden. Noch nicht in der Liste: Türen, Teleporter.
@@ -149,6 +157,10 @@ Ziel sucht dann den Weg auf dieser Ebene.
 
 Was auf dem Bildschirm ist (die Sicht des Spielers, auf der eigenen Ebene), klingt von seinem Ort: links/rechts wie
 auf dem Bildschirm, tiefer, wenn es unterhalb des Helden liegt (hinter ihm), leiser und seltener, je weiter weg.
+
+Figuren, mit denen man reden kann (auch die mit Quest), klingen nur, wenn sie etwa auf der Höhe des Helden stehen:
+Wer im Stockwerk über oder unter einem steht, schweigt, bis man auf seinem Stockwerk ist (in der Umgebungsliste steht
+er weiterhin, mit dem Höhenunterschied). Gegner klingen wie bisher auch von oben und unten.
 
 Truhen, andere Behälter, Türen, Gegenstände am Boden und Seelensteine klingen und stehen in der Umgebungsliste nur
 bis 40 Meter Entfernung und nur, wenn sie etwa auf der Höhe des Helden liegen (bis 3 Meter höher oder tiefer, bei
@@ -692,8 +704,19 @@ Questreihe: Tutorial Schmied, 6 von 14“). Der Text rechts daneben gehört im S
 Quest (sie wird mit „geöffnet“ angesagt), nicht zur gerade gewählten. **Kreuz** auf einer Quest öffnet sie: Die Mod
 liest dann ihre Seite (Schwierigkeit, Belohnung, Text, Ziele), und die Führung der Mod folgt ihr („Ziel gesetzt:
 …“).
-- Die Statistik und die Erfolge haben im Spiel keine Auswahl: **R3 + L2 / R2** geht durch die Liste der Mod,
-  **R3 + L1 / R1** wechselt den Reiter, **R3 + Kreuz** wirkt wie Enter.
+- **Kapitel:** Das Logbuch ordnet die Quests in Kapitel; die Klassenquests stehen in einem eigenen (bei einem
+  Schattenkrieger Kapitel 11). Beim Öffnen sagt die Mod, welches Kapitel gezeigt wird („Quests, Kapitel 11, 1 Quest,
+  2 Kapitel, Steuerkreuz links: Kapitel wechseln“). **Steuerkreuz links** geht von den Quests auf die Kapitel,
+  **hoch / runter** wechselt dort das Kapitel (es wird sofort gezeigt, die Mod nennt seine Quests: „Kapitel 1, 19
+  Quests: Zurück!; Steuerabgaben; …“), **Steuerkreuz rechts** geht zurück in die Quests des gewählten Kapitels.
+  Zeigt das Logbuch plötzlich nur noch wenige Quests, steht es auf einem anderen Kapitel.
+- **Bücher:** Steuerkreuz hoch / runter wählt ein Buch; die Mod nennt es („Trolle, Monsterkunde, 3 von 4“) und liest
+  es ganz vor. Kreuz liest das gewählte Buch noch einmal von vorn.
+- **Statistik:** Beim Öffnen des Reiters sagt die Mod, was es gibt („Statistik, 16 Werte, 49 Erfolge, 3 erreicht,
+  Punkte: 30“). **Steuerkreuz hoch / runter** liest die Einträge der Reihe nach (erst die Werte wie Stufe,
+  Erfahrungspunkte, Überlebensbonus, Spielzeit, dann die Erfolge mit Beschreibung, Punkten und „nicht erreicht“),
+  **Steuerkreuz rechts** springt zum ersten Erfolg, **links** zurück zum ersten Wert. R3 + L2 / R2 geht weiterhin
+  ebenfalls durch die Liste, **R3 + L1 / R1** wechselt den Reiter, **R3 + Kreuz** wirkt wie Enter.
 
 ### Weltkarte mit dem Gamepad
 

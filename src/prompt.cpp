@@ -130,7 +130,9 @@ namespace
             const GameData::Type* type = GameData::type(c.type);
             const bool animal = type && (type->subfamily == "SUBFAM_LIFE_ANIMAL" || type->subfamily == "SUBFAM_LIFE_ANIMAL_ATMO" ||
                                          type->subfamily == "SUBFAM_LIFE_INSECT");
-            if (!animal && !c.hostile && !c.name.empty() && c.layer == hp.sz && d < bestD)
+            // Nor somebody on the floor above or below (a door under the village elder's room was "Öffnen:
+            // Ortsvorsteher Throdeth").
+            if (!animal && !c.hostile && !c.name.empty() && c.layer == hp.sz && d < bestD && std::abs(c.at.z - h.z) <= 120)
             {
                 bestD = d;
                 best = c.name;
