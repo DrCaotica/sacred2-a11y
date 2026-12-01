@@ -10,13 +10,13 @@ namespace QuestState
         Unknown = -1,
         Invalid = 0,
         PrecondsAwaiting = 1,    // not offered yet
-        PrecondsFulfilled = 2,   // offered: the giver shows "!"
+        PrecondsFulfilled = 2,   // offered: the giver shows "?" (the map's questionmark_*; seen in the game)
         TaskNotFulfilled = 3,
         PreTaskDialog = 4,
         Accepted = 5,
         Declined = 6,
         TaskAwaiting = 7,        // under way
-        TaskFulfilled = 8,       // done, to be reported ("?")
+        TaskFulfilled = 8,       // done, to be reported: "!" at the one to report to (the map's exclamationmark_*)
         Won = 9,
         Lost = 10,
         Remove = 11,

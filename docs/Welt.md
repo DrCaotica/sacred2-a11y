@@ -80,6 +80,13 @@ Kloster des Lichts). Werkzeuge: `tools/s2mem.py` (liest den Speicher des laufend
   `icon-<art>`, der Held `icon-self`. Der Layout-Versatz eines Symbols ist in Kartenpunkten (Zoom/Verschieben per
   Transform ändern ihn nicht): Kartenpunkt x = Welt x / 100, y = 2048 − Welt y / 100 (an zwei Orten geprüft).
 - Quest-Namen zeigt die Karte nur beim Durchschalten mit dem Gamepad (`#worldmap-controller-label`).
+- **Fragezeichen und Ausrufezeichen** (Symboltypen 1–3 `questionmark_mq/sq/cq`, 4–6 `exclamationmark_mq/sq/cq`;
+  Tabelle in 0x14036e870), aus den Logs des Spielers vom 30.11.2026 belegt: **Fragezeichen = dort wird eine Quest
+  angeboten, die noch nicht angenommen ist** (Zustand 2: `questionmark_mq` bei (69100, 85600) = Ortsvorsteher
+  Throdeth, Quest 1545 im Zustand 2). **Ausrufezeichen = bei dieser Figur geht eine schon laufende Quest weiter**
+  (Zustand 8, zu melden: `exclamationmark_cq` „Gefallene Helden“ beim Verwalter, Aufgaben-Figur 5493, Quest 1947 im
+  Zustand 8; ebenso Figur 5450 mit Quest 2005; „Die streunende Katze“ bekam ihr Ausrufezeichen gleich nach dem
+  Annehmen). Die Kommentare in `queststate.h` und `worldsounds.*` hatten es bis 1.12.2026 umgekehrt.
 
 ### Kameraoptionen (Optionen → Gameplay → Kamera)
 
@@ -457,7 +464,7 @@ Adressen als VA bei Basis 0x140000000 (das laufende Spiel lädt woanders, ASLR).
 - Das Feld folgt nur **echten Mausereignissen** (SendInput); `SetCursorPos` allein lässt es stehen.
 - **Interaktionshinweis** (`ingame_InteractPrompt`): Funktion 0x140254be0. Im Maus-Modus gilt er dem Objekt aus
   `+0x2CC`; im Gamepad-Modus dem ersten Eintrag einer Kandidatenliste (`this+0x50..0x58`, je Eintrag Ref + Art, bei
-  `+0x10` die Art des Hinweises). Wie die Liste gefüllt wird, ist nicht gefunden.
+  `+0x10` die Art des Hinweises). Wie die Liste gefüllt wird: siehe „Kreuz per Taste“ (1.12.2026).
 - **Gamepad Angriff/Interaktion**: 0x14025d1e0 (nur im Gamepad-Modus). Nimmt den ersten Kandidaten (oder ohne Ziel
   den Ort des Helden) und schickt dem Helden die Nachricht **0x14E** (erste virtuelle Funktion von `cEntityCreature`,
   Verteiler 0x140722f40). Aufbau der Nachricht (0x46 Bytes): `+0` Ziel-Ref und Art, `+8` dasselbe noch einmal, `+0x10`
@@ -810,3 +817,133 @@ Adressen als VA bei Basis 0x140000000 (das laufende Spiel lädt woanders, ASLR).
   „Angekommen“ auf dem Podest (87993, 78392, -47); dort liegt der Questgegenstand „Buch 1“ (Q nimmt ihn: „Register
   wiederbelebter Helden aufgenommen“). Nach dem Neuladen zeigt die Karte das Ziel als `item` statt `active_cq`.
   Kreuz am Test-Pad nahm ihn im Stand nicht auf (kein Hinweis ohne Stick-Druck zum Gegenstand).
+
+## Kreuz per Taste: J ruft den Gamepad-Code des Spiels (1.12.2026)
+
+Adressen als VA bei Basis 0x140000000, exe vom 26.11.2026. Statisch zerlegt (`tools/s2re.py`, `s2py.py`), danach im
+Spiel mit Tastatur und Test-Pad gemessen (`[Debug] Log=2`: nach jedem Kreuz- oder J-Druck schreibt `Order` eine
+Sekunde lang jede Ablage und jedes Lesen des Helden-Befehls mit der Stelle im Spielcode ins Log).
+
+**Was Kreuz im Spiel tut**
+
+- **Eingabeobjekt** `g_input` (globaler Zeiger 0x14160ABD0): `+0x50` Vektor der Kandidaten (je 0x18 Bytes: Ref u32,
+  Art u8 – 2 Objektmanager, 1 Weltliste –, Entfernung `+8`, Wertung `+0xC`, Art des Hinweises `+0x10`), `+0x68`
+  zweite Liste (Markierungen), `+0x80` Map Aktion → Phase, `+0x90` Merker „Aufsammeln mit Interaktion“, `+0x98`
+  Vektor der Angriffsziele, `+0xB0` Eingabemodus: 1 Welt, 2 Fenster offen, 3 Zwischensequenz, 0 Menü.
+- **Bild-Ablauf** 0x1402603b0: Modus setzen (0x14024e1e0; bei jedem Wechsel 0x14025f940: alle Aktionen neu anmelden
+  und den Kreuz-Zustand zurücksetzen, 0x14025f6e0) → Kandidaten sammeln 0x140250320 (**ohne Geräteprüfung**: lebende
+  Kreaturen und Weltlisten-Objekte in Reichweite, vor dem Helden – Skalarprodukt mit der Blickrichtung ≥ 0 –,
+  sortiert) → `updateInputSystem` von TheForge (ruft die Tastenrückrufe) → Hinweis 0x140254be0 → Bewegung
+  0x14025ead0 → Kamera → Angriff je Bild 0x1402607f0.
+- **Hinweis-Arten** (Kandidat `+0x10`), im Spiel gesehen: 2 „Reden“, 3 „Händler“, 7 „Öffnen“, 8 „Schliessen“,
+  9 „Benutzen“ (Götterstatue), 11 „Aktivieren“ (Seelenstein). Gegenstände am Boden sind keine Kandidaten.
+- **Kreuz** = Aktion 0xb7, angemeldet in 0x14024a660 mit dem Lambda 0x14022a3e0 → 0x140248600(x, Kontext).
+  Drücken: Angriffsziele sammeln (0x14024ecc0); gibt es keinen Kandidaten oder gibt es Angriffsziele, der
+  Angriffs-Zweig 0x14025ccb0 (setzt nur Merker; solange „gehalten“, schickt 0x1402607f0 in jedem Bild den Befehl:
+  mit Ziel `01 00 00 01`, ohne Ziel `01 00 00 20` und ein Punkt vor dem Helden); sonst die Interaktion 0x14025d1e0
+  (ein Befehl mit dem ersten Kandidaten: `00 01 00 00`, bei Weltlisten-Objekten `00 01 02 02`). Loslassen (Phase 3)
+  geht an beide; sind keine Tasten mehr gehalten, setzt 0x14025f460 zurück und schickt einen leeren Befehl.
+- Viereck = 0xb9 (Lambda 0x14022a2f0, direkt der Angriffs-Zweig, Befehl mit `flags[1] |= 2`). R1 = 0x1b:
+  Aufsammeln-Ereignis und Interaktion (0x140255040). Die Aktionen 0xb7/0xb8/0xb9 sind nur im Modus 1 zugeordnet.
+- **Alle diese Stellen arbeiten nur bei Zustand `+0x198 == 1`** (`isGamepad` 0x14025afd0 und direkte Vergleiche).
+  Das echte Umschalten (`setInputDevice` 0x140482b60: Oberfläche benachrichtigen, Fenster neu bauen) geschieht nur
+  über 0x140254b80 aus drei allgemeinen Rückrufen (0x14025c1f0, 0x14025d690, 0x14025da70), nicht aus dem Lambda.
+- **Phasen** (TheForge 0x180032a07 ff.; im Spiel bestätigt, `Log=3`): Druck = Phase 0 und im selben Bild 1,
+  Loslassen = 3, dazwischen nichts. Jede Aktion hat zwei Anmeldungen (allgemeine 0x14025b080 und die eigene).
+- **Befehl des Helden** (0x14E ablegen, 0x14F lesen): Ablagestellen mit Rücksprung +25d36d (Interaktion), +25f00a
+  (Bewegung, jedes Bild; ruht, solange der Merker „losgelassen“ 0x1415D110C auf 0 steht), +25f56c (Zurücksetzen),
+  +260adb (Angriff je Bild), +269e26 (Maus-Code), +962003 (Abholen legt nach dem Lesen +961f66 einen leeren Befehl
+  ab: Ziel 0, keine Schalter, beide Positionen mit Ebene 0x7F). Das Abholen kopiert auch das Gamepad-Byte ins
+  Ereignis.
+- **Maus-Code** 0x140269530 legt nur ab, wenn `[X+0x71] != 0` (X aus 0x140471de0). Der Rückruf des linken Sticks
+  0x14025d6d0 schreibt dort `Phase == 3`; aus dem Code folgt: nach Lauftasten überschreibt der Maus-Code einen
+  Kreuz-Befehl, bis der Stick einmal bewegt wurde (passt zu „Ansprechen per Kreuz gelang im Test ohne Stick-Druck
+  nicht“; nicht eigens nachgemessen).
+- **Bleibt ein Loslassen aus**, steht „losgelassen“ auf 0 und der Bewegungs-Code tut nichts mehr.
+- Aus dem Code, nicht im Spiel geprüft: Zustand `+0x165/+0x166/+0x167` (gesetzt von den Halte-Rückrufen für R2, L2,
+  Steuerkreuz) lenken Kreuz auf die Wahl eines Platzes um; `+0x166/+0x167` haben keine Geräteprüfung.
+
+**Die Mod (`src/crosskey.cpp`, `[World] CrossKey=1`)**
+
+- Findet die Kreuz-Funktion über die Anmeldetabelle von `Pad` (`Pad::callbackFor(0xb7)`, mit Byte-Prüfung; sonst
+  per Muster), daraus die Adresse von `g_input`; `padAttackFrame` und `updatePrompt` per Muster (je genau ein
+  Treffer), `updateInputSystem` per Exportname; die Ablagestelle des Maus-Codes in `Order` („mov edx, 14Eh … call
+  [rax]“, auf das binnen 0x40 Bytes „mov edx, 14Fh“ folgt). Fehlt etwas davon, bleibt J der frühere Weg.
+- Nach `updateInputSystem`: J runter (einmal je Tastendruck, nur im Modus 1) → Kreuz-Funktion mit künstlichem
+  Kontext (Aktion bei `+0x4C`, Phase `+0x50`, Gerät 0), Phase 0 und 1; J hoch → Phase 3, immer; verlässt das Spiel
+  den Modus 1, löscht die Mod nur ihren Merker. Während jedes Aufrufs steht Zustand `+0x198` auf 1
+  (`World::beginPadDevice`), danach wieder auf dem echten Wert; `World::inputDevice()` meldet stets den echten.
+- Solange der Druck aktiv ist (und im Bild des Loslassens): `padAttackFrame` läuft im Umschlag, und `Order`
+  verwirft die Ablage des Maus-Codes (am Gamepad legt er nichts ab).
+- `updatePrompt` läuft im Tastaturbetrieb im Umschlag (`CrossHint=1`): der Hinweis ist der des Gamepads. `Prompt`
+  benennt ihn nach dem ersten Kandidaten (auch im echten Gamepad-Betrieb, statt zu raten) und sagt ihn neu an, wenn
+  bei gleichem Wort das Ziel wechselt; Wartezeiten jetzt in Millisekunden (200 sichtbar, 500 verschwunden).
+- Wächter: steht „losgelassen“ ohne aktiven Druck länger als 0,5 s auf 0, schickt die Mod Phase 3 nach, danach
+  setzt sie den Merker selbst (im Test nie ausgelöst).
+
+**Im Spiel geprüft (1.12.2026, hero03 beim „Hof der glücklichen Kühe“ und hero01 im Kloster des Lichts)**
+
+- Startlog: „CrossKey: Cross +248600 (as registered), attack frame +2607f0, hint +254be0 … hooked“, Maus-Ablage
+  +269e26.
+- Hinweis im Tastaturbetrieb gleich nach dem Laden („Reden: Soldat Rinarn“), benannt aus dem Kandidaten.
+- J und Kreuz am Test-Pad am selben Ziel: gleicher Befehl beim Abholen (Händler Ryean: Ziel 170, `00 01 00 00`,
+  gamepad 1); ohne Ziel bei beiden `01 00 00 20` in jedem Bild.
+- Reden: Wache der Inquisition → Quest-Fenster 30 ms nach J. Händler (Kreatur 655, Hinweis „Händler“) →
+  Händlerfenster. Tür → auf, Held tritt ein. Korb → geöffnet (`closed 14` → 0). Seelenstein: Befehl `00 01 02 02`
+  (keine sichtbare Wirkung, der Stein war schon aktiv).
+- Angriff: gehaltenes J an zwei Wachen: Ziel 602 `01 00 00 01` je Bild, nach „besiegt (1/2)“ von selbst Ziel 605,
+  danach `01 00 00 20`.
+- **„Händler Ryean“ (Aufgaben-Figur 331) öffnet weder mit J noch mit Kreuz noch mit dem alten Befehl ein Fenster:**
+  sein Hinweis ist „Reden“ (Art 2), er ist kein Laden. Der Laden dort ist „Händler“ (Kreatur 655).
+- Begleiter und Bürger: Befehl kommt an, kein Fenster (auch das ist bei Kreuz so).
+- Gegenstand zu Füßen des Helden: J schlägt ins Leere, wie Kreuz (Q bzw. R1 heben auf).
+- J gehalten, während das Gespräch aufgeht: „the game left the world's input mode (now 2)“, danach alles normal.
+  J + W: Held läuft erst nach dem Loslassen von J. Alt+Tab bei gehaltenem J: Loslassen kommt an, W läuft danach.
+  Test-Pad während J: J wird losgelassen, Kreuz wirkt; das erste J nach dem Pad wird angenommen.
+- Fenster: J im Inventar bleibt der Linksklick. Umschalt+J: alter Befehl (Gegner 6 und 11 m, Händler 25 m durch
+  Häuser, Korb 14 m). `CrossKey=0`: J wie früher. `CrossHint=0`: kein Hinweis ohne Mauszeiger, J bleibt Kreuz.
+
+**Nicht geprüft:** der echte DualSense nach der Änderung an `Prompt`; Reiten, Kampf zu Pferd; Truhen mit Fallen;
+die Platzwahl über `+0x166/+0x167`; Mehrspieler; lange Sitzungen.
+
+## Karte: Questnamen aus den Sätzen des Spiels; Stufe, Erfahrung, Gold (1.12.2026 abends)
+
+Adressen als VA bei Basis 0x140000000, exe vom 26.11.2026. Im Spiel geprüft am Stand des Spielers (hero03, Stufe 11).
+
+**Karte**
+
+- `worldMapUiManager` (vtable 0x141270958, drei vtables wegen Mehrfachvererbung; die mit Versatz 0). Seine fünfte
+  virtuelle Funktion (0x14036c1b0, `f(this, float dt)`) läuft in jedem Bild bei offener Karte: die Mod hängt sich
+  dort ein und kennt so den Verwalter (`WorldMap::install`).
+- `+0xE8`: Vektor von Sätzen zu 0x98 Bytes für die anklickbaren Symbole; `onclick="QuestIconClick(N)"` bzw.
+  `TeleporterClick(N)` nennt den Satz N. Satz: `+0` Position (zwei float, Anteil der Karte), `+0x10` Symboltyp,
+  `+0x30` Name (std::wstring, Länge `+0x40`, Kapazität `+0x48`), `+0x50` hat Quest, `+0x54` Quest-Nummer, `+0x58`
+  Zustand (2 offen, 0 gewonnen), `+0x5C` Schritt-Nummer. Gemessen: 23 Sätze, darunter „Aktiver Seelenstein“,
+  „Schlehenfurt“, „Thylysium“ (Teleporter) und 18 Quests.
+- Frage- und Ausrufezeichen haben keinen Satz und im Spiel keinen Namen. Das Etikett `#worldmap-controller-label`
+  füllt das Spiel nur aus den Mauskoordinaten (nächste benannte Region im Umkreis von 20 Kartenpunkten,
+  0x14036cbd0 → 0x14036b710) und lässt beim Verstecken den alten Text stehen; an den Symbolen hängt kein
+  `mouseover`. Daher kamen die Namen bisher uneinheitlich.
+- **Questtitel:** Textschlüssel = Hash113 (ab 0) von `QUEST_<nr>_TITLE` (Schlüsselbauer 0x14070ebf0), für manche
+  Quests mit Klassen-Zusatz `_SE/_DR/_SW/_IN/_HE/_TG/_DM` nach dem Gegenstandstyp des Helden (`+0xB0`: 1 Seraphim,
+  2 Dryade, 3 Schattenkrieger, 4 Inquisitor, 5 Hochelfe, 6 Tempelwächter, 7 Drachenmagier): `QUEST_1287_TITLE_SW` =
+  „Zurück!“. Einen Titel hat nur der Logbuch-Eintrag: Schritte verweisen mit `continues_bookentry` bzw.
+  `continues_quest_id` darauf (1947 → 1926 „Gefallene Helden“; die rund dreißig „Studio2-Buero“-Gespräche → 2255
+  „Büro Megaquest“). `GameData::questTitle` geht diese Kette und die Nachfolger durch. Ohne Titel im Spiel: 2862 /
+  2868 („Blind Guardian Groupies“).
+- Die Mod (`worldmap.cpp`: `nameOf`, `wordsOf`): Name aus dem Satz; für ein Ausrufezeichen die laufende Quest, die
+  die Figur an der Stelle nennt (zu melden zuerst), sonst der Satz eines Questziels am selben Ort. Ansage:
+  „Fragezeichen, Nebenquest“ ohne Namen; „Ausrufezeichen, <Quest>“; „Questziel, <Quest>“. Kein Mauszeiger mehr für
+  Quest-Symbole. Geprüft: Tastatur (20 Quest-Markierungen) und Test-Pad (R2, R3+Kreuz).
+
+**Held**
+
+- Die Nachrichtenfunktion der Kreatur (erste virtuelle Funktion) liefert: **0x30 Stufe, 0x66 Erfahrung** (HUD-Code
+  0x1404cc85d ff.), **0x6B Gold** (Lua `getGold` 0x140652140). Erfahrung, bei der eine Stufe endet:
+  `0x14055f1f0(0x14052d0c0(), Stufe)`; beide Aufrufe stehen im HUD-Code gleich hinter der Stufen-Abfrage (Muster
+  in `World::experienceForLevel`). Der Erfahrungsbalken des HUD ist (Erfahrung − Schwelle(Stufe−1)) / (Schwelle(Stufe)
+  − Schwelle(Stufe−1)).
+- Geprüft: „Stufe 11, Erfahrung 66976, noch 21124 bis Stufe 12, Gold 29709“ gegen HUD („11“), Logbuch-Statistik
+  („66.976 XP“, „21.124 XP“ bis zur nächsten Stufe) und Inventar („29.709“).
+- Im Charakterfenster: Tastatur G (`Attributes::sayHero`), Gamepad R3+Viereck. G löst dort die Göttliche Gabe nicht
+  aus (vorher und nachher „bereit“); das Spiel ordnet die Welt-Aktionen bei offenem Fenster nicht zu.

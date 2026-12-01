@@ -1,4 +1,5 @@
 #include "prompt.h"
+#include "crosskey.h"
 #include "hud.h"
 #include "gamedata.h"
 #include "lang.h"
@@ -24,15 +25,15 @@ namespace
 {
     // What the hint is about: within this reach of the hero (world units, about 40 to the metre).
     constexpr double kReach = 250.0;
-    // The hint must stay a few frames before it is said, and be gone a while before the same word is said again.
-    constexpr int kShowFrames = 4;
-    constexpr int kGoneFrames = 30;
+    // The hint must stay a moment before it is said (walking past a door it flickers between the things in reach),
+    // and be gone a while before the same one is said again. In time, not frames: the game runs at 60 to 140 a second.
+    constexpr ULONGLONG kShowMs = 200;
+    constexpr ULONGLONG kGoneMs = 500;
 
-    std::string g_said;
+    std::string g_said;          // the hint last said: its word and what it is about
     bool g_shownNow = false;     // the hint is on the screen this frame
-    std::string g_pending;
-    int g_shown = 0;
-    int g_gone = 0;
+    std::string g_pending;       // the hint on the screen (empty: none)
+    ULONGLONG g_goneSince = 0;   // since when no hint is shown (0: one is)
     ULONGLONG g_since = 0;       // when the hint shown now appeared
 
     std::string hintText()
@@ -51,19 +52,12 @@ namespace
         return Util::squeeze(Rmlx::text(text));
     }
 
-    // What the mouse pointer is on, as the game has it: with the mouse as the input device the hint is about that,
-    // not about what is nearest. False when the game has nothing there. `name` stays empty for what the mod has no
-    // name for; `creature` is set when it is a creature.
-    bool hoveredThing(std::string& name, uint32_t& creature, std::string& what)
+    // What a ref of the game's stands for (kind 2: a creature or an item of the object manager, 1: a thing of the
+    // world list). True when the mod finds it in its lists; `name` stays empty for what it has no name for;
+    // `creature` is set when it is a creature.
+    bool describe(uint32_t ref, uint32_t kind, std::string& name, uint32_t& creature, std::string& what)
     {
-        uint32_t ref = 0;
-        uint32_t kind = 0;
         creature = 0;
-        // With the gamepad the hint is about what the game chose near the hero; the pointer stands somewhere.
-        if (World::inputDevice() == 1 || !World::hovered(ref, kind))
-        {
-            return false;
-        }
         what = std::format("ref {} kind {:x}", ref, kind);
         if ((kind & 0xff) == 2)   // the object manager's
         {
@@ -71,7 +65,7 @@ namespace
             {
                 if (c.ref == ref)
                 {
-                    name = c.name;
+                    name = c.name.empty() && c.hostile ? std::string(Lang::tr("Gegner", "Enemy")) : c.name;
                     creature = ref;
                     return true;
                 }
@@ -108,6 +102,45 @@ namespace
                 }
             }
         }
+        return false;
+    }
+
+    // The hint is the gamepad's: about the first of the game's candidates (what is close in front of the hero), not
+    // about what the mouse pointer is on. So with the gamepad, and with the keyboard when the mod makes it so.
+    bool padStyle()
+    {
+        return World::inputDevice() == 1 || CrossKey::padHint();
+    }
+
+    // What the mouse pointer is on, as the game has it: with the mouse as the input device the hint is about that,
+    // not about what is nearest. False when the game has nothing there.
+    bool hoveredThing(std::string& name, uint32_t& creature, std::string& what)
+    {
+        uint32_t ref = 0;
+        uint32_t kind = 0;
+        creature = 0;
+        if (padStyle() || !World::hovered(ref, kind))
+        {
+            return false;
+        }
+        describe(ref, kind, name, creature, what);
+        return true;
+    }
+
+    // The first of the game's candidates: what the gamepad's hint is about, and what Cross (or J) uses. False when
+    // the game has none (or the mod does not know them).
+    bool candidateThing(std::string& name, uint32_t& creature, std::string& what)
+    {
+        uint32_t ref = 0;
+        int kind = 0;
+        int type = 0;
+        creature = 0;
+        if (!padStyle() || !CrossKey::candidate(ref, kind, type))
+        {
+            return false;
+        }
+        describe(ref, static_cast<uint32_t>(kind), name, creature, what);
+        what = std::format("the game's candidate: {}, hint type {}", what, type);
         return true;
     }
 
@@ -271,34 +304,49 @@ void Prompt::frame()
     }
     const std::string t = (World::hero() && !Menu::active() && !Hud::quiet()) ? hintText() : std::string();
     g_shownNow = !t.empty();
+    const ULONGLONG now = GetTickCount64();
     if (t.empty())
     {
-        g_shown = 0;
-        if (++g_gone > kGoneFrames)
+        g_pending.clear();
+        if (!g_goneSince)
+        {
+            g_goneSince = now;
+        }
+        if (now - g_goneSince > kGoneMs)
         {
             g_said.clear();
         }
         return;
     }
-    g_gone = 0;
-    if (t != g_pending)
+    g_goneSince = 0;
+    // The same word about something else is another hint ("Reden" for the guard, then for the trader beside him):
+    // where the game tells what the hint is about, that counts as well.
+    std::string key = t;
+    if (uint32_t candidate = 0; padStyle())
     {
-        g_pending = t;
-        g_shown = 0;
+        int kind = 0;
+        int type = 0;
+        if (CrossKey::candidate(candidate, kind, type))
+        {
+            key += std::format("|{}:{}", candidate, kind);
+        }
     }
-    if (g_shown == 0)
+    if (key != g_pending)
     {
-        g_since = GetTickCount64();
+        g_pending = key;
+        g_since = now;
     }
-    if (++g_shown != kShowFrames || t == g_said)
+    if (now - g_since < kShowMs || key == g_said)
     {
         return;
     }
-    g_said = t;
+    g_said = key;
     uint32_t ref = 0;
     std::string what;
-    std::string seen = "nothing under the pointer";
-    if (!hoveredThing(what, ref, seen))
+    // The gamepad's hint (and the keyboard's, when the mod makes it the gamepad's) is about the first of the game's
+    // candidates; the mouse's about what the pointer is on. Only when the game tells neither: the nearest thing.
+    std::string seen = padStyle() ? "no candidate known" : "nothing under the pointer";
+    if (!candidateThing(what, ref, seen) && !hoveredThing(what, ref, seen))
     {
         what = whatIsNear(&ref);
     }
@@ -311,7 +359,13 @@ bool Prompt::underPointer()
 {
     uint32_t ref = 0;
     uint32_t kind = 0;
-    return g_shownNow && World::hovered(ref, kind);
+    return g_shownNow && !padStyle() && World::hovered(ref, kind);
+}
+
+bool Prompt::nameOf(uint32_t ref, uint32_t kind, std::string& name, uint32_t& creature)
+{
+    std::string what;
+    return describe(ref, kind, name, creature, what);
 }
 
 unsigned long long Prompt::since()
@@ -328,7 +382,7 @@ bool Prompt::subject(uint32_t& creatureRef)
     creatureRef = 0;
     std::string name;
     std::string seen;
-    if (hoveredThing(name, creatureRef, seen))
+    if (candidateThing(name, creatureRef, seen) || hoveredThing(name, creatureRef, seen))
     {
         return creatureRef != 0;
     }

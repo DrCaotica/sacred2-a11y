@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <vector>
 
 // Finding things in sacred2.exe without fixed addresses: strings, the pointers to them, the code that follows from
 // there (the Lua functions' registration table names each function, so a patch that moves code finds it again).
@@ -33,6 +34,13 @@ namespace GameCode
     uintptr_t vtableOf(std::string_view className);
     // A global (in .data) that points to an object with the given vtable: the address of the global, 0 if none.
     uintptr_t findGlobalObject(uintptr_t vtable);
+    // The places in .text where the bytes stand, written as hex with "??" for any byte ("48 8B 0D ?? ?? ?? ?? E8"),
+    // at most `limit` of them. The first byte must not be "??".
+    std::vector<uintptr_t> findPattern(std::string_view pattern, size_t limit = 2);
+    // The one place where they stand; 0 when there is none or more than one (not the code this was written for).
+    uintptr_t findUnique(std::string_view pattern);
+    // Do the bytes stand at `code`? (Same notation.)
+    bool matches(uintptr_t code, std::string_view pattern);
     // Reading memory that might not be there.
     bool readable(const void* p, size_t size);
 }

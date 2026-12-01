@@ -31,6 +31,10 @@ namespace Pad
     void install();
     // How many of the game's actions went through the hook (0: the hook came too late).
     int registered();
+    // The game's own callback for an action (`bool f(InputActionContext*)`): the function it registered for this
+    // action and for no other - the callbacks the game shares between many actions are not it. Null when there is
+    // none or more than one. (The game's function itself, not the mod's code in front of it.)
+    void* callbackFor(unsigned actionId);
     // Once per frame, before the buttons are asked for.
     void frame();
     // The button went down while the modifier was held (the game did not get it).

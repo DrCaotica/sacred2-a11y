@@ -2,6 +2,7 @@
 #include "config.h"
 #include "gamecode.h"
 #include "log.h"
+#include "order.h"
 
 #include <windows.h>
 #include <detours/detours.h>
@@ -193,6 +194,10 @@ namespace
             LOG("Pad: action {:x} phase {} button {:x}{}{}", r->actionId, ctx->phase, button, swallow ? " (kept from the game)" : "",
                 replay ? " (handed on as a short press)" : "");
         }
+        if (button == Pad::Cross && ctx->phase == 0 && !swallow)
+        {
+            Order::traceFor(1000);   // log level 2: what the game makes of Cross, to compare with the key (CrossKey)
+        }
         if (replay)
         {
             const uint8_t phase = ctx->phase;
@@ -340,6 +345,34 @@ int Pad::registered()
 {
     std::scoped_lock lock(g_mutex);
     return static_cast<int>(g_registrations.size());
+}
+
+void* Pad::callbackFor(unsigned actionId)
+{
+    std::scoped_lock lock(g_mutex);
+    ActionFn found = nullptr;
+    for (const Registration& r : g_registrations)
+    {
+        if (r.actionId != actionId || r.function == found)
+        {
+            continue;
+        }
+        bool shared = false;
+        for (const Registration& other : g_registrations)
+        {
+            shared = shared || (other.function == r.function && other.actionId != actionId);
+        }
+        if (shared)
+        {
+            continue;
+        }
+        if (found)
+        {
+            return nullptr;   // two of its own: not what this was written for
+        }
+        found = r.function;
+    }
+    return reinterpret_cast<void*>(found);
 }
 
 void Pad::frame()

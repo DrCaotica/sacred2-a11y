@@ -25,9 +25,16 @@ namespace
         L"[World]\r\n"
         L"; Directions in lists and announcements: compass (Norden, Osten ...) or camera (vorn, links ...)\r\n"
         L"Directions=compass\r\n"
-        L"; J in the world. 1 = J tells the hero directly whom to attack or talk to and which chest to open (no mouse\r\n"
-        L"; pointer needed, the target need not be on the screen); items on the screen are clicked with the mouse.\r\n"
-        L"; 2 = items directly as well (not tried yet). 0 = J always clicks with the mouse, as it used to.\r\n"
+        L"; 1 = J in the world does what Cross does on the gamepad: the game itself chooses the target (what is close in\r\n"
+        L"; front of the hero, the enemy in reach). Shift+J sends the hero to the entry chosen in the list, as J used to.\r\n"
+        L"; 0 = J alone is that old order.\r\n"
+        L"CrossKey=1\r\n"
+        L"; 1 = with the keyboard the game's hint (\"Reden\") appears as with the gamepad, for what is close in front of\r\n"
+        L"; the hero. 0 = for what the mouse pointer is on.\r\n"
+        L"CrossHint=1\r\n"
+        L"; Shift+J in the world (J when CrossKey=0). 1 = the hero is told directly whom to attack or talk to and which\r\n"
+        L"; chest to open (no mouse pointer needed, the target need not be on the screen); items on the screen are\r\n"
+        L"; clicked with the mouse. 2 = items directly as well (not tried yet). 0 = always a click with the mouse.\r\n"
         L"DirectOrders=1\r\n"
         L"; 1 = walls within about 2.5 m sound as a quiet wind from their direction (V turns it on and off)\r\n"
         L"WallSounds=1\r\n"
@@ -85,6 +92,8 @@ void Config::load()
     settings.padModifier = GetPrivateProfileIntW(L"Gamepad", L"Modifier", 1, ini.c_str()) != 0;
     settings.wallSounds = GetPrivateProfileIntW(L"World", L"WallSounds", 1, ini.c_str()) != 0;
     settings.directOrders = std::clamp(static_cast<int>(GetPrivateProfileIntW(L"World", L"DirectOrders", 1, ini.c_str())), 0, 2);
+    settings.crossKey = GetPrivateProfileIntW(L"World", L"CrossKey", 1, ini.c_str()) != 0;
+    settings.crossHint = GetPrivateProfileIntW(L"World", L"CrossHint", 1, ini.c_str()) != 0;
     settings.wallVolume = std::clamp(static_cast<int>(GetPrivateProfileIntW(L"World", L"WallVolume", 60, ini.c_str())), 0, 100) / 100.0f;
     settings.worldSounds = GetPrivateProfileIntW(L"Sound", L"WorldSounds", 1, ini.c_str()) != 0;
     settings.soundVolume =std::clamp(static_cast<int>(GetPrivateProfileIntW(L"Sound", L"Volume", 80, ini.c_str())), 0, 100) / 100.0f;

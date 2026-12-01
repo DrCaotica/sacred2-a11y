@@ -68,9 +68,18 @@ namespace GameData
         uint32_t reportTo = 0;             // the task creature to report to (reportcompletion_to)
         uint32_t giver = 0;                // the quest giver (questgiver.taskcreature)
         bool rescue = false;               // the creatures are victims to find (and to bring back)
+        uint32_t bookEntry = 0;            // the log book entry this step belongs to (continues_bookentry), 0: itself
+        uint32_t continues = 0;            // the quest this one continues (continues_quest_id), 0: none
     };
     // Null when the quest is unknown.
     const Quest* quest(uint32_t id);
+    // The quest's title as the log book and the map show it ("Die streunende Katze"): the text QUEST_<n>_TITLE of
+    // its log book entry, for some quests with the hero's class behind it (QUEST_1287_TITLE_SW "Zurück!").
+    // `heroType`: the hero's item type (+0xB0: 1 Seraphim, 2 Dryad, 3 Shadow Warrior, 4 Inquisitor, 5 High Elf,
+    // 6 Temple Guardian, 7 Dragon Mage; 0 unknown). Empty when the game has no title for it.
+    std::string questTitle(uint32_t id, uint32_t heroType);
+    // The quests that name a task creature: as the one to report to, the giver, or one to go to, kill or rescue.
+    std::vector<uint32_t> questsNaming(uint32_t taskId);
     // The quests that come after this one: those that name it as a precondition (precond_quest: quest_dbid).
     const std::vector<uint32_t>& followers(uint32_t id);
     // Where a task creature / task item is placed by the tables (createTaskCreature / createTaskItem).

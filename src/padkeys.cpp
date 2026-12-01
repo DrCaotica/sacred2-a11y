@@ -20,7 +20,7 @@
 #include "worldmap.h"
 
 // R3 held and ...                          keyboard
-//   Square          health and status          B
+//   Square          health and status          B     (in the character window: level, experience, gold - G there)
 //   Triangle        clear the guide's target   Backspace
 //   Circle          say the guide's target     Shift+End
 //   Cross           the chosen entry / marker becomes the guide's target   Enter
@@ -50,8 +50,16 @@ void PadKeys::frame()
     const char* what = nullptr;
     if (Pad::chord(Pad::Square))
     {
-        what = "status";
-        Timers::sayStatus();
+        // In the character window: the hero's level, experience and gold (the keyboard's G there).
+        what = attr ? "level, experience, gold" : "status";
+        if (attr)
+        {
+            Attributes::sayHero();
+        }
+        else
+        {
+            Timers::sayStatus();
+        }
     }
     else if (Pad::chord(Pad::Triangle))
     {

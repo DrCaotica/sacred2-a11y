@@ -6,10 +6,15 @@
 
 #include <windows.h>
 #include <detours/detours.h>
+#include <intrin.h>
 
 #include <atomic>
 #include <cstddef>
 #include <cstring>
+#include <format>
+#include <mutex>
+#include <string>
+#include <unordered_map>
 
 namespace
 {
@@ -56,6 +61,20 @@ namespace
     std::atomic<uint64_t> g_padTarget{0};      // ref, kind << 32
     std::atomic<uint64_t> g_padTargetTick{0};
 
+    // The game's gamepad code run for a key (CrossKey): see keyCall, dropMouse, taken.
+    std::atomic<bool> g_keyCall{false};
+    std::atomic<bool> g_dropMouse{false};
+    uintptr_t g_mouseStore = 0;                // where the mouse code's store of the command returns to
+    std::mutex g_takenMutex;
+    struct
+    {
+        uint32_t ref = 0;
+        uint8_t kind = 0;
+        uint8_t flags[4] = {};
+        bool fresh = false;
+    } g_taken;                                 // guarded by g_takenMutex
+    std::atomic<ULONGLONG> g_traceUntil{0};
+
     // Log level 2: the commands the game itself stores with a flag set (a click, a held button), once per change.
     void trace(const void* data)
     {
@@ -78,44 +97,183 @@ namespace
             ref, p[4], ref2, p[12], p[0x40], p[0x41], p[0x42], p[0x43], p[0x44], p[0x45]);
     }
 
+    // The window's lines, per place in the game's code: what it last stored or read, and how often again since (the
+    // game stores and reads every frame; only what changes is worth a line). On the game's thread only.
+    struct TraceSite
+    {
+        std::string last;
+        int again = 0;
+    };
+    std::unordered_map<uintptr_t, TraceSite> g_traceSites;
+
+    void traceFlush(uintptr_t from, TraceSite& site)
+    {
+        if (site.again > 0)
+        {
+            LOG("Order:   +{:x}: the same {} more times", from - GameCode::base(), site.again);
+            site.again = 0;
+        }
+    }
+
+    // traceFor: is the window open?
+    bool tracing()
+    {
+        const ULONGLONG until = g_traceUntil.load();
+        if (!until)
+        {
+            return false;
+        }
+        if (GetTickCount64() >= until)
+        {
+            g_traceUntil = 0;
+            for (auto& [from, site] : g_traceSites)
+            {
+                traceFlush(from, site);
+            }
+            g_traceSites.clear();
+            return false;
+        }
+        return true;
+    }
+
+    // One line of the window: a store or a read of the hero's command, and the place in the game's code it is from.
+    void traceLine(const char* what, uintptr_t from, const void* data, const char* note)
+    {
+        const auto* c = static_cast<const Command*>(data);
+        // A position the game has not set carries the layer 0x7F.
+        std::string line = std::format("{} from +{:x}: target {} kind {}, flags {:02x} {:02x} {:02x} {:02x}, gamepad {}, walking {}, place {}{}",
+            what, from - GameCode::base(), c->ref, c->kind, c->flags[0], c->flags[1], c->flags[2], c->flags[3], c->gamepad,
+            c->walking, c->at.sz == 0x7F ? (c->at2.sz == 0x7F ? "none" : "second only") : "set", note);
+        TraceSite& site = g_traceSites[from];
+        if (line == site.last)
+        {
+            ++site.again;
+            return;
+        }
+        traceFlush(from, site);
+        LOG("Order: {}", line);
+        site.last = std::move(line);
+    }
+
     int64_t __fastcall messageHook(void* self, uint32_t message, uint64_t a, void* b, uint64_t c)
     {
-        if (message == kSetCommand && Config::settings.logLevel >= 2 && b && self == World::hero())
+        if ((message != kSetCommand && message != kGetCommand) || !b || self != World::hero())
+        {
+            return g_message(self, message, a, b, c);
+        }
+        const uintptr_t from = reinterpret_cast<uintptr_t>(_ReturnAddress());
+        const bool traced = Config::settings.logLevel >= 2 && tracing();
+        if (message == kGetCommand)
+        {
+            if (g_frames > 0 && g_placed)
+            {
+                g_placed = false;
+                g_read = true;
+            }
+            const int64_t result = g_message(self, message, a, b, c);
+            if (traced)
+            {
+                traceLine("read", from, b, "");
+            }
+            return result;
+        }
+        if (Config::settings.logLevel >= 2)
         {
             trace(b);
         }
-        if (message == kSetCommand && b && g_frames <= 0 && self == World::hero())
+        const auto* cmd = static_cast<const Command*>(b);
+        if (g_keyCall)
         {
-            const auto* cmd = static_cast<const Command*>(b);
+            // The game's own gamepad code, run for the key: its command stands as it is.
+            if (cmd->ref != 0)
+            {
+                std::scoped_lock lock(g_takenMutex);
+                g_taken.ref = cmd->ref;
+                g_taken.kind = cmd->kind;
+                std::memcpy(g_taken.flags, cmd->flags, 4);
+                g_taken.fresh = true;
+            }
+            if (traced)
+            {
+                traceLine("store", from, b, " (the gamepad's code, run for the key)");
+            }
+            return g_message(self, message, a, b, c);
+        }
+        if (g_dropMouse && g_mouseStore && from == g_mouseStore)
+        {
+            if (traced)
+            {
+                traceLine("store", from, b, " (the mouse code's: dropped)");
+            }
+            return 1;
+        }
+        if (g_frames <= 0)
+        {
             if (cmd->gamepad && cmd->ref != 0 && (cmd->flags[0] | cmd->flags[1]))
             {
                 g_padTarget = cmd->ref | (static_cast<uint64_t>(cmd->kind) << 32);
                 g_padTargetTick = GetTickCount64();
             }
         }
-        if (g_frames > 0 && (message == kSetCommand || message == kGetCommand) && self == World::hero())
+        else if (g_read)
         {
-            if (message == kSetCommand)
+            g_read = false;   // the empty one after the read
+            --g_frames;
+        }
+        else
+        {
+            g_placed = true;
+            Command mine = g_order;
+            if (traced)
             {
-                if (g_read)
-                {
-                    g_read = false;   // the empty one after the read
-                    --g_frames;
-                }
-                else
-                {
-                    g_placed = true;
-                    Command mine = g_order;
-                    return g_message(self, message, a, &mine, c);
-                }
+                traceLine("store", from, &mine, " (the mod's order in its place)");
             }
-            else if (g_placed)
-            {
-                g_placed = false;
-                g_read = true;
-            }
+            return g_message(self, message, a, &mine, c);
+        }
+        if (traced)
+        {
+            traceLine("store", from, b, "");
         }
         return g_message(self, message, a, b, c);
+    }
+
+    // The game stores the hero's command in a handful of places ("mov edx, 14Eh ... call qword ptr [rax]"). Only
+    // the mouse code reads the command back right behind its store ("mov edx, 14Fh" within 0x40 bytes): where that
+    // store returns to, 0 when it is not found or not the only one.
+    uintptr_t findMouseStore()
+    {
+        uintptr_t found = 0;
+        for (const uintptr_t at : GameCode::findPattern("BA 4E 01 00 00", 64))
+        {
+            const auto* p = reinterpret_cast<const uint8_t*>(at);
+            if (!GameCode::readable(p, 0x48))
+            {
+                continue;
+            }
+            size_t call = 0;
+            for (size_t i = 5; i < 0x24 && !call; ++i)
+            {
+                if (p[i] == 0xFF && p[i + 1] == 0x10)
+                {
+                    call = i;
+                }
+            }
+            bool reads = false;
+            for (size_t i = call + 2; call && i + 5 <= 0x40 && !reads; ++i)
+            {
+                reads = p[i] == 0xBA && p[i + 1] == 0x4F && p[i + 2] == 0x01 && p[i + 3] == 0x00 && p[i + 4] == 0x00;
+            }
+            if (!reads)
+            {
+                continue;
+            }
+            if (found)
+            {
+                return 0;
+            }
+            found = at + call + 2;
+        }
+        return found;
     }
 }
 
@@ -138,12 +296,14 @@ bool Order::install()
         LOG("Order: no message function");
         return false;
     }
+    g_mouseStore = findMouseStore();
     DetourTransactionBegin();
     DetourUpdateThread(GetCurrentThread());
     DetourAttach(reinterpret_cast<void**>(&g_message), reinterpret_cast<void*>(&messageHook));
     const LONG err = DetourTransactionCommit();
     g_ready = err == NO_ERROR;
-    LOG("Order: creature message function +{:x}: {}", at - GameCode::base(), g_ready ? "hooked" : "FAILED");
+    LOG("Order: creature message function +{:x}: {}; the mouse code's store returns to +{:x}", at - GameCode::base(),
+        g_ready ? "hooked" : "FAILED", g_mouseStore ? g_mouseStore - GameCode::base() : 0);
     return g_ready;
 }
 
@@ -224,4 +384,41 @@ bool Order::padTarget(uint32_t& ref, int& kind, unsigned long long& tick)
 bool Order::active()
 {
     return g_frames > 0;
+}
+
+void Order::keyCall(bool on)
+{
+    g_keyCall = on;
+}
+
+void Order::dropMouse(bool on)
+{
+    g_dropMouse = on;
+}
+
+bool Order::mouseStoreKnown()
+{
+    return g_ready && g_mouseStore != 0;
+}
+
+bool Order::taken(uint32_t& ref, int& kind, uint8_t flags[4])
+{
+    std::scoped_lock lock(g_takenMutex);
+    if (!g_taken.fresh)
+    {
+        return false;
+    }
+    g_taken.fresh = false;
+    ref = g_taken.ref;
+    kind = g_taken.kind;
+    std::memcpy(flags, g_taken.flags, 4);
+    return true;
+}
+
+void Order::traceFor(unsigned ms)
+{
+    if (Config::settings.logLevel >= 2)
+    {
+        g_traceUntil = GetTickCount64() + ms;
+    }
 }

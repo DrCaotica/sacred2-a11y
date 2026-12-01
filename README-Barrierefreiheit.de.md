@@ -60,34 +60,58 @@ kurz still steht. Wer lieber „vorn, links, hinten“ bezogen auf die Kamera h�
 | Pfeil rechts / links | Gruppe wechseln: Alles, Gegner, Figuren, Truhen und Gegenstände |
 | Ende | aktuelle Figur noch einmal, mit neuer Richtung und Entfernung |
 | Pos1 | Blickrichtung der Kamera |
-| J | Linksklick auf das Ziel: angreifen, ansprechen, Truhe öffnen (gedrückt halten = weiter angreifen); liegt ein Gegenstand direkt beim Helden, sammelt J ihn auf |
+| J | wie Kreuz am Gamepad: benutzt, was das Spiel vor dem Helden anbietet (ansprechen, Händler, Tür, Truhe), sonst Angriff; gedrückt halten = weiter angreifen |
+| Umschalt+J | zum in der Liste gewählten Eintrag laufen und ihn benutzen oder angreifen, auch wenn er 25 Meter entfernt ist |
 | N | Rechtsklick auf das Ziel: die gewählte Kampfkunst |
+| Q | Aufsammeln (Taste des Spiels): hebt auf, was beim Helden am Boden liegt |
 
-**J ohne Mauszeiger:** Bei Gegnern, bei Figuren, mit denen man spricht, und bei Truhen, Fässern und Krügen sagt J
-dem Helden direkt, was er tun soll: Er läuft selbst hin (auch um Hindernisse und durch Türen) und greift an, spricht
-die Figur an bzw. öffnet den Behälter. Das Ziel muss dafür nicht auf dem Bildschirm sein, und der Mauszeiger spielt
-keine Rolle. Ein kurzer Druck auf J ist ein Schlag, gehaltenes J kämpft weiter, bis der Gegner besiegt ist. **Nach dem
-J-Druck nicht selbst loslaufen:** Eigene Bewegung (W, S, U, O) bricht den Befehl ab; steht man dann beim Ziel, einfach
-noch einmal J drücken. Im Spiel geprüft bis 30 Meter; bei 47 Metern reagierte der Held nicht mehr. Bleibt er bei einer
-Figur oder einem Behälter stehen, sagt die Mod nach etwa einer Sekunde „… zu weit entfernt oder kein Weg dorthin“.
-Gegenstände am Boden klickt J weiterhin mit der Maus an, solange sie auf dem Bildschirm sind (der direkte Weg ist für
-sie noch nicht geprüft); liegt etwas direkt beim Helden, hebt J es wie bisher auf. In `Sacred2A11y.ini` unter
-`[World]`: `DirectOrders=1` (wie beschrieben), `2` (auch Gegenstände immer direkt, zum Ausprobieren), `0` (J klickt
-immer mit der Maus, wie früher).
+**J wirkt genau wie Kreuz am Gamepad.** Die Mod lässt das Spiel dafür seinen eigenen Code für Kreuz ausführen; das
+Spiel wählt selbst, worauf J wirkt, und die Mod bewegt keinen Mauszeiger.
 
-**Ziel von J und N:** der in der Liste gewählte Eintrag (Figur, Truhe oder Gegenstand), solange er auf dem Bildschirm
-ist; ist nichts gewählt und zeigt das Spiel gerade einen Interaktionshinweis („Reden: Sklave“, „Aktivieren: Absolvent
-der Magierschule“), genau das, was der Hinweis meint (das Spiel meint damit, worauf der Mauszeiger steht; J klickt
-dort, ohne den Zeiger zu versetzen); sonst der nächste Gegner auf dem Bildschirm (in Reichweite der Liste); gibt es keinen, die nächste ungeöffnete
-Truhe oder der nächste Gegenstand im Umkreis von 10 Metern. So öffnet J die Truhe am Startpunkt gleich nach dem Laden,
-ein zweites J sammelt die Beute auf. Gegenstände direkt beim Helden kann man nicht anklicken (der Klick trifft den
-Helden); dann drückt J die Aufsammeln-Taste des Spiels (Q), die alles in der Nähe aufhebt. Ein neues Ziel wird mit Namen angesagt. Die Mod setzt dafür den
-Mauszeiger auf die Figur und klickt, wie ein Sehender es täte. Liegt ein Gegenstand auf der anderen Seite einer Hauswand (man selbst drinnen, das Ziel draußen oder
-umgekehrt; für Truhen gilt das nicht mehr, zu ihnen läuft der Held selbst durch die Tür), klickt J nicht – der Klick träfe die Wand oder die Tür – und sagt „Fass ist draußen, erst aus dem Haus
-gehen“. Ohne Ziel sagt J „Kein Ziel“ und tut nichts; N wirkt
-dann auf den Helden (für Kampfkünste ohne Ziel, z. B. Buffs). In Fenstern des Spiels (Inventar usw.) klicken J
-und N dort, wo der Mauszeiger steht. Belegt das Spiel J oder N (Optionen → Tastenbelegung), lässt die Mod die Taste
-dem Spiel und sagt das beim Betreten der Welt. K öffnet im Spiel die Kampfkünste, deshalb liegt der Rechtsklick auf N.
+- **Benutzen:** Steht etwas Benutzbares nah vor dem Helden, zeigt das Spiel seinen Hinweis, und die Mod sagt ihn mit
+  dem Namen an: „Reden: Wache der Inquisition“, „Händler: Händler“, „Öffnen: Korb“, „Öffnen: Tür“, „Aktivieren:
+  Seelenstein“. J tut genau das. Danach sagt die Mod noch einmal, an wen der Befehl ging.
+- **Angreifen:** Ist ein Gegner in Reichweite, greift J ihn an – das Spiel wählt den Gegner, die Mod sagt seinen
+  Namen. Ein kurzer Druck ist ein Schlag; bei gehaltenem J kämpft der Held weiter und wechselt von selbst zum
+  nächsten Gegner, wenn einer besiegt ist. Gegner gehen dem Benutzen vor.
+- **Nichts da:** Ohne Hinweis und ohne Gegner schlägt der Held in Blickrichtung ins Leere.
+- **Vor dem Helden** heißt: in der Richtung, in die er zuletzt gelaufen ist. Sagt die Liste „hier“, aber es kommt
+  kein Hinweis, hilft ein kleiner Schritt auf das Ziel zu. Der Hinweis kann auch wieder verschwinden, wenn sich die
+  Figur wegbewegt; dann schlägt J ins Leere.
+- **Solange J gehalten ist, wirken die Lauftasten nicht** (wie bei gehaltenem Kreuz). Nach dem Loslassen laufen sie
+  sofort wieder.
+- **Gegenstände am Boden** hebt Q auf, nicht J: Auch am Gamepad hebt Kreuz nicht auf, was direkt beim Helden liegt
+  (dort ist es R1).
+- Manche Figuren haben nichts zu sagen (Begleiter, Bürger; „Händler Ryean“ bei Thylysium ist ein Gesprächspartner
+  ohne Laden). Dann läuft der Held hin, und es geschieht weiter nichts – am Gamepad ebenso.
+
+In `Sacred2A11y.ini` unter `[World]`: `CrossKey=1` (wie beschrieben; `0` = J allein ist wieder der frühere Weg von
+Umschalt+J), `CrossHint=1` (der Hinweis erscheint auf der Tastatur wie am Gamepad; `0` = er gilt dem, worauf der
+Mauszeiger steht). Nach einem Spiel-Update kann es sein, dass die Mod den Code des Spiels nicht wiederfindet; dann
+steht das im Log („CrossKey: … not found“), und J ist von selbst wieder der frühere Weg.
+
+**Umschalt+J: zum Listeneintrag.** Bei Gegnern, bei Figuren, mit denen man spricht, und bei Truhen, Fässern und
+Krügen sagt Umschalt+J dem Helden direkt, was er tun soll: Er läuft selbst hin (auch um Hindernisse und durch Türen)
+und greift an, spricht die Figur an bzw. öffnet den Behälter. Das Ziel muss dafür nicht auf dem Bildschirm sein, und
+der Mauszeiger spielt keine Rolle. Ein kurzer Druck ist ein Schlag, gehalten kämpft der Held weiter, bis der Gegner
+besiegt ist. **Danach nicht selbst loslaufen:** Eigene Bewegung (W, S, U, O) bricht den Befehl ab; steht man dann beim
+Ziel, genügt J. Im Spiel geprüft bis 30 Meter; bei 47 Metern reagierte der Held nicht mehr. Bleibt er bei einer Figur
+oder einem Behälter stehen, sagt die Mod nach etwa einer Sekunde „… zu weit entfernt oder kein Weg dorthin“.
+Gegenstände am Boden klickt Umschalt+J mit der Maus an, solange sie auf dem Bildschirm sind; liegt etwas direkt beim
+Helden, drückt es die Aufsammeln-Taste des Spiels. `DirectOrders=1` (wie beschrieben), `2` (auch Gegenstände immer
+direkt, zum Ausprobieren), `0` (immer ein Mausklick, wie ganz früher).
+
+**Ziel von Umschalt+J und N:** der in der Liste gewählte Eintrag (Figur, Truhe oder Gegenstand); ist nichts gewählt
+und zeigt das Spiel gerade einen Interaktionshinweis, die Figur, der er gilt; sonst der nächste Gegner (in Reichweite
+der Liste); gibt es keinen, die nächste ungeöffnete Truhe oder der nächste Gegenstand im Umkreis von 10 Metern. Ein
+neues Ziel wird mit Namen angesagt. N setzt dafür den Mauszeiger auf die Figur und klickt, wie ein Sehender es täte
+(das Ziel muss dazu auf dem Bildschirm sein). Liegt ein Gegenstand auf der anderen Seite einer Hauswand (man selbst
+drinnen, das Ziel draußen oder umgekehrt; für Truhen gilt das nicht, zu ihnen läuft der Held selbst durch die Tür),
+klickt die Mod nicht – der Klick träfe die Wand oder die Tür – und sagt „Fass ist draußen, erst aus dem Haus gehen“.
+Ohne Ziel sagt Umschalt+J „Kein Ziel“ und tut nichts; N wirkt dann auf den Helden (für Kampfkünste ohne Ziel, z. B.
+Buffs). In Fenstern des Spiels (Inventar usw.) klicken J und N dort, wo der Mauszeiger steht. Belegt das Spiel J oder
+N (Optionen → Tastenbelegung), lässt die Mod die Taste dem Spiel und sagt das beim Betreten der Welt. K öffnet im
+Spiel die Kampfkünste, deshalb liegt der Rechtsklick auf N.
 
 Gespräche: Das Spiel nimmt „Ok“ erst an, wenn die gesprochene Zeile zu Ende ist.
 
@@ -198,7 +222,8 @@ Beim Aufheben sagt die Mod, was es war („Aufgehoben: Wurfsterne“). **Umschal
 aus (`[Sound] WorldSounds`).
 
 **Trägersklave:** X ruft ihn (Taste des Spiels). Die Mod sagt „Trägersklave da“ mit Richtung und Entfernung und setzt
-ihn in der Umgebungsliste als Ziel: J klickt ihn an und öffnet die Spielertruhe. Die Truhe liest die Mod wie den
+ihn in der Umgebungsliste als Ziel: Umschalt+J schickt den Helden zu ihm und öffnet die Spielertruhe (steht er vor
+dem Helden und zeigt das Spiel den Hinweis, genügt J). Die Truhe liest die Mod wie den
 Rucksack (Raster, Tooltips; Reiter oben: Inventar / Kiste). Ist die Truhe auf- und zugemacht, geht er wieder
 („Trägersklave fort“).
 
@@ -252,9 +277,17 @@ wiederholt das aktuelle Element.
 | Enter | Markierung wird Ziel der Führung |
 | Umschalt+Enter | Symbol anklicken: auf einem aktiven Teleporter dorthin teleportieren |
 
-Angesagt wird, was das Symbol zeigt (z. B. „Hauptquest, Ziel“, „Fragezeichen, Nebenquest“, „Händler“, „Teleporter,
-nicht aktiviert“), mit Himmelsrichtung und Entfernung. Bei Quest-Symbolen folgt der Name der Quest, wenn das Symbol im
-sichtbaren Kartenausschnitt liegt (die Mod fährt dafür mit der Maus darüber; weiter entfernte nennt sie ohne Namen).
+Angesagt wird, was das Symbol zeigt (z. B. „Händler“, „Teleporter, Thylysium“, „Seelenstein, nicht aktiviert“), immer
+mit Himmelsrichtung und Entfernung. Quests in drei Formen, mit Tastatur und Gamepad gleich:
+
+- **Fragezeichen** – eine Quest, die du noch nicht angenommen hast: nur „Fragezeichen, Nebenquest“ (bzw. Hauptquest,
+  Klassenquest), ohne Namen. Dort steht die Figur, die sie anbietet.
+- **Ausrufezeichen** – eine angenommene Quest, die Figur, bei der du dich melden musst: „Ausrufezeichen, Straßenüberfall“.
+- **Questziel** – eine angenommene Quest, der Ort, Gegner oder Gegenstand, um den es geht: „Questziel, Die streunende
+  Katze“ (auch „Questziel: besiegen“, „Questgebiet“, „Questgegenstand“, „Questort“, „Questziel außerhalb der Karte“).
+
+Die Namen kommen aus den Daten des Spiels, auch für Symbole außerhalb des sichtbaren Kartenausschnitts. Hat das Spiel
+für eine Quest keinen Titel, heißt es „Questziel, Nebenquest“.
 
 ### Inventar (I)
 
@@ -399,6 +432,10 @@ Kombos verlangen im Spiel erst die passende Fertigkeit; beim Testhelden nahm die
 | Tab / Umschalt+Tab | nächste / vorige Gruppe |
 | Pos1 / Ende | erste / letzte Zeile |
 | Enter | Linksklick: Attributpunkt verteilen, Fertigkeit lernen |
+| G | Stufe, Erfahrung, fehlende Erfahrung bis zur nächsten Stufe und Gold („Stufe 11, Erfahrung 66976, noch 21124 bis Stufe 12, Gold 29709“); am Gamepad R3 + Viereck |
+
+G gilt nur, solange das Charakterfenster offen ist; die Göttliche Gabe löst es dort nicht aus. In der Welt bleibt G die
+Göttliche Gabe.
 
 Attribute: zu verteilende Punkte, die sechs Attribute mit Wert und Tooltip („steigerbar“, solange Punkte übrig sind),
 dann Schaden und Rüstung (nach Art: Physisch, Feuer, Eis, Magie, Gift), Regenerationsbelastung, Charakterstatistik
@@ -518,7 +555,7 @@ beim Loslassen.
 
 | Kombination | Funktion | Tastatur |
 |---|---|---|
-| R3 + Viereck | Gesundheit und Status | B |
+| R3 + Viereck | Gesundheit und Status; im Charakterfenster: Stufe, Erfahrung, Gold | B; im Charakterfenster G |
 | R3 + Kreuz | gewählter Eintrag der Umgebungsliste bzw. gewählte Markierung der Karte wird Ziel der Führung | Enter |
 | R3 + Kreis | Ziel ansagen: Name, Richtung, Entfernung | Umschalt+Ende |
 | R3 + Dreieck | Ziel löschen | Rücktaste |
@@ -722,14 +759,14 @@ liest dann ihre Seite (Schwierigkeit, Belohnung, Text, Ziele), und die Führung 
 
 L1 öffnet die Karte, Kreis schließt sie. Das Spiel hat dort ein Fadenkreuz in der Bildmitte: **R2 setzt die nächste,
 L2 die vorige Markierung darunter** (L2 steht nicht in der Tastenleiste des Spiels), der linke Stick verschiebt die
-Karte. Die Mod sagt die Markierung unter dem Fadenkreuz an, sobald die Karte steht („Fragezeichen, Hauptquest,
-Südosten, 25 Meter, 1 von 14, Ende einer Reise - Beginn einer Reise“; den Quest-Namen nur, wenn das Spiel ihn
-einblendet). Das Spiel geht mit R2/L2 nicht durch alle Markierungen, sondern nur durch die, die es für anwählbar hält.
+Karte. Die Mod sagt die Markierung unter dem Fadenkreuz an, sobald die Karte steht („Questziel, Straßenüberfall,
+Nordwesten, 105 Meter, 9 von 42“; Quests in denselben drei Formen wie mit der Tastatur: Fragezeichen ohne Namen,
+Ausrufezeichen und Questziel mit dem Namen der Quest). Das Spiel geht mit R2/L2 nicht durch alle Markierungen, sondern
+nur durch die, die es für anwählbar hält.
 
 - **Kreuz allein** gehört dem Spiel: auf einem aktiven Teleporter oder Seelenstein reist man dorthin; auf einem
   Quest-Symbol verfolgt das Spiel die Quest im Kompass, und die Mod setzt zusätzlich das Ziel der Führung („Ziel
-  gesetzt: Fragezeichen, Hauptquest: Ende einer Reise - Beginn einer Reise“). Eine eigene Markierung kann das Spiel
-  nicht setzen.
+  gesetzt: Questziel, Straßenüberfall“). Eine eigene Markierung kann das Spiel nicht setzen.
 - **R3 + Kreuz** setzt das Ziel der Führung auf die gewählte Markierung, ohne dass das Spiel etwas tut.
 - **R3 + L1 / R1** wechselt die Gruppe (Alles, Quests, Händler und Lehrer, Reisen, Gegner, Gruppe), **R3 + L2 / R2**
   blättert in der Gruppe. Das ist die Liste der Mod mit allen Markierungen; das Fadenkreuz des Spiels bewegt sich

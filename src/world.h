@@ -109,12 +109,31 @@ namespace World
     // An entity's position as the game keeps it; false when it cannot be read.
     bool posOf(const void* entity, Pos& out);
     // The game's input device: 1 the gamepad (from the code), 3 seen with mouse and keyboard; 0 when unknown.
+    // (The real one, also while beginPadDevice holds.)
     int inputDevice();
+    // The function that gives the game's state (input device, what the pointer is on) was found.
+    bool stateKnown();
+    // For the length of a call into the game's gamepad code (CrossKey): the game's state names the gamepad as the
+    // input device, without the game switching (no window is rebuilt, nobody is told). On the game's thread only;
+    // every begin that returned true needs its end. False when the state cannot be written (nothing was changed).
+    bool beginPadDevice();
+    void endPadDevice();
     // The hero (null outside the game world).
     const void* hero();
     bool heroPos(Pos& out);
     // The hero's health now (cEntityCreature +0x1B0); false outside the world.
     bool heroHealth(float& out);
+    // The hero's level, experience and gold, asked of the hero as the game's own code asks (the creatures' message
+    // function); false outside the world or when the answer makes no sense.
+    bool heroLevel(int& out);
+    bool heroExperience(long long& out);
+    bool heroGold(long long& out);
+    // The experience at which a level ends (the next one begins), from the game's own table; false when the table
+    // was not found.
+    bool experienceForLevel(int level, long long& out);
+    // The hero's item type (+0xB0): 1 Seraphim, 2 Dryad, 3 Shadow Warrior, 4 Inquisitor, 5 High Elf, 6 Temple
+    // Guardian, 7 Dragon Mage (the game's quest titles go by it); 0 outside the world.
+    uint32_t heroType();
     // The camera's turn: forward on the ground is (-sin, cos), right is (cos, sin). False while unknown.
     bool camera(double& cosYaw, double& sinYaw);
     // Where a point of the world is on the screen, in the projection's terms: x from -1 (left) to 1 (right), y from

@@ -5,6 +5,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cctype>
 #include <cmath>
@@ -505,7 +506,11 @@ namespace
                 if (!c.empty() && c.front() != 0)
                 {
                     continued.insert(c.front());
+                    q.continues = c.front();
                 }
+                std::vector<uint32_t> entry;
+                numbersAfter(t, b, e, "continues_bookentry", entry);
+                q.bookEntry = entry.empty() ? 0 : entry.front();
             }
             {
                 // precond_quest0 = { quest_dbid = 1065, queststate = 9 }: this quest comes after that one.
@@ -752,6 +757,83 @@ const GameData::Quest* GameData::quest(uint32_t id)
     }
     const auto it = g_quests.find(id);
     return it == g_quests.end() ? nullptr : &it->second;
+}
+
+std::string GameData::questTitle(uint32_t id, uint32_t heroType)
+{
+    if (!g_ready || !id)
+    {
+        return {};
+    }
+    // The key is the hash (h = h * 113 + byte, from 0) of the name the game builds (its builder: +70ebf0).
+    const auto lookUp = [](const std::string& name) -> const std::string& {
+        uint32_t h = 0;
+        for (char c : name)
+        {
+            h = h * 113u + static_cast<uint8_t>(c);
+        }
+        return text(h);
+    };
+    static const char* kClass[] = {"", "SE", "DR", "SW", "IN", "HE", "TG", "DM"};
+    const std::string cls = heroType < std::size(kClass) ? kClass[heroType] : "";
+    // The quest's log book entry, the quest itself, then the quests it continues (a part of a chain has no title of
+    // its own: "Büro Megaquest" stands for some thirty talks), last what follows it.
+    std::vector<uint32_t> entries;
+    const auto add = [&](uint32_t start) {
+        uint32_t at = start;
+        for (int hop = 0; hop < 5 && at; ++hop)
+        {
+            const Quest* q = quest(at);
+            if (q && q->bookEntry)
+            {
+                entries.push_back(q->bookEntry);
+            }
+            entries.push_back(at);
+            at = q ? q->continues : 0;
+        }
+    };
+    add(id);
+    for (uint32_t after : followers(id))
+    {
+        add(after);
+    }
+    for (uint32_t entry : entries)
+    {
+        const std::string base = "QUEST_" + std::to_string(entry) + "_TITLE";
+        if (const std::string& plain = lookUp(base); !plain.empty())
+        {
+            return plain;
+        }
+        if (!cls.empty())
+        {
+            for (const std::string& name : {base + "_" + cls, base + "_GOOD_" + cls, base + "_BAD_" + cls})
+            {
+                if (const std::string& t = lookUp(name); !t.empty())
+                {
+                    return t;
+                }
+            }
+        }
+    }
+    return {};
+}
+
+std::vector<uint32_t> GameData::questsNaming(uint32_t taskId)
+{
+    std::vector<uint32_t> out;
+    if (!g_ready || !taskId)
+    {
+        return out;
+    }
+    for (const auto& [id, q] : g_quests)
+    {
+        if (q.reportTo == taskId || q.giver == taskId || std::find(q.creatures.begin(), q.creatures.end(), taskId) != q.creatures.end())
+        {
+            out.push_back(id);
+        }
+    }
+    std::sort(out.begin(), out.end());
+    return out;
 }
 
 bool GameData::taskCreaturePlace(uint32_t id, Place& out)

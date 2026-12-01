@@ -156,7 +156,7 @@ namespace
         return Lang::tr("Gegenstand", "Item");
     }
 
-    // A quest to take from this person now (offered: "!") or one to report to them (done: "?"), as the game's quest
+    // A quest to take from this person now (offered: "?") or one to report to them (done: "!"), as the game's quest
     // states say. Without the states (not found): every quest giver of the tables.
     // Why a person counts as having a quest, once per person and reason (for the log).
     void logQuestReason(uint32_t taskId, uint32_t quest, int state, const char* why)

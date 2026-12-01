@@ -1,7 +1,10 @@
 #include "worldmap.h"
 #include "config.h"
+#include "gamecode.h"
+#include "gamedata.h"
 #include "pad.h"
 #include "questguide.h"
+#include "queststate.h"
 #include "directions.h"
 #include "guide.h"
 #include "keys.h"
@@ -14,10 +17,14 @@
 #include "world.h"
 
 #include <windows.h>
+#include <detours/detours.h>
 #include <RmlUi/Core.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <cstdlib>
+#include <cstring>
 #include <format>
 #include <string>
 #include <vector>
@@ -244,9 +251,217 @@ namespace
         return true;
     }
 
-    std::string describe(const Marker& m, size_t index, size_t count)
+    // ---- The game's own records of the symbols ---------------------------------------------------------------
+    //
+    // The map's manager (worldMapUiManager) keeps a vector of records (0x98 bytes each) at +0xE8 for the symbols one
+    // can click: onclick="QuestIconClick(N)" / "TeleporterClick(N)" names the record N. A record: the symbol's type
+    // at +0x10, its name (std::wstring: a quest's title, a teleporter's place) at +0x30, "has a quest" at +0x50, the
+    // quest's number at +0x54 and its step's at +0x5C. Question marks and exclamation marks have no record.
+    using MapFrameFn = void(__fastcall*)(void* self, float dt);
+    MapFrameFn g_mapFrame = nullptr;
+    std::atomic<void*> g_manager{nullptr};
+    uintptr_t g_managerVtable = 0;
+
+    void __fastcall mapFrameHook(void* self, float dt)
     {
-        std::string s = std::format("{}, {}, {} {} {}", Lang::tr(m.kind->de, m.kind->en), Directions::place(m.dx, m.dy),
+        g_manager = self;
+        g_mapFrame(self, dt);
+    }
+
+    constexpr size_t kRecords = 0xE8;
+    constexpr size_t kRecordSize = 0x98;
+
+    struct Record
+    {
+        std::string name;
+        bool hasQuest = false;
+        uint32_t quest = 0;
+        uint32_t step = 0;
+    };
+
+    bool readRecord(int n, Record& out)
+    {
+        const auto* mgr = static_cast<const uint8_t*>(g_manager.load());
+        if (!mgr || n < 0 || !GameCode::readable(mgr, kRecords + 16))
+        {
+            return false;
+        }
+        uintptr_t vtable = 0;
+        const uint8_t* first = nullptr;
+        const uint8_t* last = nullptr;
+        std::memcpy(&vtable, mgr, sizeof(vtable));
+        std::memcpy(&first, mgr + kRecords, sizeof(first));
+        std::memcpy(&last, mgr + kRecords + 8, sizeof(last));
+        if (vtable != g_managerVtable || !first || last < first || static_cast<size_t>(last - first) % kRecordSize != 0 ||
+            static_cast<size_t>(n) >= static_cast<size_t>(last - first) / kRecordSize)
+        {
+            return false;
+        }
+        const uint8_t* r = first + static_cast<size_t>(n) * kRecordSize;
+        if (!GameCode::readable(r, kRecordSize))
+        {
+            return false;
+        }
+        out.hasQuest = r[0x50] != 0;
+        std::memcpy(&out.quest, r + 0x54, 4);
+        std::memcpy(&out.step, r + 0x5C, 4);
+        // std::wstring: up to 7 characters in place, else a pointer; the length at +0x10, the capacity at +0x18.
+        uint64_t length = 0;
+        uint64_t capacity = 0;
+        std::memcpy(&length, r + 0x40, 8);
+        std::memcpy(&capacity, r + 0x48, 8);
+        if (length > 0 && length < 200)
+        {
+            const wchar_t* text = reinterpret_cast<const wchar_t*>(r + 0x30);
+            if (capacity >= 8)
+            {
+                std::memcpy(&text, r + 0x30, sizeof(text));
+            }
+            if (text && GameCode::readable(text, length * sizeof(wchar_t)))
+            {
+                out.name = Util::squeeze(Util::utf8(std::wstring(text, static_cast<size_t>(length))));
+            }
+        }
+        return true;
+    }
+
+    // The N of onclick="QuestIconClick(N)"; -1 when the symbol has none.
+    int clickIndex(Rml::Element* e)
+    {
+        const std::string onclick = e ? Rmlx::attr(e, "onclick") : std::string();
+        const size_t open = onclick.find('(');
+        if (open == std::string::npos || open + 1 >= onclick.size() || onclick[open + 1] < '0' || onclick[open + 1] > '9')
+        {
+            return -1;
+        }
+        return std::atoi(onclick.c_str() + open + 1);
+    }
+
+    enum class QuestRole { None, Offered, Report, Target };
+
+    QuestRole roleOf(const std::string& icon)
+    {
+        if (icon.starts_with("questionmark_"))
+        {
+            return QuestRole::Offered;
+        }
+        if (icon.starts_with("exclamationmark_"))
+        {
+            return QuestRole::Report;
+        }
+        if (icon.starts_with("active_") || icon.starts_with("inactive_") || icon.starts_with("off_map_") || icon == "killtarget" ||
+            icon == "protecttarget" || icon == "area" || icon == "item" || icon == "trigger")
+        {
+            return QuestRole::Target;
+        }
+        return QuestRole::None;
+    }
+
+    // The name the game has for a symbol: a quest's title, a teleporter's place. Empty when it has none.
+    //   1. the game's record of the symbol;
+    //   2. an exclamation mark (no record): the quest under way that names the figure standing there - the one to be
+    //      reported first -, its title from the text table;
+    //   3. else the record of a quest's symbol at the same place (the game's own label goes by 20 map points).
+    std::string nameOf(const Marker& m, const std::vector<Marker>& all)
+    {
+        Record r;
+        if (const int n = clickIndex(m.el); n >= 0 && readRecord(n, r))
+        {
+            if (!r.name.empty())
+            {
+                return r.name;
+            }
+            if (r.hasQuest)
+            {
+                if (std::string t = GameData::questTitle(r.step ? r.step : r.quest, World::heroType()); !t.empty())
+                {
+                    return t;
+                }
+            }
+        }
+        if (roleOf(m.icon) != QuestRole::Report)
+        {
+            return {};
+        }
+        World::Pos hp;
+        uint32_t task = 0;
+        GameData::Place place;
+        if (World::heroPos(hp))
+        {
+            const World::Vec3 h = World::global(hp);
+            if (GameData::taskCreatureAt(h.x + m.dx, h.y + m.dy, 40, task, place))
+            {
+                uint32_t best = 0;
+                int bestRank = 9;
+                for (uint32_t id : GameData::questsNaming(task))
+                {
+                    const QuestState::State st = QuestState::of(id);
+                    const int rank = st == QuestState::TaskFulfilled ? 0
+                                   : st == QuestState::TaskAwaiting || st == QuestState::Accepted || st == QuestState::TaskNotFulfilled ? 1
+                                   : 9;
+                    if (rank < bestRank)
+                    {
+                        bestRank = rank;
+                        best = id;
+                    }
+                }
+                if (best)
+                {
+                    if (std::string t = GameData::questTitle(best, World::heroType()); !t.empty())
+                    {
+                        return t;
+                    }
+                    LOG("WorldMap: quest {} (task creature {}) has no title in the text table", best, task);
+                }
+            }
+        }
+        for (const Marker& o : all)
+        {
+            Record other;
+            if (o.el != m.el && std::abs(o.mx - m.mx) <= 20 && std::abs(o.my - m.my) <= 20 && roleOf(o.icon) == QuestRole::Target &&
+                readRecord(clickIndex(o.el), other) && !other.name.empty())
+            {
+                return other.name;
+            }
+        }
+        LOG("WorldMap: no quest found for the exclamation mark at {:.0f},{:.0f} (task creature {})", m.mx, m.my, task);
+        return {};
+    }
+
+    // The symbol in words. Quests: one not accepted yet is its symbol alone ("Fragezeichen, Nebenquest"); the person
+    // to report to and the target of an accepted quest carry the quest's name ("Ausrufezeichen, Die streunende
+    // Katze", "Questziel, Kornkreise"). `named`: a name of the game's is in it.
+    std::string wordsOf(const Marker& m, const std::vector<Marker>& all, bool* named = nullptr)
+    {
+        const std::string kind = Lang::tr(m.kind->de, m.kind->en);
+        const QuestRole role = roleOf(m.icon);
+        const std::string name = role == QuestRole::Offered ? std::string() : nameOf(m, all);
+        if (named)
+        {
+            *named = !name.empty();
+        }
+        if (role == QuestRole::Report)
+        {
+            return name.empty() ? kind : std::format("{}, {}", Lang::tr("Ausrufezeichen", "exclamation mark"), name);
+        }
+        if (role == QuestRole::Target)
+        {
+            const std::string sort = m.icon.ends_with("_mq") ? Lang::tr("Hauptquest", "main quest")
+                                   : m.icon.ends_with("_sq") ? Lang::tr("Nebenquest", "side quest")
+                                   : m.icon.ends_with("_cq") ? Lang::tr("Klassenquest", "class quest")
+                                   : "";
+            const std::string head = m.icon.starts_with("off_map_") ? Lang::tr("Questziel außerhalb der Karte", "quest target off the map")
+                                   : m.icon.starts_with("active_") || m.icon.starts_with("inactive_") ? Lang::tr("Questziel", "quest target")
+                                   : kind;   // "Questziel: besiegen", "Questgebiet", "Questgegenstand", "Questort"
+            return !name.empty() ? std::format("{}, {}", head, name) : sort.empty() ? head : std::format("{}, {}", head, sort);
+        }
+        // A soul stone's name in the game's record ("Aktiver Seelenstein") says what the symbol's words say already.
+        return name.empty() || m.icon.starts_with("respawnstone_") ? kind : std::format("{}, {}", kind, name);
+    }
+
+    std::string describe(const Marker& m, size_t index, size_t count, const std::vector<Marker>& all, bool* named = nullptr)
+    {
+        std::string s = std::format("{}, {}, {} {} {}", wordsOf(m, all, named), Directions::place(m.dx, m.dy),
             index + 1, Lang::tr("von", "of"), count);
         // Shift+Enter clicks the symbol: an active teleporter takes the hero there. With the gamepad the game's own
         // button does it, on the marker under its crosshair.
@@ -363,9 +578,12 @@ namespace
         g_cursorX = m.mx;
         g_cursorY = m.my;
         g_hasCursor = true;
-        const std::string text = describe(m, at, list.size());
+        bool named = false;
+        const std::string text = describe(m, at, list.size(), list, &named);
         Speech::say(prefix.empty() ? text : prefix + ". " + text, true, "map");
-        if (World::inputDevice() != 1)   // with the gamepad the label names what is under the game's crosshair
+        // What the game's records do not name and is no quest's (a soul stone, a place): the game's label, read
+        // after the pointer went there. (With the gamepad the label names what is under the game's crosshair.)
+        if (World::inputDevice() != 1 && !named && roleOf(m.icon) == QuestRole::None)
         {
             hoverForName(m.el);
         }
@@ -506,8 +724,11 @@ namespace
         g_cursorX = m.mx;
         g_cursorY = m.my;
         g_hasCursor = true;
-        std::string text = describe(m, static_cast<size_t>(i), list.size());
-        const std::string label = shownLabel();
+        bool named = false;
+        std::string text = describe(m, static_cast<size_t>(i), list.size(), list, &named);
+        // The game's label only for what is no quest's and has no name yet: for quests it names the nearest named
+        // symbol within 20 map points, which need not be this one, and keeps an old name while hidden.
+        const std::string label = named || roleOf(m.icon) != QuestRole::None ? std::string() : shownLabel();
         if (!label.empty())
         {
             text += ", " + label;
@@ -535,11 +756,14 @@ namespace
         World::Pos hp;
         if (World::heroPos(hp))
         {
-            // The symbol's words, with the name the game shows for the marker under its crosshair (a quest's).
-            std::string name = Lang::tr(m.kind->de, m.kind->en);
+            // The symbol's words as the list says them, with the quest's name where it has one.
+            std::vector<Marker> all;
+            allMarkers(all);
+            bool named = false;
+            std::string name = wordsOf(m, all, &named);
             Marker cross;
-            if (World::inputDevice() == 1 && crosshairMarker(cross) && cross.icon == m.icon && std::abs(cross.mx - m.mx) < 2 &&
-                std::abs(cross.my - m.my) < 2)
+            if (!named && roleOf(m.icon) == QuestRole::None && World::inputDevice() == 1 && crosshairMarker(cross) &&
+                cross.icon == m.icon && std::abs(cross.mx - m.mx) < 2 && std::abs(cross.my - m.my) < 2)
             {
                 if (const std::string label = shownLabel(); !label.empty())
                 {
@@ -590,6 +814,34 @@ namespace
 bool WorldMap::active()
 {
     return g_open;
+}
+
+bool WorldMap::install()
+{
+    if (g_mapFrame)
+    {
+        return true;
+    }
+    // The manager's fifth virtual function runs every frame while the map is open (+36c1b0 in the exe of
+    // 26.11.2026): through it the mod learns where the manager is.
+    g_managerVtable = GameCode::vtableOf("worldMapUiManager");
+    const uintptr_t frameFn = g_managerVtable ? GameCode::followJumps(reinterpret_cast<const uintptr_t*>(g_managerVtable)[4]) : 0;
+    if (!frameFn || !GameCode::readable(reinterpret_cast<const void*>(frameFn), 16))
+    {
+        LOG("WorldMap: the game's map manager was not found; quest names come from the tables alone");
+        return false;
+    }
+    g_mapFrame = reinterpret_cast<MapFrameFn>(frameFn);
+    DetourTransactionBegin();
+    DetourUpdateThread(GetCurrentThread());
+    DetourAttach(reinterpret_cast<void**>(&g_mapFrame), reinterpret_cast<void*>(&mapFrameHook));
+    const bool ok = DetourTransactionCommit() == NO_ERROR;
+    LOG("WorldMap: the map manager's frame function +{:x}: {}", frameFn - GameCode::base(), ok ? "hooked" : "hook FAILED");
+    if (!ok)
+    {
+        g_mapFrame = nullptr;
+    }
+    return ok;
 }
 
 void WorldMap::step(int delta)

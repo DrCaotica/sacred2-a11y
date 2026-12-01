@@ -653,6 +653,38 @@ bool Attributes::sayCurrent()
     return true;
 }
 
+void Attributes::sayHero()
+{
+    std::string s;
+    const auto add = [&](const std::string& part) {
+        s += s.empty() ? part : ", " + part;
+    };
+    int level = 0;
+    long long xp = 0;
+    long long gold = 0;
+    long long next = 0;
+    const bool haveLevel = World::heroLevel(level);
+    const bool haveXp = World::heroExperience(xp);
+    if (haveLevel)
+    {
+        add(std::format("{} {}", Lang::tr("Stufe", "Level"), level));
+    }
+    if (haveXp)
+    {
+        add(std::format("{} {}", Lang::tr("Erfahrung", "Experience"), xp));
+    }
+    if (haveLevel && haveXp && World::experienceForLevel(level, next) && next > xp)
+    {
+        add(std::format("{} {} {} {}", Lang::tr("noch", "another"), next - xp, Lang::tr("bis Stufe", "to level"), level + 1));
+    }
+    if (World::heroGold(gold))
+    {
+        add(std::format("Gold {}", gold));
+    }
+    LOG("Attributes: the hero: {}", s);
+    Speech::say(s.empty() ? std::string(Lang::tr("Werte des Helden nicht lesbar", "The hero's values cannot be read")) : s, true, "attr");
+}
+
 void Attributes::frame()
 {
     const bool open = doc() != nullptr;
@@ -741,6 +773,7 @@ void Attributes::frame()
     else if (Keys::pressed(VK_HOME)) { g_line = 0; g_lastGroup.clear(); sayLine(); }
     else if (Keys::pressed(VK_END)) { g_line = -1; g_lastGroup.clear(); sayLine(); }
     else if (Keys::pressed(VK_TAB)) { jumpGroup(Keys::shift() ? -1 : 1); }
+    else if (Keys::pressed('G') && !Keys::shift()) { sayHero(); }
     else if (Keys::pressed(VK_RETURN) && g_line >= 0)
     {
         const std::vector<Line> list = lines();

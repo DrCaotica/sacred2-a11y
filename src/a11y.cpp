@@ -1,6 +1,7 @@
 #include "a11y.h"
 #include "clicks.h"
 #include "config.h"
+#include "crosskey.h"
 #include "hud.h"
 #include "keys.h"
 #include "lang.h"
@@ -79,6 +80,8 @@ namespace
             LOG("Pad: {} input actions of the game seen", Pad::registered());
             Order::install();
             PadNav::install();
+            CrossKey::install();
+            WorldMap::install();
             GameData::start();
             Cues::start(Util::gameDir() + L"\\Sacred2A11y\\Sounds", Config::settings.soundVolume);
             Cues::setObjectGain(Config::settings.objectVolume);
@@ -139,6 +142,7 @@ namespace
         CombatArts::frame();
         Attributes::frame();
         Clicks::frame();
+        CrossKey::frame();
         QuestGuide::frame();
         Guide::frame();
         Walls::frame();

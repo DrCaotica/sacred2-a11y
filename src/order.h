@@ -24,4 +24,22 @@ namespace Order
     // the hero: its ref and kind (2 creature or item, 1 thing of the world list) and when (GetTickCount64). False
     // when none was seen.
     bool padTarget(uint32_t& ref, int& kind, unsigned long long& tick);
+
+    // --- The game's own gamepad code, run for a key (CrossKey) ---
+    // While set, what the game stores for the hero is its own command and stands as it is (no order of the mod's
+    // takes its place); a command with a target is remembered for taken().
+    void keyCall(bool on);
+    // While set, the command the mouse code stores for the hero in every frame is dropped. In gamepad play the
+    // mouse code stores nothing, so a command of the gamepad's code stands until the game takes it; with the
+    // keyboard as the device the mouse code would overwrite it in the same frame.
+    void dropMouse(bool on);
+    // The place in the game's mouse code that stores the hero's command was found (without it dropMouse does
+    // nothing).
+    bool mouseStoreKnown();
+    // Once: the target of the last command stored during a key call - its ref, kind (2 creature or item, 1 thing of
+    // the world list) and flags. False when there was none since the last call.
+    bool taken(uint32_t& ref, int& kind, uint8_t flags[4]);
+    // Log level 2: for so many milliseconds every command stored for the hero and every read of it goes to the log,
+    // with the place in the game's code it came from (to compare the gamepad's button with the key).
+    void traceFor(unsigned ms);
 }

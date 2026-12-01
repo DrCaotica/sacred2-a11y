@@ -355,6 +355,92 @@ namespace
     }
 }
 
+namespace
+{
+    // "48 8B ?? 05" -> 0x48, 0x8B, -1, 0x05
+    std::vector<int> parsePattern(std::string_view pattern)
+    {
+        std::vector<int> out;
+        const auto hex = [](char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1; };
+        for (size_t i = 0; i + 1 < pattern.size(); )
+        {
+            if (pattern[i] == ' ')
+            {
+                ++i;
+                continue;
+            }
+            if (pattern[i] == '?')
+            {
+                out.push_back(-1);
+            }
+            else
+            {
+                const int hi = hex(pattern[i]);
+                const int lo = hex(pattern[i + 1]);
+                if (hi < 0 || lo < 0)
+                {
+                    return {};
+                }
+                out.push_back(hi * 16 + lo);
+            }
+            i += 2;
+        }
+        return out;
+    }
+
+    bool matchAt(const uint8_t* p, const std::vector<int>& bytes)
+    {
+        for (size_t i = 0; i < bytes.size(); ++i)
+        {
+            if (bytes[i] >= 0 && p[i] != bytes[i])
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+}
+
+std::vector<uintptr_t> GameCode::findPattern(std::string_view pattern, size_t limit)
+{
+    std::vector<uintptr_t> out;
+    const std::vector<int> bytes = parsePattern(pattern);
+    const Section text = section(".text");
+    if (bytes.empty() || bytes[0] < 0 || !text.start || text.size < bytes.size())
+    {
+        return out;
+    }
+    const auto* p = reinterpret_cast<const uint8_t*>(text.start);
+    const auto* end = p + text.size - bytes.size();
+    const int first = bytes[0];
+    for (const uint8_t* at = p; at <= end && out.size() < limit; ++at)
+    {
+        at = static_cast<const uint8_t*>(std::memchr(at, first, static_cast<size_t>(end - at) + 1));
+        if (!at)
+        {
+            break;
+        }
+        if (matchAt(at, bytes))
+        {
+            out.push_back(reinterpret_cast<uintptr_t>(at));
+        }
+    }
+    return out;
+}
+
+uintptr_t GameCode::findUnique(std::string_view pattern)
+{
+    const std::vector<uintptr_t> found = findPattern(pattern, 2);
+    return found.size() == 1 ? found.front() : 0;
+}
+
+bool GameCode::matches(uintptr_t code, std::string_view pattern)
+{
+    const std::vector<int> bytes = parsePattern(pattern);
+    return code && !bytes.empty() && readable(reinterpret_cast<const void*>(code), bytes.size()) &&
+           matchAt(reinterpret_cast<const uint8_t*>(code), bytes);
+}
+
 uintptr_t GameCode::findGlobalObject(uintptr_t vtable)
 {
     if (!vtable)

@@ -1,6 +1,7 @@
 #include "clicks.h"
 #include "config.h"
 #include "bindings.h"
+#include "crosskey.h"
 #include "indoors.h"
 #include "keys.h"
 #include "lang.h"
@@ -24,6 +25,9 @@
 //   2. else the nearest enemy on the screen.
 // Without a target, J says so and does nothing (a click anywhere would walk off); N clicks on the hero, which casts
 // combat arts that need no target (buffs). In the game's windows (inventory and so on) J/N click where the pointer is.
+//
+// Since 1.12.2026 all of this is J's way only with Shift held (and N's): J alone in the world is the gamepad's Cross,
+// run by the game's own code (CrossKey) - the mod chooses no target for it and moves no pointer.
 namespace
 {
     struct Button
@@ -43,6 +47,9 @@ namespace
     bool g_inWorld = false;
     uint32_t g_lastTarget = 0;   // the creature last aimed at (said when it changes)
     bool g_hadTarget = false;
+    bool g_crossDown = false;    // J went down as the gamepad's Cross (CrossKey) and is still that
+    bool g_crossUndecided = false;   // J went down while the gamepad was the device: waiting for the game's switch
+    ULONGLONG g_crossDownAt = 0;
 
     // The nearest enemy counts within the nearby list's reach (about 30 m, 10 m up or down).
     constexpr double kRange = 1200.0;
@@ -528,6 +535,53 @@ void Clicks::frame()
         // Ctrl+J only in the game's windows: Ctrl and a click sell an item at a trader at once.
         const bool ctrlOk = !Keys::ctrl() || (b.vk == 'J' && Menu::active());
         const bool held = allowed && ctrlOk && b.free && Keys::down(b.vk);
+        if (b.vk == 'J' && CrossKey::ready())
+        {
+            // J alone in the world is the gamepad's Cross: the game's own code runs, with its own choice of target
+            // (CrossKey). The mod only tells whether the key is down - every frame, so a release always arrives.
+            // With Shift, J is the mod's own order as it used to be (the entry chosen in the list, however far).
+            // Which of the two it is, is settled when the key goes down, and it ends with the key or with what
+            // interrupts it (a window, the focus): a key still held afterwards does not start anew.
+            // One wait: a key that goes down while the gamepad is the device makes the game switch to the keyboard a
+            // frame or two later; the decision is taken then.
+            const ULONGLONG now = GetTickCount64();
+            if (Keys::pressed(b.vk))
+            {
+                g_crossDown = false;
+                g_crossUndecided = true;
+                g_crossDownAt = now;
+            }
+            if (g_crossUndecided && Keys::down(b.vk))
+            {
+                if (World::inputDevice() != 1 || now - g_crossDownAt > 300)
+                {
+                    g_crossUndecided = false;
+                    g_crossDown = held && !Menu::active() && !Keys::shift();
+                }
+            }
+            else
+            {
+                g_crossUndecided = false;
+                if (!held || Menu::active())
+                {
+                    g_crossDown = false;
+                }
+            }
+            CrossKey::setKey(g_crossDown);
+            if (g_crossDown || CrossKey::active())
+            {
+                release(b);
+                g_ordering = false;
+                g_hintClick = 0;
+                continue;
+            }
+            // In the world without Shift nothing of the old way begins (Ctrl+J, or J is not allowed now); what
+            // began with Shift goes on below until the key is up, whether Shift is still held or not.
+            if (!Menu::active() && !Keys::shift() && !g_ordering && !b.down && g_hintClick == 0)
+            {
+                continue;
+            }
+        }
         if (b.vk == 'J' && g_hintClick > 0 && --g_hintClick == 0 && allowed && !Menu::active())
         {
             press(b, true);   // let go below once the key is up

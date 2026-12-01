@@ -20,8 +20,14 @@ namespace Config
         float wallVolume = 0.6f;            // [World] WallVolume = 0..100 (percent)
         float soundVolume = 0.8f;           // [Sound] Volume = 0..100: all of the mod's sounds
         float objectVolume = 1.0f;          // [Sound] ObjectVolume = 0..200 (percent): the objects' sounds together
-        // [World] DirectOrders = 0: J clicks with the mouse | 1: J tells the hero directly (items on the screen: the
-        // mouse) | 2: always directly
+        // [World] CrossKey = 1: J in the world is the gamepad's Cross (the game's own code and choice of target);
+        // Shift+J is the mod's own order (DirectOrders) | 0: J is the mod's own order, as it was
+        bool crossKey = true;
+        // [World] CrossHint = 1: with the keyboard the game's interaction hint is the gamepad's (what is close in
+        // front of the hero) | 0: it is about what the mouse pointer is on
+        bool crossHint = true;
+        // [World] DirectOrders (Shift+J; J when CrossKey = 0) = 0: clicks with the mouse | 1: tells the hero
+        // directly (items on the screen: the mouse) | 2: always directly
         int directOrders = 1;
         bool worldSounds = true;            // [Sound] WorldSounds = 1: people, enemies, chests, items sound (Shift+V)
     };

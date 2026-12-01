@@ -9,6 +9,7 @@
 #include <windows.h>
 #include <cmath>
 #include <algorithm>
+#include <atomic>
 #include <format>
 #include <fstream>
 #include <set>
@@ -293,8 +294,19 @@ bool World::posOf(const void* entity, Pos& out)
     }
 }
 
+namespace
+{
+    // beginPadDevice: how many calls hold it, and the device the game really has meanwhile.
+    std::atomic<int> g_padDeviceDepth{0};
+    std::atomic<int> g_realDevice{0};
+}
+
 int World::inputDevice()
 {
+    if (g_padDeviceDepth.load() > 0)
+    {
+        return g_realDevice.load();
+    }
     const uint8_t* s = callState();
     if (!s || !GameCode::readable(s + kStateDevice, 4))
     {
@@ -303,6 +315,47 @@ int World::inputDevice()
     int device = 0;
     std::memcpy(&device, s + kStateDevice, 4);
     return device;
+}
+
+bool World::stateKnown()
+{
+    return g_state != nullptr;
+}
+
+bool World::beginPadDevice()
+{
+    auto* s = const_cast<uint8_t*>(callState());
+    if (!s || !GameCode::readable(s + kStateDevice, 4))
+    {
+        return false;
+    }
+    if (g_padDeviceDepth.load() == 0)
+    {
+        int device = 0;
+        std::memcpy(&device, s + kStateDevice, 4);
+        g_realDevice = device;
+    }
+    ++g_padDeviceDepth;
+    const int pad = 1;
+    std::memcpy(s + kStateDevice, &pad, 4);
+    return true;
+}
+
+void World::endPadDevice()
+{
+    if (g_padDeviceDepth.load() <= 0)
+    {
+        return;
+    }
+    if (--g_padDeviceDepth == 0)
+    {
+        auto* s = const_cast<uint8_t*>(callState());
+        if (s && GameCode::readable(s + kStateDevice, 4))
+        {
+            const int device = g_realDevice.load();
+            std::memcpy(s + kStateDevice, &device, 4);
+        }
+    }
 }
 
 const void* World::hero()
@@ -856,6 +909,133 @@ bool World::minionOrders(int& range, bool& focus)
     {
         return false;
     }
+}
+
+namespace
+{
+    // The creatures' message function (their first virtual function): the game asks the hero for his values with it,
+    // message 0x30 his level, 0x66 his experience (the HUD's code, +4cc85d), 0x6B his gold (the Lua function getGold).
+    using CreatureMessageFn = int64_t(__fastcall*)(const void* self, uint32_t message, uint64_t a, void* b, uint64_t c);
+    constexpr uint32_t kMsgLevel = 0x30;
+    constexpr uint32_t kMsgExperience = 0x66;
+    constexpr uint32_t kMsgGold = 0x6B;
+
+    bool askCreature(const void* creature, uint32_t message, int64_t& out)
+    {
+        __try
+        {
+            const auto* vtable = *reinterpret_cast<const CreatureMessageFn* const*>(creature);
+            out = vtable[0](creature, message, 0, nullptr, 0);
+            return true;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return false;
+        }
+    }
+
+    // The experience a level ends at: f(manager(), level), both called by the HUD's code right after it asked for
+    // the level ("mov edx, 30h; ...; cmp eax, 1; jbe; call manager; lea edx, [rbx-1]; mov rcx, rax; call f").
+    using LevelManagerFn = void*(__fastcall*)();
+    using LevelExperienceFn = uint32_t(__fastcall*)(void* manager, uint32_t level);
+    LevelManagerFn g_levelManager = nullptr;
+    LevelExperienceFn g_levelExperience = nullptr;
+    bool g_levelTried = false;
+
+    void findLevelTable()
+    {
+        g_levelTried = true;
+        const uintptr_t at = GameCode::findUnique(
+            "BA 30 00 00 00 48 8B 0B 4C 8B 11 4C 89 7C 24 20 45 33 C9 45 33 C0 48 8B CB 41 FF D2 48 8B D8 48 89 45 ?? 83 F8 01 76 ?? "
+            "E8 ?? ?? ?? ?? 8D 53 FF 48 8B C8 E8 ?? ?? ?? ??");
+        if (!at)
+        {
+            LOG("World: the game's table of experience per level was not found");
+            return;
+        }
+        int32_t rel = 0;
+        std::memcpy(&rel, reinterpret_cast<const void*>(at + 41), 4);
+        g_levelManager = reinterpret_cast<LevelManagerFn>(GameCode::followJumps(at + 45 + rel));
+        std::memcpy(&rel, reinterpret_cast<const void*>(at + 52), 4);
+        g_levelExperience = reinterpret_cast<LevelExperienceFn>(GameCode::followJumps(at + 56 + rel));
+        LOG("World: experience per level: manager +{:x}, table +{:x}", reinterpret_cast<uintptr_t>(g_levelManager) - GameCode::base(),
+            reinterpret_cast<uintptr_t>(g_levelExperience) - GameCode::base());
+    }
+
+    bool callLevelTable(uint32_t level, uint32_t& out)
+    {
+        __try
+        {
+            void* manager = g_levelManager();
+            if (!manager)
+            {
+                return false;
+            }
+            out = g_levelExperience(manager, level);
+            return true;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return false;
+        }
+    }
+}
+
+bool World::heroLevel(int& out)
+{
+    int64_t v = 0;
+    const void* h = hero();
+    if (!h || !askCreature(h, kMsgLevel, v) || v < 1 || v > 1000)
+    {
+        return false;
+    }
+    out = static_cast<int>(v);
+    return true;
+}
+
+bool World::heroExperience(long long& out)
+{
+    int64_t v = 0;
+    const void* h = hero();
+    if (!h || !askCreature(h, kMsgExperience, v))
+    {
+        return false;
+    }
+    out = static_cast<uint32_t>(v);
+    return true;
+}
+
+bool World::heroGold(long long& out)
+{
+    int64_t v = 0;
+    const void* h = hero();
+    if (!h || !askCreature(h, kMsgGold, v))
+    {
+        return false;
+    }
+    out = static_cast<uint32_t>(v);
+    return true;
+}
+
+bool World::experienceForLevel(int level, long long& out)
+{
+    if (!g_levelTried)
+    {
+        findLevelTable();
+    }
+    uint32_t v = 0;
+    if (!g_levelManager || !g_levelExperience || level < 1 || !callLevelTable(static_cast<uint32_t>(level), v))
+    {
+        return false;
+    }
+    out = v;
+    return true;
+}
+
+uint32_t World::heroType()
+{
+    const void* h = hero();
+    return h ? readU32(h, 0xB0) : 0;
 }
 
 bool World::heroHealth(float& out)
