@@ -485,14 +485,21 @@ namespace
         {
             return -1;
         }
+        // The nearest of the markers with its symbol, not the first within reach: two exclamation marks stood a
+        // map point and a half apart (two people side by side, each with a quest to report), the cursor on the second
+        // was taken for the first - Enter set the other quest's target, and the list never got past the second.
+        int best = -1;
+        double bestD = 2.0;
         for (size_t i = 0; i < list.size(); ++i)
         {
-            if (list[i].icon == g_cursorIcon && std::abs(list[i].mx - g_cursorX) < 2 && std::abs(list[i].my - g_cursorY) < 2)
+            const double d = std::max(std::abs(list[i].mx - g_cursorX), std::abs(list[i].my - g_cursorY));
+            if (list[i].icon == g_cursorIcon && d < bestD)
             {
-                return static_cast<int>(i);
+                bestD = d;
+                best = static_cast<int>(i);
             }
         }
-        return -1;
+        return best;
     }
 
     // A quest symbol's name: the game writes it into #worldmap-controller-label when the symbol is hovered (the

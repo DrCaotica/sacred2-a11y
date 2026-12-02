@@ -3,6 +3,7 @@
 #include "gamecode.h"
 #include "log.h"
 #include "order.h"
+#include "world.h"
 
 #include <windows.h>
 #include <detours/detours.h>
@@ -102,6 +103,17 @@ namespace
     bool g_frameDown[kButtons] = {};
     bool g_frameModifier = false;
 
+    // Keys the mod uses together with Shift whose own action the game must not get then: G (Shift+G turns the
+    // exploration guide on and off; G alone is the Divine Gift).
+    constexpr int kShiftKeys[] = {'G'};
+    struct KeptAction
+    {
+        uint32_t actionId;
+        bool released;      // its key went up: the next press is looked at anew
+        ULONGLONG at;       // when the press came
+    };
+    std::vector<KeptAction> g_keptActions;   // guarded by g_mutex
+
     // The gamepad button an action stands for (0 when it has none or several, or an axis).
     int buttonOf(uint32_t actionId)
     {
@@ -118,7 +130,64 @@ namespace
     {
         if (ctx->device != 1)
         {
-            return r->function(ctx);
+            // The keyboard's keys come through here as well (device 3; measured on 2.12.2026: G alone is action 3e,
+            // the Divine Gift, and it came with Shift held just the same). A key the mod uses together with Shift
+            // (kShiftKeys) is kept from the game while Shift is held: the action that starts then, until it ends.
+            bool keep = false;
+            {
+                std::scoped_lock lock(g_mutex);
+                const auto kept = std::find_if(g_keptActions.begin(), g_keptActions.end(), [&](const KeptAction& k) { return k.actionId == r->actionId; });
+                if (ctx->phase == 0)
+                {
+                    bool combo = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0 && World::hero() != nullptr;
+                    if (combo)
+                    {
+                        combo = false;
+                        for (int vk : kShiftKeys)
+                        {
+                            combo = combo || (GetAsyncKeyState(vk) & 0x8000) != 0;
+                        }
+                    }
+                    const ULONGLONG now = GetTickCount64();
+                    if (combo)
+                    {
+                        if (kept == g_keptActions.end())
+                        {
+                            g_keptActions.push_back({r->actionId, false, now});
+                        }
+                        else
+                        {
+                            kept->released = false;
+                            kept->at = now;
+                        }
+                        keep = true;
+                    }
+                    else if (kept != g_keptActions.end())
+                    {
+                        // Another registration of the same press (it comes in the same moment) is kept too; a press
+                        // later, without Shift, is the game's again - also when the kept one's end never came.
+                        keep = !kept->released && now - kept->at < 100;
+                        if (!keep)
+                        {
+                            g_keptActions.erase(kept);
+                        }
+                    }
+                }
+                else if (kept != g_keptActions.end())
+                {
+                    keep = true;
+                    if (ctx->phase == 3)
+                    {
+                        kept->released = true;
+                    }
+                }
+            }
+            // (Log level 3: what the keyboard and the mouse make of the game's actions - which action a key is.)
+            if (Config::settings.logLevel >= 3 && ctx->phase != 1)
+            {
+                LOG("Pad: device {} action {:x} phase {}{}", ctx->device, r->actionId, ctx->phase, keep ? " (kept from the game: Shift + a key of the mod's)" : "");
+            }
+            return keep ? true : r->function(ctx);
         }
         bool swallow = false;
         bool replay = false;
@@ -298,6 +367,11 @@ namespace
                 const ActionMappingDesc& m = mappings[i];
                 if (m.device != 1)
                 {
+                    if (Config::settings.logLevel >= 3)
+                    {
+                        LOG("Pad: mapping of device {} type {} action {:x} buttons {:x} {:x} {:x} {:x}", m.device, m.type, m.actionId,
+                            m.buttons[0], m.buttons[1], m.buttons[2], m.buttons[3]);
+                    }
                     continue;
                 }
                 ++pad;

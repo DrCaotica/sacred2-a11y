@@ -177,6 +177,47 @@ Spiel selbst ein; die Mod liest diese Meldung vor (Strg+F6 wiederholt die letzte
 Geht es in eine Höhle hinab oder wieder hinauf, sagt die Mod „Untergrund, Ebene 1“ bzw. „Oberfläche“. Die Führung zum
 Ziel sucht dann den Weg auf dieser Ebene.
 
+## In der Spielwelt: Erkundung von Höhlen
+
+Viele Höhlen und Gewölbe gehören zu keiner Quest. Der Erkundungsguide führt einmal durch die ganze Höhle, solange
+kein eigenes Ziel gesetzt ist.
+
+| Taste | Wirkung |
+|---|---|
+| Umschalt+G | Erkundung ein und aus; eine pausierte Erkundung geht weiter |
+| Rücktaste (ohne eigenes Ziel) | Erkundung pausieren |
+| Umschalt+Ende (ohne eigenes Ziel) | Stand ansagen: Prozent, nächster Ausgang, Boss |
+
+Am Gamepad: R3 + Steuerkreuz links schaltet ein und aus, R3 + Dreieck pausiert, R3 + Kreis sagt den Stand.
+G allein bleibt die Göttliche Gabe; bei Umschalt+G bekommt das Spiel die Taste G nicht.
+
+- **Beim Betreten** sagt die Mod, was sie über die Höhle weiß: „Erkundung: Höhle, 2 Ausgänge, 2 Ebenen“. Beim
+  Wiederbetreten: „Erkundung: 60 Prozent erkundet“ oder „Höhle schon erkundet“ (dann führt sie nicht mehr).
+- **Der Rundgang:** Der Leitton führt von Punkt zu Punkt des Wegenetzes der Höhle, immer zum nächsten, den man noch
+  nicht gesehen hat. Was weit vom Ende des Rundgangs liegt, kommt zuerst. Gesehen ist ein Punkt, wenn man auf sechs
+  Meter herankommt und keine Wand dazwischen liegt. Zwischen den Punkten wird nichts angesagt; der Ton kommt hier
+  gleichmäßig etwa alle 0,6 Sekunden statt schneller und langsamer. Ein kurzer Ton (`Nav2.wav`) heißt: dieser Abzweig
+  ist fertig, es geht ein Stück zurück.
+- **Mehrere Ebenen:** Ist eine Ebene fertig, heißt es „Diese Ebene ist erkundet. Weiter zur nächsten Ebene“, und der
+  Ton führt zum Durchgang; dort hineingehen.
+- **Boss:** Zeigt das Spiel in der Höhle einen Boss, bleibt seine Umgebung bis zuletzt übrig. Dann heißt es „Alles
+  erkundet. Jetzt zum Boss: Name“, und der Ton führt zu ihm. Kommt man ihm vorher nahe: „Boss in der Nähe: Name,
+  Richtung“. Champions und Elite-Gegner zählen nicht als Boss.
+- **Ende ohne Boss:** „Alles erkundet. Zurück zum Ausgang, 80 Meter“. Hat die Höhle mehrere Ausgänge, führt die Mod
+  zu einem anderen als dem, durch den man hereinkam („Zum zweiten Ausgang“), und zwar zum nächstgelegenen; liegt er
+  auf einer anderen Ebene, sagt sie das dazu. Ausgänge, die oben keine 30 Meter auseinander herauskommen, zählen als
+  einer. Kennt die Mod keinen Ausgang aus den Spieldaten, führt sie zu der Stelle zurück, an der man hereinkam.
+- **Eigenes Ziel:** Setzt man ein Ziel (Quest, Umgebungsliste, Karte), schweigt die Erkundung und zählt nur mit, was
+  man sieht. Nach dem Löschen des Ziels (Rücktaste): „Erkundung geht weiter“.
+- **Nicht erreichbar:** Führt zu einem Punkt kein Weg, lässt die Mod ihn aus und sagt einmal je Höhle „Ein Teil ist
+  nicht erreichbar, übersprungen“. Beim nächsten Betreten der Höhle versucht sie es dort noch einmal.
+- Der Stand jeder Höhle gilt, bis das Spiel beendet wird. Mitgezählt wird auch, wenn die Erkundung aus ist.
+
+Grenzen: Türen in Gewölben muss man selbst öffnen (das Spiel sagt „Öffnen: Tür“; Kreuz bzw. J). Fässer, Kisten und
+anderes, das im Weg steht, kennt die Wegsuche nicht; bleibt man daran hängen, einen Schritt zur Seite gehen. An den
+Durchgängen selbst (Ausgänge, Treppen zu anderen Ebenen) führt der Rundgang vorbei, damit man die Höhle nicht
+ungewollt verlässt. Startwert: `[World] ExploreGuide` in der ini.
+
 ## In der Spielwelt: Klänge
 
 Was auf dem Bildschirm ist (die Sicht des Spielers, auf der eigenen Ebene), klingt von seinem Ort: links/rechts wie
@@ -259,7 +300,8 @@ Rechtsklick, N). Die Mod sagt den Wechsel an: „Kampfkunst 2: Schlaghagel“ bz
 
 Wände und Hindernisse in etwa 2,5 Metern Umkreis (in Häusern nur etwa 1 Meter, sonst rauscht es dort von überall) klingen als leiser Wind (`Wall.wav`) aus ihrer Richtung, bezogen auf
 die Kamera wie der Leitton: lauter, je näher, hinter einem eine Oktave tiefer. Wo eine Lücke ist, wird es still. Die
-Hindernisse stammen aus dem Navigationsnetz des Spiels. **V** schaltet die Wände ein und aus.
+Hindernisse stammen aus dem Navigationsnetz des Spiels. **V** schaltet die Wände ein und aus (nur auf der Tastatur;
+am Gamepad liegt auf R3 + Steuerkreuz links seit dem 2.12.2026 die Erkundung von Höhlen).
 
 ## Fenster im Spiel
 
@@ -557,13 +599,13 @@ beim Loslassen.
 |---|---|---|
 | R3 + Viereck | Gesundheit und Status; im Charakterfenster: Stufe, Erfahrung, Gold | B; im Charakterfenster G |
 | R3 + Kreuz | gewählter Eintrag der Umgebungsliste bzw. gewählte Markierung der Karte wird Ziel der Führung | Enter |
-| R3 + Kreis | Ziel ansagen: Name, Richtung, Entfernung | Umschalt+Ende |
-| R3 + Dreieck | Ziel löschen | Rücktaste |
+| R3 + Kreis | Ziel ansagen: Name, Richtung, Entfernung; ohne Ziel in einer Höhle: Stand der Erkundung | Umschalt+Ende |
+| R3 + Dreieck | Ziel löschen; ohne Ziel in einer Höhle: Erkundung pausieren | Rücktaste |
 | R3 + L1 / R1 | vorige / nächste Gruppe (Welt: Umgebungsliste; Karte: Markierungsgruppen) | Pfeil links / rechts |
 | R3 + L2 / R2 | voriger / nächster Eintrag der Gruppe (gehalten: weiterblättern) | Pfeil hoch / runter |
 | R3 + Steuerkreuz hoch | aktuellen Eintrag noch einmal | Ende |
 | R3 + Steuerkreuz runter | Blickrichtung der Kamera (nur Welt) | Pos1 |
-| R3 + Steuerkreuz links | Wände an/aus (nur Welt) | V |
+| R3 + Steuerkreuz links | Erkundung von Höhlen an/aus (nur Welt); eine pausierte Erkundung geht weiter | Umschalt+G |
 | R3 + Steuerkreuz rechts | letzte Meldung des Spiels | Strg+F6 |
 | R3 + L3 | Begleiter und ihr Befehl | Umschalt+B |
 
@@ -779,6 +821,7 @@ nur durch die, die es für anwählbar hält.
 - `[Menu] SpeakHover` = 1: auch sagen, worauf die Maus zeigt
 - `[World] Directions` = compass (Himmelsrichtungen, Standard) | camera (vorn, links, hinten …)
 - `[World] WallSounds` = 1 | 0: Wände hörbar (V schaltet um); `[World] WallVolume` = 0–100 (Standard 60)
+- `[World] ExploreGuide` = 1 | 0: Erkundung von Höhlen beim Start an (Umschalt+G bzw. R3 + Steuerkreuz links schaltet um)
 - `[Sound] Volume` = 0–100: alle Klänge der Mod (Standard 80)
 - `[Sound] WorldSounds` = 1 | 0: Figuren, Gegner, Truhen, Gegenstände hörbar (Umschalt+V schaltet um)
 - `[Sound] ObjectVolume` = 0 bis 200 (Standard 100): Lautstärke aller Objekt-Klänge zusammen

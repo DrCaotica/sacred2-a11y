@@ -18,6 +18,7 @@
 #include "walls.h"
 #include "world.h"
 #include "worldmap.h"
+#include "explore.h"
 
 // R3 held and ...                          keyboard
 //   Square          health and status          B     (in the character window: level, experience, gold - G there)
@@ -28,7 +29,7 @@
 //   L2 / R2         previous / next entry of the group   Up / Down
 //   D-pad up        the current entry again    End
 //   D-pad down      the camera's facing        Home
-//   D-pad left      walls on / off             V
+//   D-pad left      the exploration guide on / off (in a cave; a paused round goes on)   Shift+G
 //   D-pad right     the game's last message    Ctrl+F6
 //   L3              the companions and their order   Shift+B
 // In the game's windows: the log book: L1 / R1 its tabs, L2 / R2 its entries, Cross as Enter; the character window:
@@ -67,6 +68,10 @@ void PadKeys::frame()
         if (Guide::active())
         {
             Guide::clear();
+        }
+        else if (Explore::pause())
+        {
+            what = "pause the exploration";
         }
         else
         {
@@ -177,8 +182,9 @@ void PadKeys::frame()
     }
     else if (Pad::chord(Pad::DpadLeft) && world)
     {
-        what = "walls";
-        Walls::toggle();
+        // (The walls' own switch stays on the keyboard, V: the player asked for this chord for the exploration.)
+        what = "exploration";
+        Explore::toggle();
     }
     if (what)
     {

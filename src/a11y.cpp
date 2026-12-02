@@ -19,6 +19,7 @@
 #include "attributes.h"
 #include "mouse.h"
 #include "guide.h"
+#include "explore.h"
 #include "questguide.h"
 #include "cues.h"
 #include "walls.h"
@@ -144,6 +145,7 @@ namespace
         Clicks::frame();
         CrossKey::frame();
         QuestGuide::frame();
+        Explore::frame();
         Guide::frame();
         Walls::frame();
         WorldSounds::frame();

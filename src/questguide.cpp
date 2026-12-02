@@ -9,6 +9,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cmath>
 #include <format>
 #include <vector>
@@ -141,6 +142,37 @@ bool QuestGuide::figureAt(double x, double y, const std::string& name)
     World::Creature c;
     if (nearestCreature(tasks, hero, c))
     {
+        // One to bring somewhere who is at the hero's side already (the ox of "Sichere Lieferung" in the hunters'
+        // camp: the map's only symbol of the quest stands on it, 5 m from the hero): on to the one who waits for it.
+        if (std::hypot(c.at.x - hero.x, c.at.y - hero.y) < kWithHero)
+        {
+            for (uint32_t id : GameData::questsNaming(task))
+            {
+                const GameData::Quest* q = GameData::quest(id);
+                const QuestState::State st = QuestState::of(id);
+                const bool running = st == QuestState::TaskNotFulfilled || st == QuestState::Accepted || st == QuestState::TaskAwaiting;
+                if (!q || !q->rescue || !running || std::find(q->creatures.begin(), q->creatures.end(), task) == q->creatures.end())
+                {
+                    continue;
+                }
+                std::vector<uint32_t> people;
+                if (q->reportTo) people.push_back(q->reportTo);
+                if (q->giver) people.push_back(q->giver);
+                World::Creature to;
+                if (nearestCreature(people, hero, to))
+                {
+                    LOG("QuestGuide: the map's symbol is on '{}', who is with the hero (quest {}) -> on to {} '{}'", c.name, id, to.taskId, to.name);
+                    g_watch = {};
+                    Guide::setCreature(to.ref, to.at, std::format("{}: {}", name, to.name), to.layer);
+                    return true;
+                }
+                LOG("QuestGuide: the map's symbol is on '{}', who is with the hero (quest {}) -> on to where he is to be brought", c.name, id);
+                if (toTablePlace(people, hero, name, id, Lang::tr("Abgabe", "report")))
+                {
+                    return true;
+                }
+            }
+        }
         LOG("QuestGuide: the map's symbol at ({:.0f}, {:.0f}) is task creature {} '{}', near", x, y, task, c.name);
         g_watch = {};
         Guide::setCreature(c.ref, c.at, std::format("{}: {}", name, c.name), c.layer);

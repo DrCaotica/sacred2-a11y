@@ -1,5 +1,6 @@
 #include "testpad.h"
 #include "config.h"
+#include "guide.h"
 #include "log.h"
 #include "rml.h"
 #include "util.h"
@@ -24,6 +25,8 @@
 //                                   mount, closed
 //   h <x> <y>                       the UI's pointer there (RmlUi only, no mouse event of Windows)
 //   e <event> <id> <title>          an event of the UI to an element of the visible documents of that title
+//   g <x> <y> <z> <layer>           a target for the guide at that place of the world
+//   a <seconds>                     for so long the left stick walks after the guide's tone (0: stop)
 // The file is read and deleted once per frame.
 namespace
 {
@@ -36,6 +39,7 @@ namespace
     std::atomic<int> g_lx{0}, g_ly{0}, g_rx{0}, g_ry{0};
     std::atomic<ULONGLONG> g_sticksUntil{0};
     std::atomic<DWORD> g_packet{1};
+    ULONGLONG g_walkUntil = 0;          // until then the left stick walks after the guide's tone (0: not)
     bool g_dump = false;
     bool g_mock = false;
     bool g_horseMock = false;
@@ -118,6 +122,27 @@ void TestPad::frame()
     {
         return;
     }
+    // Walking after the guide's tone: the left stick where the tone came from in the last frame (the stick's up is
+    // the camera's forward). A way through a cave can be walked like this without a person at the controls.
+    if (g_walkUntil)
+    {
+        double forward = 0, right = 0;
+        const ULONGLONG now = GetTickCount64();
+        if (now >= g_walkUntil)
+        {
+            g_walkUntil = 0;
+            g_sticksUntil = 0;
+            LOG("TestPad: the walk after the guide's tone is over");
+        }
+        else if (Guide::aim(forward, right))
+        {
+            g_lx = static_cast<int>(right * 100);
+            g_ly = static_cast<int>(forward * 100);
+            g_rx = 0;
+            g_ry = 0;
+            g_sticksUntil = now + 150;
+        }
+    }
     static const std::wstring path = Util::gameDir() + L"\\Sacred2A11y-pad.txt";
     FILE* f = _wfopen(path.c_str(), L"r");
     if (!f)
@@ -158,6 +183,22 @@ void TestPad::frame()
                 }
             }
             LOG("TestPad: event {} to #{} of {}: {} sent", ev, id, title, sent);
+        }
+        else if (double x = 0, y = 0, z = 0; sscanf(line, "g %lf %lf %lf %d", &x, &y, &z, &lx) == 4)
+        {
+            // "g <x> <y> <z> <layer>": a target for the guide at that place of the world
+            Guide::setPlace({x, y, z}, "Testziel", lx);
+            if (z == 0)
+            {
+                Guide::heightUnknown();
+            }
+            LOG("TestPad: guide target at ({:.0f},{:.0f},{:.0f}) layer {}", x, y, z, lx);
+        }
+        else if (sscanf(line, "a %d", &ms) == 1)
+        {
+            // "a <seconds>": for so long the left stick walks after the guide's tone (0: stop)
+            g_walkUntil = GetTickCount64() + static_cast<ULONGLONG>(ms) * 1000;
+            LOG("TestPad: walks after the guide's tone for {} s", ms);
         }
         else if (line[0] == 'p')
         {

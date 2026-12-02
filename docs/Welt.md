@@ -947,3 +947,104 @@ Adressen als VA bei Basis 0x140000000, exe vom 26.11.2026. Im Spiel geprüft am 
   („66.976 XP“, „21.124 XP“ bis zur nächsten Stufe) und Inventar („29.709“).
 - Im Charakterfenster: Tastatur G (`Attributes::sayHero`), Gamepad R3+Viereck. G löst dort die Göttliche Gabe nicht
   aus (vorher und nachher „bereit“); das Spiel ordnet die Welt-Aktionen bei offenem Fenster nicht zu.
+
+## Höhlen als Ganzes: der Erkundungsguide (2.12.2026)
+
+Auftrag des Spielers: ein ein- und ausschaltbarer Guide, der ohne gesetztes Ziel einmal durch die ganze Höhle führt,
+am Schluss zum Boss, sonst zum Ausgang (bei mehreren zum anderen als dem Eingang). Code: `src/explore.cpp` (Ablauf),
+`src/explore_tour.h` (die Rechnung, auch für `tools/navtest`), `NavGraph::requestCave` (Höhlenmodell), `Guide::lead`
+(stille Ziele der Erkundung).
+
+**Befunde aus den Spieldaten**
+
+- Die Höhlen einer Ebene sind Teile des Wegenetzes ohne Kante zueinander (D1: 42 212 Knoten in 1 087 Teilen, D2:
+  11 756 in 190; ab 16 Knoten sind es 353 Teile). „Höhle des Helden“ = Netzteil seines nächsten Knotens, dazu die
+  Teile, in die ihre Durchgänge führen (tiefere Ebenen), und deren Durchgänge. Kleine Inseln von 2 bis 15 Knoten
+  auf Felsen und Mauern sind eigene Teile; der Einstieg nimmt den ersten Knoten in Sicht, dessen Teil mindestens
+  16 Knoten hat.
+- Knoten liegen etwa 5 m auseinander; die mittlere Höhle hat 87 Knoten. Große Gewölbe sind viel größer: Thylysiums
+  Kanalisation (Eingang bei (84965, 80503), Sektor 26/25) hat mit ihren drei Teilen auf zwei Ebenen 1 154 Knoten,
+  11 Durchgänge, davon 7 an die Oberfläche; ein Rundgang ist rund 4 km lang.
+- Durchgänge (`triggervolumes.txt`): Quader mit `ext="x,y,z"` als halben Seiten (ein Höhlenmund etwa 2 × 2 × 3 m)
+  und `rad` als Kugel darum. `GameData::Passage::radius` ist die halbe Diagonale am Boden (√(x² + y²), meist um 57).
+  Eingang und Ausgang liegen dicht beieinander: Der Held erscheint oft nur 2 bis 3 m neben dem Auslöser des Ausgangs.
+- Boss: `monstertype = 2` in `creatures.txt` (61 Kreaturen; 1 = Elite, 361). `spawn.txt` enthält keinen einzigen
+  Boss; platziert werden sie als Task-Kreaturen in `quest.txt` (`creature = <id>`), 39 davon unter der Erde
+  (`GameData::bossPlaces`). Ob einer dort steht, hängt von den Quests ab. `Enemy_boss_*` als `behaviour` haben nur 17.
+- Tastatur: Auch die Tasten laufen durch die TheForge-Aktionen, die `pad.cpp` abfängt (Gerät 3 im
+  `InputActionContext`, das Gamepad ist 1). G ist Aktion 0x3e (Göttliche Gabe) und kommt bei gehaltenem Umschalt
+  genauso (dazu 0x6 und 0xf4 für Umschalt selbst). `dispatch` hält deshalb zurück, was bei gehaltenem Umschalt + G
+  beginnt (`kShiftKeys`), bis es endet. Im Spiel gemessen: Umschalt+G „kept from the game“, G allein kommt an.
+  Alle Buchstaben sind vom Spiel oder der Mod belegt außer E; E wäre der Ersatz gewesen.
+
+**Wie der Rundgang rechnet**
+
+- Gesehen ist ein Knoten, wenn der Held auf 240 Einheiten (6 m) herankommt, höchstens 120 höher oder tiefer, und
+  keine Wand dazwischen liegt (`Walls::blocked`), oder auf 80 (2 m). Geprüft wird alle 200 ms, auch wenn der Guide
+  aus oder pausiert ist. Der Stand liegt je Knoten (Ebene, Knoten-ID) im Speicher bis zum Spielende.
+- Nächster Halt: der unbesehene Knoten mit der kleinsten Wegstrecke im Netz, wobei 0,3 × seine Strecke zum Ende
+  des Rundgangs (Boss, sonst Ausgang) abgezogen wird; entlegene Taschen kommen so zuerst. Der Halt wechselt nur,
+  wenn er gesehen ist oder ein anderer weniger als halb so weit liegt (alle 2 s geprüft).
+- Die Wegsuche sucht nicht weiter als Luftlinie × 4 + 300 m. Liegt der Halt weiter als 60 m Wegstrecke, führt der Ton
+  deshalb zu einem Knoten auf dem Weg dorthin (`ExploreTour::toward`), abschnittsweise.
+- Durchgänge nehmen den Helden weg, sobald er in ihren Quader tritt. Im ersten Spieltest führte der Rundgang nach
+  fünf Sekunden zu einem Knoten 60 Einheiten neben einem Ausgang, und der Held stand draußen. Deshalb:
+  - Knoten am Durchgang (halbe Diagonale + 80, auf der Höhe des Quaders) sind nie Halt und gelten als gesehen
+    (`ExploreTour::doors`); Prozentangaben zählen sie nicht mit.
+  - Kanten, die durch den Quader führen (näher als 0,85 × halbe Diagonale an seiner Mitte, auf seiner Höhe), zählen
+    für die Wegstrecken nicht (`shutEdges`). Was sie vom Rest abschneiden, ist bis 12 Knoten ein Stummel hinter dem
+    Ausgang (kein Halt, `markStubs`); ein größeres Stück wird als Letztes in diesem Höhlenteil versucht („behind a
+    passage's volume“ im Log), denn die Größe der Quader ist nur geschätzt. Nimmt der Durchgang den Helden dabei
+    wirklich weg, gilt das Stück als nicht erreichbar (`tookAway`).
+  - Die Wegsuche bekommt die Quader der Ebene als Sperrkreise mit (`NavGraph::Avoid`: im Feinraster ein Achteck,
+    im Netz gesperrte Kanten). Ohne das streifte der gerechnete Weg in etwa jeder dritten Höhle einen Quader.
+    Ausgenommen sind der Quader, in dem der Held steht, der um das Ziel, und beim Führen zu einem Durchgang dieser
+    selbst.
+  - Zu einem Durchgang, in den geführt werden soll, zählen die gesperrten Kanten nicht (im dritten Test galt der
+    Durchgang zur nächsten Ebene dadurch als unerreichbar, und die Mod gab 994 Halte verloren).
+- Wo der Held steht: der nächste Knoten in freier Linie bis 10 m, Knoten am Durchgang nur, wenn kein anderer in
+  Sicht ist; sonst der nächste überhaupt. (Ohne die 10 m galt an einer Stelle ein Knoten in 20 m Entfernung als
+  Standort, und der Rundgang pendelte im Rechentest zwischen zwei Halten.)
+- Ist der Halt selbst ein Wegpunkt und endet das Feinraster vor ihm, gilt der Weg durch das Netz
+  (`searchBoth` in `navgraph.cpp`); sonst blieben Wegpunkte in engen Nischen liegen.
+- Reihenfolge, wenn in einem Teil kein Halt mehr erreichbar ist: das Stück hinter einem Quader, dann andere Teile
+  (der Durchgang dorthin), dann der Platz des Bosses, dann das Ende. Ausgänge, die an der Oberfläche keine 30 m
+  auseinander herauskommen, sind ein Ausgang (die Kanalisation hat zwei Quader an einer Treppe).
+- Übersprungen wird ein Halt (und was 5 m um ihn unbesehen ist), wenn die Wegsuche keinen Weg findet, wenn der Weg
+  vor ihm endet und der Held am Wegende steht (bis 150 Einheiten daneben gilt er stattdessen als gesehen: eine
+  Nische, in die das Feinraster nicht hineinkommt), oder wenn der Held viel weiter gelaufen ist, als der Halt entfernt
+  war (4 × Strecke + 60 m). Beim nächsten Betreten von der Oberfläche wird Übersprungenes neu versucht.
+- Boss: Alle Sekunde wird `World::creatures(true)` nach feindlichen Kreaturen mit `monstertype` 2 an einem Knoten der
+  Höhle durchsucht. Um ihn (und um die Plätze aus `quest.txt`) bleiben 15 m Wegstrecke bis zuletzt übrig. Steht an
+  einem Tabellenplatz kein Boss, wird der Platz am Ende ein Halt wie jeder andere. Die Kreaturenliste reichte in der
+  Kanalisation 150 bis 185 m weit (91 bis 165 Kreaturen auf der Ebene).
+- Ende: Boss lebt → zu ihm; sonst Ausgang: bei zwei oder mehr nicht der neben dem Eintrittsort (bis 30 m daneben),
+  von den übrigen der nächste; ohne Ausgang in den Tabellen der Eintrittsort; ist auch der unbekannt (Spielstand in
+  der Höhle geladen), nur die Ansage.
+
+**Führung (`guide.cpp`)**
+
+- `Guide::lead` setzt ein Ziel der Erkundung: keine Ansage, kein „Angekommen“ (außer es ist verlangt: Boss,
+  Eintrittsort), der Weg zum vorigen Halt bleibt, bis der neue da ist. `Guide::active()` heißt weiterhin „der
+  Spieler hat ein Ziel“; `setPlace`/`setCreature` ersetzen ein Erkundungsziel, `clear()` rührt es nicht an.
+- Der Ton der Halte kommt gleichmäßig alle 600 ms (sie liegen 5 m auseinander, der normale Ton wäre dort immer am
+  schnellsten). Die Tonhöhe bleibt wie beim Zielton: Eine eigene Höhe hätte sich mit „tiefer = hinten“ überschnitten.
+
+**Prüfung**
+
+- Ohne Spiel: `navtest explore x y z ebene` läuft den Rundgang Halt für Halt mit der Wegsuche der Mod ab und
+  meldet jeden Schritt in einen Quader; `navtest caves tour 4000` alle Höhlen. Piratenhöhle (64886, 77229):
+  81 Knoten, alle gesehen, 251 m. Kanalisation: 1 147 von 1 154 gesehen, 3 867 m, kein Schritt in einen Quader.
+  Alle 200 Höhlen, in die ein Durchgang führt (29 mit mehreren Teilen, 52 mit zwei oder mehr Ausgängen, die größte
+  3 479 Knoten in 10 Teilen): 32 174 von 32 437 Knoten gesehen, kein Knoten übrig, kein Schritt in einen Quader auf
+  dem Weg zu einem gewöhnlichen Halt, 124 km Weg, im Mittel 0,59 × Kantenlänge. In fünf Höhlen liegt ein Stück hinter
+  einem Quader ((40500, 68480), (67562, 100146), (125288, 115284), (150096, 95043) und eine, in der es gut ausgeht);
+  der Rechentest nimmt dort an, dass der Quader den Helden wegnimmt, im Spiel ist das nicht gemessen. Drei Durchgänge
+  enden an einer Stelle ohne Wegpunkt in der Nähe ((123062, 151996), (44850, 197550), (58450, 87575)): dort führt
+  die Erkundung nicht.
+- Im Spiel: Test-Pad mit zwei neuen Zeilen: `g <x> <y> <z> <ebene>` setzt ein Ziel der Führung, `a <sekunden>` lässt
+  den linken Stick dem Leitton nachlaufen (`Guide::aim`). Damit läuft der Held ohne Person an den Tasten durch eine
+  Höhle; an Türen und Fässern bleibt er stehen (Kreuz bzw. ein Schritt zur Seite, von außen per Skript).
+- Nebenbefunde: Die Ebenen-Ansage in `nearby.cpp` nahm -1 als „unbekannt“; nach Ebene -1 wurde „Oberfläche“ nie
+  gesagt und die Ebene als „minus 1“ gesprochen (behoben). Das Spiel speichert bei jedem Ebenenwechsel. Der Eingang
+  bei (85218, 81086) liegt hinter etwas, an dem der Held 50 Einheiten davor stehen bleibt (nicht untersucht).

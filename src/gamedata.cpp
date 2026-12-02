@@ -308,6 +308,11 @@ namespace
     // creatures.txt: mgr.createCreature { id = N, itemtype_id = M, name = "Helf_interact_combatmaster", ... }. Kept:
     // the names of those one trades with ("..._interact_..." and the quest traders).
     std::unordered_map<uint32_t, std::string> g_creatureNames;
+    // ... and what is more than an ordinary monster: creature id -> monstertype (1 elite, 2 boss).
+    std::unordered_map<uint32_t, int> g_monsterTypes;
+    // The creature (creatures.txt id) a task creature is, for those placed under the ground.
+    std::vector<std::pair<GameData::Place, uint32_t>> g_caveTaskCreatures;
+    std::vector<GameData::BossPlace> g_bossPlaces;
 
     void loadCreatures(const std::wstring& path)
     {
@@ -318,6 +323,16 @@ namespace
             const size_t open = at + mark.size() - 1;
             const size_t end = std::min(t.size(), open + 400);   // id and name are the block's first lines
             const uint32_t id = static_cast<uint32_t>(numberAfter(t, open, end, "id ="));
+            // monstertype = 0 | 1 (elite) | 2 (boss), further down in the block.
+            if (id)
+            {
+                const size_t close = blockEnd(t, open, t.size());
+                const int kind = static_cast<int>(numberAfter(t, open, close, "monstertype ="));
+                if (kind > 0)
+                {
+                    g_monsterTypes[id] = kind;
+                }
+            }
             const size_t n = t.find("name = \"", open);
             if (!id || n == std::string::npos || n >= end)
             {
@@ -404,6 +419,10 @@ namespace
             if (subBlock(t, b, e, "position =", pb, pe) && position(t, pb, pe, place))
             {
                 g_taskCreatures[id] = place;
+                if (place.layer != 0)
+                {
+                    g_caveTaskCreatures.emplace_back(place, static_cast<uint32_t>(numberAfter(t, b, e, "creature =")));
+                }
             }
         });
         each("quest.createTaskItem(", [&](uint32_t id, size_t b, size_t e) {
@@ -573,7 +592,20 @@ namespace
             {
                 continue;
             }
-            g_passages.push_back({{sx * 3200.0 + px, sy * 3200.0 + py, pz, sl}, {tx * 3200.0 + dx, ty * 3200.0 + dy, dz, tl}});
+            // How far the volume reaches on the ground: ext="42.922,42.922,60.620" are the half sides of its box (a
+            // cave's mouth: about 2 by 2 by 3 m), turned any way; rad="85.787" the sphere around all of it.
+            double rad = 0;
+            double ex = 0, ey = 0, ez = 0;
+            if (const size_t e = t.find("ext=\"", open); e != std::string::npos && e < end &&
+                std::sscanf(t.c_str() + e, "ext=\"%lf,%lf,%lf", &ex, &ey, &ez) == 3)
+            {
+                rad = std::hypot(ex, ey);
+            }
+            else if (const size_t r = t.find("rad=\"", open); r != std::string::npos && r < end)
+            {
+                std::sscanf(t.c_str() + r, "rad=\"%lf", &rad);
+            }
+            g_passages.push_back({{sx * 3200.0 + px, sy * 3200.0 + py, pz, sl}, {tx * 3200.0 + dx, ty * 3200.0 + dy, dz, tl}, rad, ez});
         }
     }
 
@@ -608,6 +640,16 @@ namespace
         loadBlueprints(dir + L"\\scripts\\server\\blueprint.txt");
         loadQuests(dir + L"\\scripts\\server\\quest.txt");
         loadCreatures(dir + L"/scripts/server/creatures.txt");
+        // Where the tables put a boss under the ground (a task creature whose creature has monstertype 2).
+        for (const auto& [place, creature] : g_caveTaskCreatures)
+        {
+            const auto kind = g_monsterTypes.find(creature);
+            if (kind != g_monsterTypes.end() && kind->second == 2)
+            {
+                g_bossPlaces.push_back({place, creature});
+            }
+        }
+        LOG("GameData: {} creatures that are elite or boss, {} bosses placed under the ground", g_monsterTypes.size(), g_bossPlaces.size());
         loadReachObjects(dir + L"\\scripts\\server\\worldobjects.txt");
         loadPassages(dir +L"\\scripts\\server\\triggervolumes.txt");
         LOG("GameData: {} passages between layers", g_passages.size());
@@ -687,6 +729,18 @@ const std::vector<uint32_t>& GameData::followers(uint32_t id)
     }
     const auto it = g_followers.find(id);
     return it == g_followers.end() ? none : it->second;
+}
+
+int GameData::monsterType(uint32_t creatureId)
+{
+    const auto it = g_ready ? g_monsterTypes.find(creatureId) : g_monsterTypes.end();
+    return it == g_monsterTypes.end() ? 0 : it->second;
+}
+
+const std::vector<GameData::BossPlace>& GameData::bossPlaces()
+{
+    static const std::vector<BossPlace> none;
+    return g_ready ? g_bossPlaces : none;
 }
 
 std::string GameData::job(uint32_t creatureId)

@@ -40,6 +40,9 @@ namespace
         L"WallSounds=1\r\n"
         L"; Volume of the walls, 0 to 100\r\n"
         L"WallVolume=60\r\n"
+        L"; 1 = the exploration guide is on: in a cave, while no target is set, the guide's tone leads once through all\r\n"
+        L"; of it, last to the boss or to the way out (Shift+G or R3 + D-pad left turns it on and off)\r\n"
+        L"ExploreGuide=1\r\n"
         L"\r\n"
         L"[Sound]\r\n"
         L"; Volume of all of the mod's own sounds, 0 to 100 (the game's sound is not touched)\r\n"
@@ -91,6 +94,7 @@ void Config::load()
     settings.testPad = GetPrivateProfileIntW(L"Debug", L"TestPad", 0, ini.c_str()) != 0;
     settings.padModifier = GetPrivateProfileIntW(L"Gamepad", L"Modifier", 1, ini.c_str()) != 0;
     settings.wallSounds = GetPrivateProfileIntW(L"World", L"WallSounds", 1, ini.c_str()) != 0;
+    settings.exploreGuide = GetPrivateProfileIntW(L"World", L"ExploreGuide", 1, ini.c_str()) != 0;
     settings.directOrders = std::clamp(static_cast<int>(GetPrivateProfileIntW(L"World", L"DirectOrders", 1, ini.c_str())), 0, 2);
     settings.crossKey = GetPrivateProfileIntW(L"World", L"CrossKey", 1, ini.c_str()) != 0;
     settings.crossHint = GetPrivateProfileIntW(L"World", L"CrossHint", 1, ini.c_str()) != 0;

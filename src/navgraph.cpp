@@ -178,9 +178,38 @@ namespace
         return n.p.x != 0 || n.p.y != 0;   // else only an edge's end so far
     }
 
+    // Places no way may pass in the search that runs now (NavGraph::Avoid): circles on the ground.
+    std::vector<NavGraph::Avoid> g_avoid;
+
+    // True when the straight line between two points passes through one of them.
+    bool touchesAvoided(const World::Vec3& a, const World::Vec3& b)
+    {
+        for (const NavGraph::Avoid& c : g_avoid)
+        {
+            // (A figure is about 73 high: its middle against the volume's.)
+            if (std::abs((a.z + b.z) / 2 + 36 - c.at.z) > c.height + 56)
+            {
+                continue;
+            }
+            const double vx = b.x - a.x;
+            const double vy = b.y - a.y;
+            const double len2 = vx * vx + vy * vy;
+            const double t = len2 > 0 ? std::clamp(((c.at.x - a.x) * vx + (c.at.y - a.y) * vy) / len2, 0.0, 1.0) : 0.0;
+            if (std::hypot(a.x + vx * t - c.at.x, a.y + vy * t - c.at.y) < c.radius)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // True when an obstacle lies on the straight line between two points.
     bool blocked(const World::Vec3& a, const World::Vec3& b, int layer)
     {
+        if (!g_avoid.empty() && touchesAvoided(a, b))
+        {
+            return true;
+        }
         const int x0 = static_cast<int>(std::floor(std::min(a.x, b.x) / World::kSector));
         const int x1 = static_cast<int>(std::floor(std::max(a.x, b.x) / World::kSector));
         const int y0 = static_cast<int>(std::floor(std::min(a.y, b.y) / World::kSector));
@@ -237,6 +266,25 @@ namespace
               m_h(std::max(1, static_cast<int>((y1 - y0) / kBucket) + 1))
         {
             m_buckets.resize(static_cast<size_t>(m_w) * m_h);
+            const auto add = [&](const Obstacles::Seg& s) {
+                const int bx0 = bucket(std::min(s.ax, s.bx), m_x0, m_w);
+                const int bx1 = bucket(std::max(s.ax, s.bx), m_x0, m_w);
+                const int by0 = bucket(std::min(s.ay, s.by), m_y0, m_h);
+                const int by1 = bucket(std::max(s.ay, s.by), m_y0, m_h);
+                if (std::max(s.ax, s.bx) < x0 || std::min(s.ax, s.bx) > x1 || std::max(s.ay, s.by) < y0 || std::min(s.ay, s.by) > y1)
+                {
+                    return;
+                }
+                const auto index = static_cast<uint32_t>(m_segs.size());
+                m_segs.push_back(s);
+                for (int by = by0; by <= by1; ++by)
+                {
+                    for (int bx = bx0; bx <= bx1; ++bx)
+                    {
+                        m_buckets[static_cast<size_t>(by) * m_w + bx].push_back(index);
+                    }
+                }
+            };
             for (const auto& [key, list] : g_obstacles)
             {
                 if (std::get<2>(key) != layer)
@@ -251,24 +299,18 @@ namespace
                 }
                 for (const Obstacles::Seg& s : list)
                 {
-                    const int bx0 = bucket(std::min(s.ax, s.bx), m_x0, m_w);
-                    const int bx1 = bucket(std::max(s.ax, s.bx), m_x0, m_w);
-                    const int by0 = bucket(std::min(s.ay, s.by), m_y0, m_h);
-                    const int by1 = bucket(std::max(s.ay, s.by), m_y0, m_h);
-                    if (std::max(s.ax, s.bx) < x0 || std::min(s.ax, s.bx) > x1 || std::max(s.ay, s.by) < y0 ||
-                        std::min(s.ay, s.by) > y1)
-                    {
-                        continue;
-                    }
-                    const auto index = static_cast<uint32_t>(m_segs.size());
-                    m_segs.push_back(s);
-                    for (int by = by0; by <= by1; ++by)
-                    {
-                        for (int bx = bx0; bx <= bx1; ++bx)
-                        {
-                            m_buckets[static_cast<size_t>(by) * m_w + bx].push_back(index);
-                        }
-                    }
+                    add(s);
+                }
+            }
+            // The places to keep away from, each as an outline of eight sides.
+            for (const NavGraph::Avoid& c : g_avoid)
+            {
+                for (int k = 0; k < 8; ++k)
+                {
+                    const double a0 = k * 0.7853981633974483;
+                    const double a1 = (k + 1) * 0.7853981633974483;
+                    add({c.at.x + std::cos(a0) * c.radius, c.at.y + std::sin(a0) * c.radius, c.at.z, c.at.x + std::cos(a1) * c.radius,
+                        c.at.y + std::sin(a1) * c.radius, c.at.z});
                 }
             }
         }
@@ -863,6 +905,10 @@ namespace
                     continue;
                 }
                 const World::Vec3 there = it->second.p;
+                if (!g_avoid.empty() && touchesAvoided(here, there))
+                {
+                    continue;
+                }
                 const double step = std::max<double>(e.cost, flat(here, there));
                 const double g = cur.g + step;
                 const double f = g + flat(there, to);
@@ -971,7 +1017,32 @@ namespace
     // at the end of a nook half a metre wide, the grid's way ended at the wall 2.4 m before it, and the guide led
     // into the wall. The game's own waypoints go into such a nook, so when the grid ends short of the target the
     // graph is asked as well, and its way taken when its last waypoint lies nearer to the target.
-    NavGraph::Result search(const World::Vec3& from, const World::Vec3& target, int layer)
+    NavGraph::Result searchBoth(const World::Vec3& from, const World::Vec3& target, int layer);
+    uint32_t nearestNode(const World::Vec3& p, int layer, double reach, double height);
+
+    // `avoid`: places the way must not pass. Not one the start lies in (the hero has to get out of it), and not
+    // one around the target itself.
+    NavGraph::Result search(const World::Vec3& from, const World::Vec3& target, int layer, const std::vector<NavGraph::Avoid>& avoid)
+    {
+        g_avoid.clear();
+        // (Nor one well above or below both ends: a passage at the top of stairs is not in the way of the corridor
+        // under it. The fine grid knows no heights but those between the ends.)
+        const double low = std::min(from.z, target.z) - 100;
+        const double high = std::max(from.z, target.z) + 100;
+        for (const NavGraph::Avoid& c : avoid)
+        {
+            if (flat(c.at, from) > c.radius && flat(c.at, target) > c.radius + 20 && high + 36 > c.at.z - c.height - 56 &&
+                low + 36 < c.at.z + c.height + 56)
+            {
+                g_avoid.push_back(c);
+            }
+        }
+        NavGraph::Result r = searchBoth(from, target, layer);
+        g_avoid.clear();
+        return r;
+    }
+
+    NavGraph::Result searchBoth(const World::Vec3& from, const World::Vec3& target, int layer)
     {
         NavGraph::Result near = search(from, target, layer, true);
         if (!near.found || near.gap < 60)
@@ -979,6 +1050,13 @@ namespace
             return near;
         }
         NavGraph::Result far = search(from, target, layer, false);
+        // The target is one of the game's own waypoints (a stop of the exploration's round): the graph's way gets
+        // right to it, whatever its last corner before it is.
+        if (far.found && nearestNode(target, layer, 5.0, kHeight) != 0xffffffff)
+        {
+            LOG("NavGraph: the fine grid ends {:.0f} before the target, which is a waypoint: the graph's way", near.gap);
+            return far;
+        }
         if (far.found && far.points.size() >= 3)
         {
             const double left = flat(far.points[far.points.size() - 2], far.points.back());
@@ -992,12 +1070,270 @@ namespace
         return near;
     }
 
+    // ---- A whole cave ---------------------------------------------------------------------------------------------
+    constexpr size_t kMaxCaveNodes = 8000;      // the largest cave of the game has about 3500 over all its levels
+    constexpr size_t kMaxCaveParts = 16;
+    constexpr double kPassageNear = 300.0;      // a passage belongs to the part whose node lies this near it
+    constexpr double kPassageHeight = 250.0;
+    constexpr size_t kSmallPart = 16;           // fewer nodes: a few stray ones on a rock or a wall, not a cave
+
+    uint64_t caveKey(int layer, uint32_t id)
+    {
+        return (static_cast<uint64_t>(static_cast<uint32_t>(layer + 64)) << 32) | id;
+    }
+
+    // The node of a layer's graph nearest to a point (one with edges), within `reach` on the ground; 0xffffffff: none.
+    uint32_t nearestNode(const World::Vec3& p, int layer, double reach, double height)
+    {
+        auto& g_nodes = g_byLayer[layer];
+        uint32_t best = 0xffffffff;
+        double bestD = reach;
+        for (const auto& [id, n] : g_nodes)
+        {
+            if (!known(n) || n.edges.empty() || std::abs(n.p.z - p.z) > height)
+            {
+                continue;
+            }
+            const double d = flat(n.p, p);
+            if (d < bestD)
+            {
+                bestD = d;
+                best = id;
+            }
+        }
+        return best;
+    }
+
+    // Every node reached from `start` over the graph's edges, in the order found (at most `room` of them; `cut`: there
+    // were more). The sectors around each node are read on the way: some edges are stored only in a neighbour's file.
+    std::vector<uint32_t> flood(uint32_t start, int layer, size_t room, bool& cut)
+    {
+        auto& g_nodes = g_byLayer[layer];
+        std::vector<uint32_t> order;
+        std::unordered_map<uint32_t, bool> seen;
+        std::queue<uint32_t> open;
+        open.push(start);
+        seen[start] = true;
+        while (!open.empty())
+        {
+            const uint32_t id = open.front();
+            open.pop();
+            if (order.size() >= room)
+            {
+                cut = true;
+                break;
+            }
+            order.push_back(id);
+            loadAround(g_nodes[id].p, layer);
+            // Copy: loading a sector may add nodes and move the map's storage.
+            const std::vector<Edge> edges = g_nodes[id].edges;
+            for (const Edge& e : edges)
+            {
+                const auto it = g_nodes.find(e.to);
+                if (it == g_nodes.end() || !known(it->second) || seen[e.to])
+                {
+                    continue;
+                }
+                seen[e.to] = true;
+                open.push(e.to);
+            }
+        }
+        return order;
+    }
+
+    NavGraph::Cave buildCave(const World::Vec3& hero, int layer, const std::vector<NavGraph::PassageEnd>& passages)
+    {
+        NavGraph::Cave cave;
+        std::unordered_map<uint64_t, uint32_t> index;   // layer and node id -> index into cave.nodes
+        // Adds the part a node belongs to (unless it is there already); the node's index, 0xffffffff when there was
+        // no room for it.
+        const auto addPart = [&](uint32_t start, int partLayer) -> uint32_t {
+            if (const auto it = index.find(caveKey(partLayer, start)); it != index.end())
+            {
+                return it->second;
+            }
+            if (cave.parts.size() >= kMaxCaveParts || cave.nodes.size() >= kMaxCaveNodes)
+            {
+                cave.truncated = true;
+                return 0xffffffff;
+            }
+            bool cut = false;
+            const std::vector<uint32_t> ids = flood(start, partLayer, kMaxCaveNodes - cave.nodes.size(), cut);
+            cave.truncated |= cut;
+            auto& g_nodes = g_byLayer[partLayer];
+            NavGraph::CavePart part;
+            part.layer = partLayer;
+            part.firstNode = static_cast<uint32_t>(cave.nodes.size());
+            part.nodes = static_cast<uint32_t>(ids.size());
+            part.key = 0xffffffff;
+            const int partIndex = static_cast<int>(cave.parts.size());
+            for (uint32_t id : ids)
+            {
+                part.key = std::min(part.key, id);
+                index[caveKey(partLayer, id)] = static_cast<uint32_t>(cave.nodes.size());
+                NavGraph::CaveNode n;
+                n.id = id;
+                n.p = g_nodes[id].p;
+                n.part = partIndex;
+                cave.nodes.push_back(n);
+            }
+            // The edges, each neighbour once (an edge stored both ways in the files is twice in the graph).
+            for (uint32_t i = part.firstNode; i < part.firstNode + part.nodes; ++i)
+            {
+                NavGraph::CaveNode& n = cave.nodes[i];
+                n.firstEdge = static_cast<uint32_t>(cave.edges.size());
+                for (const Edge& e : g_nodes[n.id].edges)
+                {
+                    const auto to = index.find(caveKey(partLayer, e.to));
+                    if (to == index.end() || to->second == i)
+                    {
+                        continue;
+                    }
+                    const float cost = static_cast<float>(std::max<double>(e.cost, flat(n.p, cave.nodes[to->second].p)));
+                    bool had = false;
+                    for (uint32_t k = n.firstEdge; k < cave.edges.size(); ++k)
+                    {
+                        if (cave.edges[k].to == to->second)
+                        {
+                            cave.edges[k].cost = std::min(cave.edges[k].cost, cost);
+                            had = true;
+                        }
+                    }
+                    if (!had)
+                    {
+                        cave.edges.push_back({to->second, cost});
+                    }
+                }
+                n.edges = static_cast<uint32_t>(cave.edges.size()) - n.firstEdge;
+            }
+            cave.parts.push_back(part);
+            return index[caveKey(partLayer, start)];
+        };
+
+        // The hero's part: of the nodes he can join the graph at, the first that belongs to a real cave (a few nodes
+        // on a rock beside him are a part of their own, with no edge to the rest).
+        loadAround(hero, layer);
+        double nearest = -1;
+        std::vector<Join> all;
+        std::vector<Join> starts = joins(hero, layer, false, nearest, all);
+        if (starts.empty())
+        {
+            std::vector<World::Vec3> out;
+            Join j;
+            if (escape(hero, layer, out, j))
+            {
+                starts.push_back(j);
+            }
+        }
+        std::sort(starts.begin(), starts.end(), [](const Join& a, const Join& b) { return a.cost < b.cost; });
+        std::sort(all.begin(), all.end(), [](const Join& a, const Join& b) { return a.cost < b.cost; });
+        starts.insert(starts.end(), all.begin(), all.end());
+        uint32_t heroStart = 0xffffffff;
+        size_t heroSize = 0;
+        {
+            std::set<uint32_t> tried;
+            for (const Join& j : starts)
+            {
+                if (!tried.insert(j.node).second)
+                {
+                    continue;
+                }
+                bool cut = false;
+                const std::vector<uint32_t> ids = flood(j.node, layer, kSmallPart, cut);
+                tried.insert(ids.begin(), ids.end());
+                if (ids.size() > heroSize)
+                {
+                    heroSize = ids.size();
+                    heroStart = j.node;
+                }
+                if (ids.size() >= kSmallPart)
+                {
+                    break;
+                }
+            }
+        }
+        if (heroStart == 0xffffffff)
+        {
+            LOG("NavGraph: no cave at ({:.0f},{:.0f},{:.0f}) layer {}: no node of the graph near", hero.x, hero.y, hero.z, layer);
+            return cave;
+        }
+        cave.heroNode = addPart(heroStart, layer);
+        cave.found = cave.heroNode != 0xffffffff;
+        if (!cave.found)
+        {
+            return cave;
+        }
+        // The passages out of each part, and the parts they lead to (which are looked through in their turn).
+        for (size_t p = 0; p < cave.parts.size(); ++p)
+        {
+            const int partLayer = cave.parts[p].layer;
+            for (const NavGraph::PassageEnd& pass : passages)
+            {
+                if (pass.fromLayer != partLayer)
+                {
+                    continue;
+                }
+                // The node of the whole layer nearest to it must be one of this part: another cave may lie a few
+                // metres away behind a wall.
+                const uint32_t at = nearestNode(pass.from, partLayer, kPassageNear, kPassageHeight);
+                if (at == 0xffffffff)
+                {
+                    continue;
+                }
+                const auto mine = index.find(caveKey(partLayer, at));
+                if (mine == index.end() || cave.nodes[mine->second].part != static_cast<int>(p))
+                {
+                    continue;
+                }
+                NavGraph::CaveLink link;
+                link.from = pass.from;
+                link.to = pass.to;
+                link.part = static_cast<int>(p);
+                link.node = mine->second;
+                link.toLayer = pass.toLayer;
+                link.radius = pass.radius;
+                link.height = pass.height;
+                if (pass.toLayer != 0)
+                {
+                    loadAround(pass.to, pass.toLayer);
+                    const uint32_t there = nearestNode(pass.to, pass.toLayer, kPassageNear, kPassageHeight);
+                    if (there != 0xffffffff)
+                    {
+                        const uint32_t node = addPart(there, pass.toLayer);
+                        if (node != 0xffffffff)
+                        {
+                            link.toPart = cave.nodes[node].part;
+                            link.toNode = node;
+                        }
+                    }
+                }
+                cave.links.push_back(link);
+            }
+        }
+        size_t exits = 0;
+        for (const NavGraph::CaveLink& l : cave.links)
+        {
+            exits += l.toLayer == 0;
+        }
+        LOG("NavGraph: the cave at ({:.0f},{:.0f}) layer {}: {} parts, {} nodes, {} passages ({} to the surface){}", hero.x, hero.y,
+            layer, cave.parts.size(), cave.nodes.size(), cave.links.size(), exits, cave.truncated ? ", CUT at the limit" : "");
+        return cave;
+    }
+
     // ---- The worker ---------------------------------------------------------------------------------------------
     struct Request
     {
         World::Vec3 from;
         World::Vec3 to;
         int layer = 0;
+        uint32_t ticket = 0;
+        std::vector<NavGraph::Avoid> avoid;
+    };
+    struct CaveRequest
+    {
+        World::Vec3 hero;
+        int layer = 0;
+        std::vector<NavGraph::PassageEnd> passages;
         uint32_t ticket = 0;
     };
 
@@ -1007,6 +1343,10 @@ namespace
     Request g_request;
     bool g_hasResult = false;
     NavGraph::Result g_result;
+    bool g_hasCaveRequest = false;
+    CaveRequest g_caveRequest;
+    bool g_hasCave = false;
+    NavGraph::Cave g_cave;
     std::once_flag g_started;
 
     void worker()
@@ -1014,31 +1354,85 @@ namespace
         for (;;)
         {
             Request req;
+            CaveRequest caveReq;
+            bool way = false;
             {
                 std::unique_lock lock(g_mutex);
-                g_wake.wait(lock, [] { return g_hasRequest; });
-                req = g_request;
-                g_hasRequest = false;
+                g_wake.wait(lock, [] { return g_hasRequest || g_hasCaveRequest; });
+                // A way first: the guide waits for it with its tone.
+                way = g_hasRequest;
+                if (way)
+                {
+                    req = g_request;
+                    g_hasRequest = false;
+                }
+                else
+                {
+                    caveReq = std::move(g_caveRequest);
+                    g_hasCaveRequest = false;
+                }
             }
-            NavGraph::Result r = search(req.from, req.to, req.layer);
-            r.ticket = req.ticket;
-            std::lock_guard lock(g_mutex);
-            g_result = std::move(r);
-            g_hasResult = true;
+            if (way)
+            {
+                NavGraph::Result r = search(req.from, req.to, req.layer, req.avoid);
+                r.ticket = req.ticket;
+                std::lock_guard lock(g_mutex);
+                g_result = std::move(r);
+                g_hasResult = true;
+            }
+            else
+            {
+                NavGraph::Cave c = buildCave(caveReq.hero, caveReq.layer, caveReq.passages);
+                c.ticket = caveReq.ticket;
+                std::lock_guard lock(g_mutex);
+                g_cave = std::move(c);
+                g_hasCave = true;
+            }
         }
     }
 }
 
-NavGraph::Result NavGraph::searchNow(const World::Vec3& from, const World::Vec3& to, int layer)
-{
-    return search(from, to, layer);
-}
-
-void NavGraph::request(const World::Vec3& from, const World::Vec3& to, int layer, uint32_t ticket)
+void NavGraph::requestCave(const World::Vec3& hero, int layer, std::vector<PassageEnd> passages, uint32_t ticket)
 {
     std::call_once(g_started, [] { std::thread(worker).detach(); });
     std::lock_guard lock(g_mutex);
-    g_request = {from, to, layer, ticket};
+    g_caveRequest = {hero, layer, std::move(passages), ticket};
+    g_hasCaveRequest = true;
+    g_wake.notify_one();
+}
+
+bool NavGraph::caveResult(Cave& out)
+{
+    std::lock_guard lock(g_mutex);
+    if (!g_hasCave)
+    {
+        return false;
+    }
+    out = std::move(g_cave);
+    g_hasCave = false;
+    return true;
+}
+
+NavGraph::Cave NavGraph::caveNow(const World::Vec3& hero, int layer, const std::vector<PassageEnd>& passages)
+{
+    return buildCave(hero, layer, passages);
+}
+
+bool NavGraph::clearNow(const World::Vec3& a, const World::Vec3& b, int layer)
+{
+    return !blocked(a, b, layer);
+}
+
+NavGraph::Result NavGraph::searchNow(const World::Vec3& from, const World::Vec3& to, int layer, const std::vector<Avoid>& avoid)
+{
+    return search(from, to, layer, avoid);
+}
+
+void NavGraph::request(const World::Vec3& from, const World::Vec3& to, int layer, uint32_t ticket, std::vector<Avoid> avoid)
+{
+    std::call_once(g_started, [] { std::thread(worker).detach(); });
+    std::lock_guard lock(g_mutex);
+    g_request = {from, to, layer, ticket, std::move(avoid)};
     g_hasRequest = true;
     g_wake.notify_one();
 }

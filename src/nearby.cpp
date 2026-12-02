@@ -318,15 +318,18 @@ void Nearby::frame()
     }
     // Going down into a cave level or back up (Pos.sz: 0 the surface; navi files D1, D2 below it).
     {
-        static int lastLayer = -1;
+        // (The cave levels are the layers -1 and -2: "not known yet" must be none of them. With -1 for it, coming up
+        // from the first level was never said.)
+        constexpr int kUnknown = 127;
+        static int lastLayer = kUnknown;
         World::Pos hp;
         if (World::heroPos(hp) && hp.sz != lastLayer)
         {
-            if (lastLayer >= 0)
+            if (lastLayer != kUnknown)
             {
                 LOG("Nearby: hero layer {} -> {}", lastLayer, hp.sz);
                 Speech::say(hp.sz == 0 ? std::string(Lang::tr("Oberfläche", "Surface"))
-                                       : std::format("{} {}", Lang::tr("Untergrund, Ebene", "Underground, level"), hp.sz),
+                                       : std::format("{} {}", Lang::tr("Untergrund, Ebene", "Underground, level"), std::abs(hp.sz)),
                     false, "layer");
             }
             lastLayer = hp.sz;

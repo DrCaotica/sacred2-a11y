@@ -95,8 +95,21 @@ namespace GameData
     {
         Place from;
         Place to;
+        double radius = 0;   // the volume reaches this far around `from` on the ground (its box's half diagonal)
+        double height = 0;   // ... and this far up and down from it (0: not known)
     };
     const std::vector<Passage>& passages();
+
+    // What a creature is (creatures.txt monstertype): 0 an ordinary one, 1 an elite, 2 a boss.
+    int monsterType(uint32_t creatureId);
+    // Where the tables put a boss under the ground (quest.txt createTaskCreature with a creature of monstertype 2).
+    // Whether it stands there depends on the quests; the place's height is 0 in some.
+    struct BossPlace
+    {
+        Place at;
+        uint32_t creature = 0;
+    };
+    const std::vector<BossPlace>& bossPlaces();
 
     // A generic word for an item classification ("CLF_2H_SWORD" -> "Bihänder"); empty when none.
     std::string genericName(const std::string& classification);

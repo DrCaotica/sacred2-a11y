@@ -4,6 +4,7 @@
 #include "audio.h"
 #include "config.h"
 #include "directions.h"
+#include "explore.h"
 #include "gamedata.h"
 #include "keys.h"
 #include "lang.h"
@@ -44,7 +45,20 @@ namespace
         int layer = 0;
         bool placed = true;             // a creature: the game has given it its real height (World::Creature::active);
                                         // a place: its height is known (not: the hero's, Guide::heightUnknown)
+        bool own = false;               // the exploration guide's (Guide::lead), not the player's
+        bool arrive = true;             // (own) arriving is said
+        bool calm = false;              // (own) an even tone
+        bool walkInto = false;          // (own) a passage to step on
     } g_target;
+    uint32_t g_lead = 0;                // counts the exploration's targets
+    uint32_t g_plannedLead = 0;         // ... the one the way asked for last is to
+    uint32_t g_answeredLead = 0;        // ... and the one the last answer was for
+    bool g_forcePlan = false;           // a new way at once (a new stop of the exploration)
+    std::vector<NavGraph::Avoid> g_avoid;   // (own) places the way must not pass
+    bool g_aimKnown = false;            // where the tone comes from in this frame, along the camera (Guide::aim)
+    double g_aimForward = 0;
+    double g_aimRight = 0;
+    constexpr ULONGLONG kCalmPing = 600;      // ms between the pings of the exploration's round
 
     // Where the guide leads now: the target, or - while it lies on another layer - the passage to step on.
     World::Vec3 g_goal;
@@ -94,7 +108,8 @@ namespace
         g_waitingFor = ++g_ticket;
         g_lastPlan = GetTickCount64();
         g_plannedTo = g_goal;
-        NavGraph::request(hero, g_goal, layer, g_waitingFor);
+        g_plannedLead = g_lead;
+        NavGraph::request(hero, g_goal, layer, g_waitingFor, g_target.own ? g_avoid : std::vector<NavGraph::Avoid>{});
     }
 
     // The target lies on another layer: the first passage of the shortest chain of passages to it (measured in
@@ -300,9 +315,13 @@ namespace
     {
         World::Vec3 h;
         int layer = 0;
-        if (!g_target.set)
+        if (!g_target.set || g_target.own)
         {
-            say(Lang::tr("Kein Ziel", "No target"), true);
+            // No target of the player's: how the exploration stands, when it runs.
+            if (!Explore::sayProgress())
+            {
+                say(Lang::tr("Kein Ziel", "No target"), true);
+            }
             return;
         }
         if (!heroAt(h, layer))
@@ -402,6 +421,10 @@ void Guide::sayTarget()
 
 void Guide::clear()
 {
+    if (g_target.set && g_target.own)
+    {
+        return;   // the exploration's: Explore ends it itself
+    }
     if (g_target.set)
     {
         say(Lang::tr("Ziel gelöscht", "Target cleared"), true);
@@ -419,11 +442,113 @@ uint32_t Guide::serial()
 
 bool Guide::active()
 {
-    return g_target.set;
+    return g_target.set && !g_target.own;
+}
+
+void Guide::lead(const Lead& l)
+{
+    if (g_target.set && !g_target.own)
+    {
+        return;   // the player's target comes first
+    }
+    // The next stop of a round on the same layer: the way to the last one stays until the new one is found.
+    const bool follow = g_target.set && !g_target.creature && g_target.layer == l.layer && g_resolvedFor == l.layer &&
+                        g_resolvedTo == l.layer && !g_via && !g_noPassage;
+    g_target = {true, false, 0, l.at, l.name, l.layer};
+    g_target.own = true;
+    g_target.arrive = l.arrive;
+    g_target.calm = l.calm;
+    g_target.walkInto = l.walkInto;
+    g_avoid = l.avoid;
+    g_goal = l.at;
+    g_arrived = false;
+    g_floorsSaid = false;
+    g_noWay = false;
+    g_gap = 0;
+    ++g_lead;
+    if (follow)
+    {
+        g_forcePlan = true;
+    }
+    else
+    {
+        g_via = false;
+        g_noPassage = false;
+        g_resolvedFor = kHeroLayer;   // worked out in the next frame
+        g_deadEnds.clear();
+        g_way.clear();
+        g_segment = 0;
+        g_floors = false;
+        g_lastPlan = 0;
+        g_waitingFor = 0;
+        g_forcePlan = false;
+    }
+    if (Config::settings.logLevel >= 2)
+    {
+        LOG("Guide: the exploration leads to '{}' at ({:.0f},{:.0f},{:.0f}) layer {}{}", l.name, l.at.x, l.at.y, l.at.z, l.layer,
+            follow ? " (the way kept until the new one is there)" : "");
+    }
+}
+
+void Guide::leadCreature(uint32_t ref, const Lead& l)
+{
+    if (g_target.set && !g_target.own)
+    {
+        return;
+    }
+    g_target = {};   // (a way to a place is not kept for a creature)
+    lead(l);
+    g_target.creature = true;
+    g_target.ref = ref;
+}
+
+void Guide::endLead()
+{
+    if (!g_target.set || !g_target.own)
+    {
+        return;
+    }
+    g_target = {};
+    g_way.clear();
+    g_waitingFor = 0;
+    g_forcePlan = false;
+}
+
+bool Guide::leading()
+{
+    return g_target.set && g_target.own;
+}
+
+Guide::Progress Guide::progress()
+{
+    Progress p;
+    if (!g_target.set || !g_target.own)
+    {
+        return p;
+    }
+    p.settled = !g_waitingFor && !g_forcePlan && g_answeredLead == g_lead;
+    p.hasWay = !g_way.empty();
+    p.noWay = g_noWay;
+    p.gap = g_gap;
+    World::Vec3 hero;
+    int layer = 0;
+    if (p.hasWay && heroAt(hero, layer))
+    {
+        p.endDistance = flat(hero, g_way.back());
+    }
+    return p;
+}
+
+bool Guide::aim(double& forward, double& right)
+{
+    forward = g_aimForward;
+    right = g_aimRight;
+    return g_aimKnown;
 }
 
 void Guide::frame()
 {
+    g_aimKnown = false;
     if (!World::hero())
     {
         return;
@@ -433,7 +558,11 @@ void Guide::frame()
     {
         if (Keys::pressed(VK_BACK))
         {
-            clear();
+            // The player's target; without one, the exploration's round is paused.
+            if (active() || !Explore::pause())
+            {
+                clear();
+            }
         }
         else if (Keys::pressed(VK_END) && Keys::shift())
         {
@@ -470,6 +599,11 @@ void Guide::frame()
     {
         g_target.at.z = hero.z;
     }
+    // The exploration leads on the hero's layer only: he has just left it (Explore gives the next target).
+    if (g_target.own && g_target.layer != layer)
+    {
+        return;
+    }
     // The hero came to another layer (through a cave's mouth), or the target is new: where to lead now.
     if (layer != g_resolvedFor || g_target.layer != g_resolvedTo)
     {
@@ -480,11 +614,18 @@ void Guide::frame()
     {
         g_goal = g_target.at;
     }
+    // The exploration's next stop: its way at once (the one to the last stop is followed until it is there).
+    if (g_forcePlan)
+    {
+        g_forcePlan = false;
+        plan(hero, layer);
+    }
     // Answers of the way search.
     NavGraph::Result r;
     if (NavGraph::result(r) && r.ticket == g_waitingFor)
     {
         g_waitingFor = 0;
+        g_answeredLead = g_plannedLead;
         if (r.found)
         {
             g_way = std::move(r.points);
@@ -494,7 +635,7 @@ void Guide::frame()
             g_noWay = false;
             g_floors = r.floors;
             // Up the stairs (or down): said once, with the way's length - the target itself may be right over him.
-            if (g_floors && !g_floorsSaid && !g_via)
+            if (g_floors && !g_floorsSaid && !g_via && !g_target.own)
             {
                 g_floorsSaid = true;
                 LOG("Guide: '{}' is on another floor ({:.0f} against the hero's {:.0f}); the way is {:.0f} long", g_target.name,
@@ -519,7 +660,7 @@ void Guide::frame()
             if (!g_noWay)
             {
                 LOG("Guide: no way to '{}', straight on", g_target.name);
-                if (g_target.creature && g_target.placed && std::abs(g_target.at.z - hero.z) > kFloor && !g_floorsSaid)
+                if (g_target.creature && g_target.placed && std::abs(g_target.at.z - hero.z) > kFloor && !g_floorsSaid && !g_target.own)
                 {
                     g_floorsSaid = true;
                     say(g_target.at.z > hero.z ? Lang::tr("Das Ziel liegt weiter oben, die Mod kennt keinen Weg hinauf", "The target is higher up, the mod knows no way up")
@@ -545,7 +686,10 @@ void Guide::frame()
     // Not under or over it either: a figure on the upper floor of a house (the village elder of Schlehenfurt, 5.8 m
     // over the ground floor) was "arrived at" below him.
     const bool otherFloor = ((g_target.creature && g_target.placed) || g_floors) && std::abs(hero.z - g_target.at.z) > kFloor;
-    if (straight < kArrive && !wall && !g_via && !g_noPassage && !otherFloor)
+    // The exploration's stops are passed in silence (Explore sees him pass and gives the next), its passages are
+    // walked into like any.
+    const bool said = !g_target.own || (g_target.arrive && !g_target.walkInto);
+    if (straight < kArrive && !wall && !g_via && !g_noPassage && !otherFloor && said)
     {
         if (!g_arrived)
         {
@@ -558,7 +702,7 @@ void Guide::frame()
     }
     // The target cannot be reached itself (it stands on something or behind a fence) and the hero is at the end of
     // the way, as near as it gets: said once with where the target is from here, instead of leading round and round.
-    if (!g_arrived && !g_via && g_gap > 0 && !g_way.empty() && flat(hero, g_way.back()) < 60)
+    if (!g_arrived && !g_via && g_gap > 0 && !g_way.empty() && flat(hero, g_way.back()) < 60 && said)
     {
         g_arrived = true;
         g_rearm = std::max(kRearm, straight + 200);
@@ -624,12 +768,8 @@ void Guide::frame()
     }
     // The ping.
     const double t = std::clamp(rest / kFar, 0.0, 1.0);
-    const ULONGLONG interval = kFastest + static_cast<ULONGLONG>((kSlowest - kFastest) * t);
-    if (now - g_lastPing < interval)
-    {
-        return;
-    }
-    g_lastPing = now;
+    // The stops of the exploration's round lie a few metres apart: an even tone instead of one that is always fast.
+    const ULONGLONG interval = g_target.own && g_target.calm ? kCalmPing : kFastest + static_cast<ULONGLONG>((kSlowest - kFastest) * t);
     double forward = 0;
     double right = 0;
     Directions::relative(aim.x - hero.x, aim.y - hero.y, forward, right);
@@ -638,6 +778,14 @@ void Guide::frame()
     {
         return;
     }
+    g_aimKnown = true;
+    g_aimForward = forward / len;
+    g_aimRight = right / len;
+    if (now - g_lastPing < interval)
+    {
+        return;
+    }
+    g_lastPing = now;
     const float pan = static_cast<float>(right / len);
     // Ahead as made; behind up to a fourth lower (clearly, even in plain stereo).
     const float ratio = static_cast<float>(0.875 + 0.125 * (forward / len));

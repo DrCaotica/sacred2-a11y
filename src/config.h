@@ -18,6 +18,9 @@ namespace Config
         bool compass = true;                // [World] Directions = compass (Norden ...) | camera (vorn, links ...)
         bool wallSounds = true;             // [World] WallSounds = 1: walls near the hero sound (V toggles)
         float wallVolume = 0.6f;            // [World] WallVolume = 0..100 (percent)
+        // [World] ExploreGuide = 1: in a cave, with no target set, the guide leads once through all of it (Shift+G,
+        // R3 + D-pad left toggle)
+        bool exploreGuide = true;
         float soundVolume = 0.8f;           // [Sound] Volume = 0..100: all of the mod's sounds
         float objectVolume = 1.0f;          // [Sound] ObjectVolume = 0..200 (percent): the objects' sounds together
         // [World] CrossKey = 1: J in the world is the gamepad's Cross (the game's own code and choice of target);
