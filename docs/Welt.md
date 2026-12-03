@@ -239,10 +239,25 @@ Kloster des Lichts). Werkzeuge: `tools/s2mem.py` (liest den Speicher des laufend
   und aus dem Gegenstands-Tooltip (`#requirement-skill-icon` + `#tooltip-item-mastery-requirements` „Modifiziert
   durch: X“). Der Bonus „Nicht freigeschaltet“ ist `div.bonus-stat-container` > `img.stat-value-icon` (Bild der
   Fertigkeit) + `div.stat-value-not-learned`.
-- **Pferdehändler** (`trader_horsetrader`, nur aus der Datei und als Attrappe geprüft, Test-Pad-Zeile `p`): `#prev` /
-  `#next` (`OnPrevHorse` / `OnNextHorse`) um `.mount-portrait-background`, `#horse-name`, `#horse-level`,
-  `#dynamic-bonus-stats`, `#buy-button` (`#buy-sell-message`, `#horse-price`), Schließen `OnCloseTrader`. Im Umkreis
-  von Schlehenfurt stand kein Pferdehändler. Mod: `horsetrader.cpp`; das Menü liest die drei Elemente.
+- **Pferdehändler** (`trader_horsetrader`; am 3.12.2026 beim Pferdehändler von Thylysium, Kreatur 2532/3265 bei
+  (80300, 91650), im Spiel gemessen): `#prev` / `#next` (`OnPrevHorse` / `OnNextHorse`) um
+  `.mount-portrait-background`, `#horse-name`, `#horse-level` (nur die Zahl), `#dynamic-bonus-stats`
+  (`div.bonus-stat-container` > `.stat-name` + `.stat-value`; Fähigkeiten wie „Sprung“ nur als Wert; „(Reiten)“ rot =
+  Fertigkeit fehlt), `#buy-button` (`#buy-sell-message`, `#horse-price` mit `.can-be-purchased`), Schließen
+  `OnCloseTrader` (`#close-button-text` „Auf Wiedersehen.“).
+  - Das Fenster erscheint **zusammen mit `ingame_Inventory`** (Reiterleiste `trader_Topbar`: Inventar / Kaufen),
+    deshalb ist es in der Mod ein Inventar-Bereich (`Horses`, wie der Runentausch); `Horsetrader::frame` stellt den
+    Bereich beim Öffnen 20 Bilder lang ein (`Inventory::goToHorses`).
+  - **Nur ein Reittier:** Besitzt der Held eines, zeigt der Knopf bei jedem Reittier „Verkaufen <Preis des eigenen>“
+    (nach Kauf eines Kleppers für 10997: 2772); Klick verkauft, danach wieder „Kaufen“ mit neuem Angebot. Kauf und
+    Verkauf ändern das Gold sofort (`World::heroGold`), daran hängen die Ansagen.
+  - Gamepad: die Auswahl des Spiels (`:hover` auf `button`) erreicht `#next`, `#prev`, `#buy-button` und den
+    Schließen-Knopf mit dem Steuerkreuz; Kreuz auf `#next` blättert, Kreis schließt.
+  - **Hängende Reiterleiste:** mit Umschalt+J (Befehl als Mausklick, `Clicks`) geöffnet, bleibt nach Esc ODER dem
+    Schließen-Knopf `trader_Topbar` allein sichtbar (auch im Bild); mit J/Kreuz geöffnet schließen Esc, Kreis und der
+    Knopf sauber. Ein Klick der Mod auf den Reiter „Kaufen“ dieser Leiste ließ das Spiel abstürzen (rmlui.dll,
+    0xc0000005). `menu.cpp` übergeht `trader_Topbar` seitdem, wenn kein Inventar/keine Truhe/kein anderes
+    `trader_*`-Dokument sichtbar ist. Ob gewöhnliche Händler sich mit Umschalt+J ebenso verhalten: nicht gemessen.
 - Wechselt das Eingabegerät bei offenem Fenster, baut das Spiel das Fenster neu auf (Reiter zurück auf den ersten);
   der erste Tastendruck des neuen Geräts wirkt dabei teils nur als Umschalten.
 - Test-Pad: Zeile `d` in `Sacred2A11y-pad.txt` schreibt einen Abzug ohne Tastatur (die Tastatur würde das Gerät

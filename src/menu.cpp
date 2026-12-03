@@ -1032,6 +1032,22 @@ namespace
             }
         }
         g.inGame = hud;
+        // The trader's tab bar left alone: after the horse trader was opened with Shift+J (the order as a mouse
+        // click) and closed again, the game keeps trader_Topbar on the screen without the inventory beside it
+        // (seen on 3.12.2026). It is no menu then: the world's keys stay the world's, and a click on its tabs made
+        // the game crash (rmlui.dll).
+        bool traderShown = false;
+        for (int i = 0; i < root->GetNumChildren(false); ++i)
+        {
+            Rml::Element* child = root->GetChild(i);
+            Rml::ElementDocument* doc = child && child->IsVisible(false) ? child->GetOwnerDocument() : nullptr;
+            if (doc && doc == child)
+            {
+                const std::string& title = doc->GetTitle();
+                traderShown = traderShown || title == "ingame_Inventory" || title == "ingame_PlayerChest" ||
+                              (title.starts_with("trader_") && title != "trader_Topbar");
+            }
+        }
         // From the top down: the topmost menu document is the screen; menus below it that are still shown (the
         // main menu's category buttons beside the options) belong to it, unless the top one is a question.
         std::vector<Rml::ElementDocument*> docs;
@@ -1043,7 +1059,7 @@ namespace
                 continue;
             }
             Rml::ElementDocument* doc = child->GetOwnerDocument();
-            if (!doc || doc != child || ignoredDocument(doc->GetTitle()))
+            if (!doc || doc != child || ignoredDocument(doc->GetTitle()) || (doc->GetTitle() == "trader_Topbar" && !traderShown))
             {
                 continue;
             }

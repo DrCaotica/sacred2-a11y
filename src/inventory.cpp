@@ -1,6 +1,7 @@
 #include "inventory.h"
 #include "smith.h"
 #include "combomaster.h"
+#include "horsetrader.h"
 #include "bindings.h"
 #include "keys.h"
 #include "lang.h"
@@ -29,7 +30,7 @@
 
 namespace
 {
-    enum Area { Backpack, Equipment, Trader, Forge, Runes, Buttons, AreaCount };   // Forge: the blacksmith (smith.cpp); Runes: the combo master's rune exchange (combomaster.cpp)
+    enum Area { Backpack, Equipment, Trader, Forge, Runes, Horses, Buttons, AreaCount };   // Forge: the blacksmith (smith.cpp); Runes: the combo master's rune exchange (combomaster.cpp); Horses: the horse trader (horsetrader.cpp)
 
     struct Item
     {
@@ -847,6 +848,7 @@ namespace
         case Trader: return traderDocument() != nullptr;
         case Forge: return Smith::active();
         case Runes: return Combomaster::active();
+        case Horses: return Horsetrader::active();
         default: return true;
         }
     }
@@ -880,6 +882,11 @@ namespace
         {
             g_watch.stop();
             Combomaster::enter();
+        }
+        else if (g_area == Horses)
+        {
+            g_watch.stop();
+            Horsetrader::enter();
         }
         else
         {
@@ -1227,6 +1234,16 @@ namespace
             return;
         }
         const PadSel sel = padSelection(carried);
+        if (sel.kind == PadKind::None && Horsetrader::padSelected())
+        {
+            // The game's selection is in the horse trader's window beside the backpack: horsetrader.cpp says it.
+            g_padKey.clear();
+            g_padSelFrames = 0;
+            g_padSaidKey.clear();
+            g_padArea = Lang::tr("Pferdehändler", "Horse trader");
+            g_padSaid = g_padLast = Tooltip::join(Tooltip::lines("items_Tooltip"));
+            return;
+        }
         if (sel.kind == PadKind::None && (Combomaster::padSelected() || Smith::padSelected()))
         {
             // The game's selection is in the rune exchange or the blacksmith beside the backpack: their modules say it.
@@ -1661,6 +1678,21 @@ bool Inventory::atCombomaster()
     return g_open && g_area == Runes;
 }
 
+bool Inventory::atHorsetrader()
+{
+    return g_open && g_area == Horses;
+}
+
+void Inventory::goToHorses()
+{
+    if (g_open && Horsetrader::active() && g_area != Horses)
+    {
+        g_area = Horses;
+        g_watch.stop();
+        LOG("Inventory: area horse trader");
+    }
+}
+
 bool Inventory::padGridItem(Rml::Element* e)
 {
     bool known = false;
@@ -1803,11 +1835,11 @@ std::string Inventory::carriedName()
 
 bool Inventory::sayCurrent()
 {
-    if (!ownsArrows() || g_area == Forge || g_area == Runes)
+    if (!ownsArrows() || g_area == Forge || g_area == Runes || g_area == Horses)
     {
         return false;
     }
-    if (World::inputDevice() == 1 && (Combomaster::padSelected() || Smith::padSelected()))
+    if (World::inputDevice() == 1 && (Combomaster::padSelected() || Smith::padSelected() || Horsetrader::padSelected()))
     {
         return false;   // the game's selection is in the rune exchange: its line
     }
@@ -1982,6 +2014,11 @@ void Inventory::frame()
     if (g_area == Runes)
     {
         Combomaster::keys();
+        return;
+    }
+    if (g_area == Horses)
+    {
+        Horsetrader::keys();
         return;
     }
     if (g_area == Buttons)

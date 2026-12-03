@@ -25,6 +25,11 @@ namespace Inventory
     bool atSmith();
     // The same for the area "rune exchange" (combomaster.cpp).
     bool atCombomaster();
+    // The same for the area "horse trader" (horsetrader.cpp).
+    bool atHorsetrader();
+    // When the horse trader's window opens beside the backpack: Tab goes to its area at once, so the arrows choose
+    // the mount.
+    void goToHorses();
     // With the gamepad (see padnav.cpp): true for an item of the backpack's, a trader's or the chest's grid.
     bool padGridItem(Rml::Element* e);
     // The item the game's selection goes to from `current` in a direction (dx, dy: one of them -1 or 1), along the

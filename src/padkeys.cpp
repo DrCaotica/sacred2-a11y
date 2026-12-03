@@ -13,6 +13,7 @@
 #include "pad.h"
 #include "smith.h"
 #include "combomaster.h"
+#include "horsetrader.h"
 #include "speech.h"
 #include "timers.h"
 #include "walls.h"
@@ -109,6 +110,10 @@ void PadKeys::frame()
         {
             Attributes::jump(delta);
         }
+        else if (Horsetrader::active())
+        {
+            Horsetrader::choose(delta);   // the previous / next mount
+        }
         else if (world)
         {
             Nearby::switchGroup(delta);
@@ -138,6 +143,10 @@ void PadKeys::frame()
         {
             Combomaster::step(delta);
         }
+        else if (Horsetrader::active())
+        {
+            Horsetrader::step(delta);
+        }
         else if (world)
         {
             Nearby::step(delta);
@@ -153,6 +162,10 @@ void PadKeys::frame()
         else if (log)
         {
             Logbook::activate();
+        }
+        else if (Horsetrader::active())
+        {
+            Horsetrader::activate();   // the mod's line: buy, close
         }
         else if (world)
         {
@@ -170,7 +183,7 @@ void PadKeys::frame()
         {
             Nearby::repeat();
         }
-        else if (!Inventory::sayCurrent() && !Smith::sayCurrent() && !Combomaster::sayCurrent() && !Logbook::sayCurrent() && !CombatArts::sayCurrent())
+        else if (!Horsetrader::sayCurrent() && !Inventory::sayCurrent() && !Smith::sayCurrent() && !Combomaster::sayCurrent() && !Logbook::sayCurrent() && !CombatArts::sayCurrent())
         {
             Attributes::sayCurrent();
         }

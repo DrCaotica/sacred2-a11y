@@ -355,11 +355,30 @@ an, bis man ihn wieder ausschaltet, auch wenn das Inventar zu ist; die linke Alt
 Spielwelt um, dort ohne Ansage. Nach einem Neustart des Spiels ist er aus. Die Mod nimmt beim Umschalten den
 Mauszeiger kurz vom Gegenstand und setzt ihn zurück, weil das Spiel die Anzeige sonst nicht immer erneuert.
 
-**Pferdehändler:** Sein Fenster zeigt immer ein Reittier. Die Mod sagt es beim Öffnen und bei jedem Wechsel an:
-Name, Level, Werte und Preis („…, Kaufen 1500 Gold“). Im Fenster stehen drei Elemente: „Reittier: Name, Auswahl“
-(Pfeil links / rechts blättert zum vorigen / nächsten Reittier), die Schaltfläche zum Kaufen und die zum Schließen.
-F6 wiederholt das gezeigte Reittier. Dieser Teil ist aus der Fensterdatei des Spiels gebaut und nur an einem
-nachgebauten Fenster geprüft; an einem echten Pferdehändler war mit der Mod noch niemand.
+**Pferdehändler:** Das Spiel zeigt sein Fenster neben dem Inventar („Inventar, Kaufen“). Die Mod springt beim
+Öffnen gleich in den Bereich „Pferdehändler“ und sagt das gezeigte Reittier an: Name, Level, Werte und Preis
+(„Klepper, Level 12, …, Kaufen 12458 Gold“). Der Bereich hat drei Zeilen: das Reittier, „Kaufen“ mit dem Preis (dazu
+„zu teuer, du hast … Gold“, wenn das Gold nicht reicht) und „Auf Wiedersehen“ zum Schließen.
+
+| Taste | Wirkung |
+|---|---|
+| Pfeil links / rechts | voriges / nächstes Reittier (auf jeder Zeile) |
+| Pfeil hoch / runter, Pos1, Ende | Zeile wählen |
+| Enter | Knopf der Zeile: kaufen, verkaufen, schließen |
+| F6 | Zeile noch einmal |
+| Tab | zum Rucksack, zur Ausrüstung und zurück |
+
+Nach einem Kauf sagt die Mod „Gekauft: Klepper, 10997 Gold, jetzt … Gold“. **Man kann nur ein Reittier besitzen:**
+Solange man eines hat, wird der Knopf bei jedem gezeigten Reittier zu „Verkaufen: dein eigenes Reittier, … Gold“;
+erst nach dem Verkauf („Reittier verkauft, … Gold“) lässt sich ein anderes kaufen. Esc schließt das Fenster.
+
+Am Gamepad geht die Auswahl des Spiels mit dem Steuerkreuz über die beiden Pfeile, „Kaufen“ und „Auf Wiedersehen“;
+die Mod sagt, worauf sie steht, Kreuz drückt den Knopf (auf einem Pfeil: nächstes bzw. voriges Reittier), Kreis
+schließt. Zusätzlich wechselt R3 + L1 / R1 das Reittier direkt, R3 + L2 / R2 geht durch die drei Zeilen, R3 + Kreuz
+drückt den Knopf der Zeile.
+
+Den Pferdehändler mit **J** öffnen (wie Kreuz). Mit Umschalt+J geöffnet lässt das Spiel beim Schließen die
+Reiterleiste „Inventar / Kaufen“ oben stehen; die Mod beachtet sie dann nicht, die Tasten der Spielwelt gehen weiter.
 
 In der Ausrüstung stehen am Ende die Waffenplätze 1–5 („Waffenplatz 2, Taste F2, aktiv, Aufspießer …“; gesperrte
 Plätze werden genannt). Ein aufgenommener Gegenstand lässt sich dort mit Enter ablegen.
@@ -395,8 +414,8 @@ Preis); jeder Bereich merkt sich sein Feld.
 
 Nach jedem Verkauf oder Kauf sagt die Mod, was es war und was sich am Gold geändert hat: „Verkauft: Entsetzen,
 12 Gold, jetzt 173 Gold“. Achtung: Beim Schließen des Händlers speichert das Spiel von selbst. Die Spielertruhe (des
-Trägersklaven) funktioniert genauso: „Spielertruhe“ ist dann der zweite Bereich. Pferdehändler und Runentausch liest
-zurzeit das allgemeine Menü (Schaltflächen der Reihe nach).
+Trägersklaven) funktioniert genauso: „Spielertruhe“ ist dann der zweite Bereich. Pferdehändler und Runentausch haben
+eigene Bereiche (siehe dort).
 
 ### Schmied
 
