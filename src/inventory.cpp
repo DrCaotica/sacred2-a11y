@@ -324,12 +324,50 @@ namespace
 
     // ---- The tooltip ------------------------------------------------------------------------------------------
 
-    void waitForTip(const std::string& prefix, const std::string& suffix)
+    // A weapon slot with two items (weapon and shield) shows two items_Tooltip documents. Both names come first
+    // ("Turmschild und Stahlverstärktes Beil"), then the first item's lines, "dazu <name>" and the second's.
+    void addSecondItem(std::vector<std::string>& lines, const std::vector<std::string>& second)
+    {
+        if (lines.empty() || second.empty() || second.front().empty())
+        {
+            return;
+        }
+        lines.front() += std::format(" {} {}", Lang::tr("und", "and"), second.front());
+        lines.push_back(std::format("{} {}", Lang::tr("dazu", "and"), second.front()));
+        lines.insert(lines.end(), second.begin() + 1, second.end());
+    }
+
+    // The tooltip of a weapon slot's second item: the items_Tooltip besides the one Tooltip::Watch reads.
+    std::vector<std::string> secondTooltip()
+    {
+        Rml::ElementDocument* first = visibleDocument("items_Tooltip");
+        for (Rml::ElementDocument* d : Rmlx::visibleDocuments("items_Tooltip"))
+        {
+            if (d != first)
+            {
+                std::vector<std::string> l = Tooltip::lines(d, false);
+                if (!l.empty())
+                {
+                    return l;
+                }
+            }
+        }
+        return {};
+    }
+
+    bool g_tipSecond = false;   // the tooltip waited for is a weapon slot's: a second item may be there
+
+    void waitForTip(const std::string& prefix, const std::string& suffix, bool weaponSlot = false)
     {
         cancelCompare();
         g_tipPrefix = prefix;
         g_tipSuffix = suffix;
+        g_tipSecond = weaponSlot;
         g_watch.start({"items_Tooltip"}, [](std::vector<std::string>& lines) {
+            if (g_tipSecond)
+            {
+                addSecondItem(lines, secondTooltip());
+            }
             if (!g_tipSuffix.empty() && !lines.empty())
             {
                 lines.insert(lines.begin() + 1, g_tipSuffix);   // the quantity right after the name
@@ -783,6 +821,9 @@ namespace
         return out;
     }
 
+    bool carrying();
+    int numberAtEnd(const std::string& id);
+
     void saySlot()
     {
         const std::vector<Slot> all = slots();
@@ -794,9 +835,36 @@ namespace
         const Slot& s = all[static_cast<size_t>(g_slot)];
         Mouse::moveToElement(s.el);
         const std::string pos = std::format("{} {} {}", g_slot + 1, Lang::tr("von", "of"), all.size());
+        // While an item is carried the game shows no tooltip but marks the slots that take it ("usable") and those
+        // that do not ("unusable"; measured 4.12.2026: a shield does not go beside a two-handed weapon, a two-handed
+        // weapon not into a slot with weapon and shield).
+        if (carrying() && !s.button)
+        {
+            g_watch.stop();
+            cancelCompare();
+            std::string text = s.name;
+            if (s.el->IsClassSet("usable"))
+            {
+                text += Lang::tr(", passt", ", fits");
+            }
+            else if (s.el->IsClassSet("unusable"))
+            {
+                text += Lang::tr(", passt nicht", ", does not fit");
+            }
+            if (s.el->IsClassSet("hudSlot"))
+            {
+                text += std::format(", {}", Weapons::contents(numberAtEnd(s.el->GetId())));
+            }
+            else
+            {
+                text += s.filled ? Lang::tr(", belegt", ", taken") : Lang::tr(", leer", ", empty");
+            }
+            Speech::say(std::format("{}, {}", text, pos), true, "item");
+            return;
+        }
         if (s.filled)
         {
-            waitForTip(s.name, pos);
+            waitForTip(s.name, pos, s.el->IsClassSet("hudSlot"));
         }
         else
         {
@@ -944,6 +1012,78 @@ namespace
         Rml::ElementDocument* d = visibleDocument("mouse_Inventory");
         Rml::Element* item = d ? d->GetElementById("mouse-item") : nullptr;
         return item && item->IsVisible(true) && item->GetNumChildren(false) > 0;
+    }
+
+    // The first picture (an "src") in an element or below it.
+    std::string firstPicture(Rml::Element* e)
+    {
+        if (!e || Rmlx::isTextNode(e))
+        {
+            return {};
+        }
+        if (std::string src = Rmlx::attr(e, "src"); !src.empty())
+        {
+            return src;
+        }
+        for (int i = 0; i < e->GetNumChildren(false); ++i)
+        {
+            if (std::string src = firstPicture(e->GetChild(i)); !src.empty())
+            {
+                return src;
+            }
+        }
+        return {};
+    }
+
+    // The picture of the carried item.
+    std::string carriedPicture()
+    {
+        Rml::ElementDocument* d = visibleDocument("mouse_Inventory");
+        return firstPicture(d ? d->GetElementById("mouse-item") : nullptr);
+    }
+
+    // The names of the items whose tooltips were seen, by picture: an item that comes to the pointer in a swap shows
+    // no tooltip.
+    std::vector<std::pair<std::string, std::string>> g_seenNames;
+
+    void rememberTooltipNames()
+    {
+        for (Rml::ElementDocument* d : Rmlx::visibleDocuments("items_Tooltip"))
+        {
+            Rml::Element* icon = d->GetElementById("tooltip-item-icon");
+            const std::string picture = icon ? Rmlx::attr(icon, "src") : std::string();
+            if (picture.empty())
+            {
+                continue;
+            }
+            const std::vector<std::string> lines = Tooltip::lines(d, false);
+            if (lines.empty() || lines.front().empty())
+            {
+                continue;
+            }
+            auto it = std::find_if(g_seenNames.begin(), g_seenNames.end(), [&](const auto& n) { return n.first == picture; });
+            if (it == g_seenNames.end())
+            {
+                g_seenNames.emplace_back(picture, lines.front());
+            }
+            else
+            {
+                it->second = lines.front();
+            }
+        }
+    }
+
+    std::string nameOfPicture(const std::string& picture)
+    {
+        for (const auto& n : g_seenNames)
+        {
+            if (n.first == picture)
+            {
+                return n.second;
+            }
+        }
+        std::string name = Weapons::nameOf(picture);
+        return name.empty() ? std::string(Lang::tr("ein anderer Gegenstand", "another item")) : name;
     }
 
     // ---- With the gamepad: the game's selection ---------------------------------------------------------------
@@ -1099,12 +1239,14 @@ namespace
         {
             g_padCrossFrames = 0;
         }
-        else if (Pad::pressedAlone(Pad::Cross))
+        else if (World::inputDevice() == 1 ? Pad::pressedAlone(Pad::Cross)
+                                             : Keys::pressed('N') && (g_area == Backpack || g_area == Trader))
         {
+            // Cross on an item, or N (the right click: "Ausrüsten") with the keyboard.
             g_padCrossName = g_lastName;
             g_padCrossFrames = 90;
-            const PadSel sel = padSelection(false);
-            g_padCrossItem = sel.kind == PadKind::Item ? sel.el : nullptr;
+            const PadSel sel = World::inputDevice() == 1 ? padSelection(false) : PadSel{};
+            g_padCrossItem = sel.kind == PadKind::Item ? sel.el : World::inputDevice() == 1 ? nullptr : currentItem();
             g_padCrossPicture = g_padCrossItem ? itemPicture(g_padCrossItem) : std::string();
             g_padCrossAt = g_padCrossItem ? g_padCrossItem->GetAbsoluteOffset(Rml::BoxArea::Border) : Rml::Vector2f();
         }
@@ -1195,6 +1337,11 @@ namespace
                 else
                 {
                     text = std::format("{}: {}", Lang::tr("Angelegt", "Equipped"), slot);
+                }
+                // A weapon slot holds one or two items (weapon and shield): what it holds now.
+                if (!now[i].second.empty() && all[i].el->IsClassSet("hudSlot"))
+                {
+                    text += std::format(", {} {}", Lang::tr("jetzt", "now"), Weapons::contents(numberAtEnd(now[i].first)));
                 }
                 LOG("Inventory: slot {} changed: {}", now[i].first, text);
                 Speech::say(text, true, "item");
@@ -1411,16 +1558,9 @@ namespace
             area = Lang::tr("Waffenplätze", "Weapon slots");
             place = weaponSlot(sel.el, std::max(0, numberAtEnd(sel.el->GetId())), false).name;
             // A slot with two items (weapon and shield) shows both tooltips.
-            std::string names = lines.empty() ? std::string() : lines.front();
             if (filled && tp.equipped)
             {
-                const std::vector<std::string> second = Tooltip::lines(tp.equipped, false);
-                if (!second.empty())
-                {
-                    names += std::format(" {} {}", Lang::tr("und", "and"), second.front());
-                    lines.push_back(Lang::tr("dazu", "and"));
-                    lines.insert(lines.end(), second.begin(), second.end());
-                }
+                addSecondItem(lines, Tooltip::lines(tp.equipped, false));
             }
             // For the weapon switch in the world, where the gamepad gets no tooltip.
             if (filled && !lines.empty())
@@ -1540,14 +1680,37 @@ namespace
         }
     }
 
+    std::string g_carriedPicture;
+
     void watchCarrying()
     {
         const bool now = carrying();
+        if (now && g_carrying)
+        {
+            // Put down onto an item the game swaps them: the other item hangs at the pointer now (measured
+            // 4.12.2026 on the weapon slots: shield for shield, weapon for weapon).
+            const std::string picture = carriedPicture();
+            if (!picture.empty() && !g_carriedPicture.empty() && picture != g_carriedPicture)
+            {
+                const std::string before = g_carriedName;
+                g_carriedName = nameOfPicture(picture);
+                g_carriedPicture = picture;
+                LOG("Inventory: swapped '{}' for '{}'", before, g_carriedName);
+                Speech::say(std::format("{}: {}. {}: {}", Lang::tr("Abgelegt", "Put down"), before,
+                    Lang::tr("Aufgenommen", "Taken"), g_carriedName), true, "item");
+            }
+            else if (!picture.empty())
+            {
+                g_carriedPicture = picture;
+            }
+            return;
+        }
         if (now == g_carrying)
         {
             return;
         }
         g_carrying = now;
+        g_carriedPicture = now ? carriedPicture() : std::string();
         if (now)
         {
             g_carriedName = g_lastName;
@@ -1571,8 +1734,20 @@ namespace
         }
         else
         {
+            std::string text = std::format("{}: {}", Lang::tr("Abgelegt", "Put down"), g_carriedName);
+            // Into a weapon slot (keyboard): what the slot holds now, one item or two.
+            if (g_area == Equipment && World::inputDevice() != 1)
+            {
+                const std::vector<Slot> all = slots();
+                if (g_slot >= 0 && g_slot < static_cast<int>(all.size()) && all[static_cast<size_t>(g_slot)].el->IsClassSet("hudSlot"))
+                {
+                    const int k = numberAtEnd(all[static_cast<size_t>(g_slot)].el->GetId());
+                    text += std::format(", {} {}, {} {}", Lang::tr("Waffenplatz", "Weapon slot"), k + 1, Lang::tr("jetzt", "now"),
+                        Weapons::contents(k));
+                }
+            }
             LOG("Inventory: put down '{}'", g_carriedName);
-            Speech::say(std::format("{}: {}", Lang::tr("Abgelegt", "Put down"), g_carriedName), true, "item");
+            Speech::say(text, true, "item");
         }
     }
 
@@ -1898,6 +2073,7 @@ void Inventory::frame()
     {
         g_area = Backpack;   // the trader's grid went away
     }
+    rememberTooltipNames();
     const bool pad = World::inputDevice() == 1;
     if (pad)
     {
@@ -1906,7 +2082,7 @@ void Inventory::frame()
     else
     {
         padReset();
-        g_padWornKnown = false;
+        padWatchSlots(carrying());
         watchTip();
         // Enter on the button of a relic set chose it: said with what it is now.
         {
@@ -1959,8 +2135,9 @@ void Inventory::frame()
             {
                 const std::string prefix = g_tipPrefix;
                 const std::string suffix = g_tipSuffix;
+                const bool second = g_tipSecond;
                 Mouse::moveToElement(item);
-                waitForTip(prefix, suffix);
+                waitForTip(prefix, suffix, second);
                 g_tipForSwitch = true;
             }
             else

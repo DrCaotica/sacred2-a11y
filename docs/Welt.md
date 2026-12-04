@@ -194,6 +194,18 @@ Kloster des Lichts). Werkzeuge: `tools/s2mem.py` (liest den Speicher des laufend
   Zelle der Klasse `background-grid-cell` ein veraltetes `:hover` behalten. Beim Druck auf Kreuz verschwindet der
   Tooltip kurz. Kreuz auf einem Orb-Satz wählt ihn (`:selected`). Mod: `padFollow` in `inventory.cpp` (Platzname,
   Bereich, „Rand“, „Angelegt: …“ aus dem Vergleich der Bilder in den Plätzen).
+- **Waffenplätze mit zwei Gegenständen (4.12.2026 gemessen, Schattenkrieger, Tastatur; Kreuz kurz am Gamepad wirkt
+  wie N):** Die Bilder im `button#slot-N.hudSlot` heißen nach der Hand: `img#N-1` Waffenhand, `img#N-3` Schildhand
+  (`icon-item-square`), `img#N-2` beidhändig. Ein Platz mit zwei Gegenständen zeigt zwei `items_Tooltip` (Schild
+  zuerst). N (Ausrüsten) legt immer in den **aktiven** Platz: Schild in die Schildhand, Einhandwaffe in die Waffenhand
+  (ersetzt auch eine Zweihandwaffe), das Verdrängte kommt ins erste freie Rucksackfeld; zweite Einhandwaffe ersetzt
+  die erste (kein Zweiwaffenkampf); Zweihandwaffe bei Waffe + Schild: nichts geschieht. Beim Tragen tragen die Plätze
+  `usable` / `unusable` (Schild: unusable bei Zweihandwaffe; Zweihandwaffe: unusable bei zwei Gegenständen). Ablegen
+  auf eine belegte Hand tauscht (das andere Teil hängt am Zeiger, `#mouse-item` mit neuem Bild, `carrying()` bleibt
+  wahr), Ablegen auf eine freie Hand kommt dazu; Ablegen macht den Platz aktiv. Enter mit dem Zeiger in der Mitte des
+  Platzes nimmt den Schild. Mod: `Tooltip::Watch` liest nur das erste Dokument, daher `secondTooltip`/`addSecondItem`
+  in inventory.cpp; Tausch über `carriedPicture`, Namen aus gesehenen Tooltips (`g_seenNames`) bzw. `Weapons::nameOf`;
+  Anlegen per N über `padWatchSlots` (jetzt in beiden Betriebsarten), Inhalt über `Weapons::contents`.
 - **Schrittfunktion der Gamepad-Auswahl (29.11.2026, CL22247: +0x3bedc0):**
   `bool step(Auswahl* self, std::vector<Rml::Element*>* kandidaten, int richtung, int modus, bool, bool)`; Richtung
   1 hoch, 2 runter, 3 links, 4 rechts. Sie fragt jeden Kandidaten über die virtuelle Funktion 2 von `self`

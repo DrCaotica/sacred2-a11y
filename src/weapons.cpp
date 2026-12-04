@@ -278,17 +278,20 @@ namespace
         }
     }
 
-    void sayWithoutTooltip(Rml::Element* slot, int k)
+    // The names of the items in a slot, joined with "und"; "leer" when it is empty.
+    std::string namesIn(Rml::Element* slot, int k, int* known = nullptr)
     {
         const std::string hero = heroKey();
         const std::vector<std::string> pictures = picturesOf(slot);
         std::string names;
-        int known = 0;
         for (const std::string& p : pictures)
         {
             const std::string* n = knownName(hero, k, p);
             const std::string word = n ? *n : generalName(p);
-            known += n ? 1 : 0;
+            if (known && n)
+            {
+                ++*known;
+            }
             if (!word.empty())
             {
                 names += (names.empty() ? "" : std::string(" ") + Lang::tr("und", "and") + " ") + word;
@@ -298,7 +301,14 @@ namespace
         {
             names = Lang::tr("leer", "empty");
         }
-        LOG("Weapons: slot {} '{}' (gamepad, {} of {} names known)", k + 1, names, known, pictures.size());
+        return names;
+    }
+
+    void sayWithoutTooltip(Rml::Element* slot, int k)
+    {
+        int known = 0;
+        const std::string names = namesIn(slot, k, &known);
+        LOG("Weapons: slot {} '{}' (gamepad, {} of {} names known)", k + 1, names, known, picturesOf(slot).size());
         Speech::say(names.empty() ? std::format("{} {}", Lang::tr("Waffe", "Weapon"), k + 1)
                                   : std::format("{} {}: {}", Lang::tr("Waffe", "Weapon"), k + 1, names),
             true, "weapon");
@@ -370,6 +380,28 @@ std::vector<std::string> Weapons::pictures(int slot)
     Rml::ElementDocument* bar = weaponBar();
     Rml::Element* el = bar ? bar->GetElementById(std::format("slot-{}", slot).c_str()) : nullptr;
     return el ? picturesOf(el) : std::vector<std::string>();
+}
+
+std::string Weapons::contents(int slot)
+{
+    loadNames();
+    Rml::ElementDocument* bar = weaponBar();
+    Rml::Element* el = bar ? bar->GetElementById(std::format("slot-{}", slot).c_str()) : nullptr;
+    return el ? namesIn(el, slot) : std::string();
+}
+
+std::string Weapons::nameOf(const std::string& picture)
+{
+    loadNames();
+    const std::string hero = heroKey();
+    for (int k = 0; k < 5; ++k)
+    {
+        if (const std::string* n = knownName(hero, k, picture))
+        {
+            return *n;
+        }
+    }
+    return generalName(picture);
 }
 
 void Weapons::frame()

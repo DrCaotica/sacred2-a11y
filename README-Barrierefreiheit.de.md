@@ -383,6 +383,29 @@ Reiterleiste „Inventar / Kaufen“ oben stehen; die Mod beachtet sie dann nich
 In der Ausrüstung stehen am Ende die Waffenplätze 1–5 („Waffenplatz 2, Taste F2, aktiv, Aufspießer …“; gesperrte
 Plätze werden genannt). Ein aufgenommener Gegenstand lässt sich dort mit Enter ablegen.
 
+**Waffe und Schild in einem Waffenplatz:** Ein Waffenplatz hat zwei Hände: die Waffenhand und die Schildhand. Eine
+Zweihandwaffe (Tooltip „Zweihändig“, auch Bogen) braucht beide. Liegen zwei Gegenstände im Platz, nennt die Mod erst
+beide Namen, dann die Werte des ersten und nach „dazu“ die des zweiten: „Waffenplatz 1, Taste F1, Turmschild und
+Stahlverstärktes Beil, 29 von 33, … dazu Stahlverstärktes Beil, …“. So legst du beides an (im Spiel geprüft am
+4.12.2026 mit dem Schattenkrieger):
+
+1. Den Waffenplatz zum aktiven machen (F1–F5, auch im Inventar).
+2. Im Rucksack die Einhandwaffe wählen und **N** drücken, dann den Schild wählen und **N** drücken (Reihenfolge
+   egal). N legt immer in den aktiven Platz: ein Schild in die Schildhand, eine Waffe in die Waffenhand. Was dort
+   lag, kommt in den Rucksack (ins erste freie Feld). Die Mod sagt „Angelegt: Turmschild, Waffenplatz 2, aktiv,
+   jetzt Turmschild und Prügel“.
+3. Eine Einhandwaffe auf einem Platz mit Zweihandwaffe ersetzt diese. Ein Schild neben einer Zweihandwaffe geht
+   nicht (N tut nichts); ebenso eine Zweihandwaffe auf einem Platz mit Waffe und Schild – dort erst eins von beiden
+   herausnehmen.
+
+Ohne den Platz aktiv zu machen geht es mit Aufnehmen und Ablegen: Gegenstand mit Enter aufnehmen, in der Ausrüstung
+zum Waffenplatz gehen und Enter. Beim Tragen sagt die Mod an jedem Platz „passt“ oder „passt nicht“ und was darin
+liegt („Waffenplatz 3, Taste F3, passt nicht, Erleuchtender Zerstampfer“). Ein Schild kommt in die freie Schildhand
+dazu („Abgelegt: Turmschild, Waffenplatz 2, jetzt Turmschild und Prügel“); liegt dort schon ein Schild, tauscht das
+Spiel: „Abgelegt: Beschützer. Aufgenommen: Turmschild“ – der alte Schild hängt jetzt am Zeiger und kommt mit Enter
+auf ein freies Rucksackfeld. Mit einer Waffe ist es genauso. Enter auf einem Platz mit Waffe und Schild nimmt den
+Schild auf. Zwei Einhandwaffen in einem Platz gingen im Test nicht (die zweite ersetzte die erste).
+
 **Reliquien:** Reliquien schützen gegen Feuer, Eis, Gift und Magie. Sie kommen in die Reliquien-Plätze der
 Ausrüstung, gleich nach den Amuletten (das Spiel nennt diesen Bereich „Orb“). Es gibt vier Sätze mit je drei
 Plätzen; **nur der aktive Satz wirkt**. Die Mod sagt jeden Platz mit Satz, Platz und Zustand an: „Reliquien-Satz 3,
@@ -744,7 +767,12 @@ nennt die Mod den Bereich („Ausrüstung“, „Waffenplätze“, „Trankplät
 - **Überall im Inventar** (auch zwischen Ausrüstungs-, Waffen- und Trankplätzen, wo das Spiel die Schritte bestimmt)
   führt die Gegenrichtung direkt nach einem Schritt wieder dorthin zurück, wo der Schritt begann.
 - **Ausrüstungsplätze** werden mit Namen angesagt: „Helm, leer“ oder „Brust, Tunika, …“. Ebenso „Waffenplatz 1,
-  aktiv, …“ (bei Waffe und Schild beide, getrennt durch „dazu“) und „Trankplatz 4, leer“.
+  aktiv, Turmschild und Stahlverstärktes Beil, …“ (bei Waffe und Schild erst beide Namen, dann die Werte, getrennt
+  durch „dazu“) und „Trankplatz 4, leer“.
+- **Waffe und Schild in einen Waffenplatz:** wie mit der Tastatur (siehe „Waffe und Schild in einem Waffenplatz“
+  oben), nur mit **Kreuz kurz** statt N: Platz vorher in der Welt mit L2 aktiv machen, dann im Rucksack Kreuz kurz auf die Einhandwaffe und
+  Kreuz kurz auf den Schild. Die Mod sagt „Angelegt: Beschleunigender Gladius, Waffenplatz 2, aktiv, jetzt Turmschild
+  und Beschleunigender Gladius“.
 - **Reliquien** (im Spiel geprüft am 29.11.2026 mit dem Test-Gamepad): Die vier Reliquien-Sätze liegen unter den
   Amuletten, je Zeile links der Knopf des Satzes, rechts davon seine drei Plätze. Angesagt wird „Reliquien-Satz 3,
   Platz 1, aktiv, Reliquie des Antidots, …“ bzw. „…, nicht aktiv, leer“; nur der aktive Satz wirkt. Kreuz auf dem

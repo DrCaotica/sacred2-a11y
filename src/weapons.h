@@ -21,4 +21,8 @@ namespace Weapons
     void learnFromTooltips(int slot);
     // The pictures of the items in a weapon slot.
     std::vector<std::string> pictures(int slot);
+    // What a weapon slot holds, by the names known ("Turmschild und Prügel"), "leer" when empty.
+    std::string contents(int slot);
+    // The name known for an item with this picture in any weapon slot of this hero, or a general word for its kind.
+    std::string nameOf(const std::string& picture);
 }
