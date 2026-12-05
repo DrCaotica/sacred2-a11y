@@ -14,12 +14,12 @@ msgstr "Sacred 2: специальные возможности загружен
 #: attributes.cpp:90
 # de: Physisch
 msgid "Physical"
-msgstr "Физический"
+msgstr "Physical"
 
 #: attributes.cpp:91
 # de: Feuer
 msgid "Fire"
-msgstr "Огонь"
+msgstr "Fire"
 
 #: attributes.cpp:92
 # de: Eis
@@ -29,18 +29,18 @@ msgstr "Лёд"
 #: attributes.cpp:93
 # de: Magie
 msgid "Magic"
-msgstr "Магия"
+msgstr "Magic"
 
 #: attributes.cpp:94
 # de: Gift
 msgid "Poison"
-msgstr "Яд"
+msgstr "Poison"
 
 #: attributes.cpp:118 attributes.cpp:477 menu.cpp:293
 # de: Attribute
 # de: Charakterwerte
 msgid "Attributes"
-msgstr "Характеристики"
+msgstr "Attributes"
 
 #: attributes.cpp:138 attributes.cpp:300
 # de: , steigerbar
@@ -50,22 +50,22 @@ msgstr ", можно повысить"
 #: attributes.cpp:146
 # de: Schaden und Rüstung
 msgid "Damage and armour"
-msgstr "Урон и броня"
+msgstr "Damage и Armor"
 
 #: attributes.cpp:147
 # de: Schaden
 msgid "Damage"
-msgstr "Урон"
+msgstr "Damage"
 
 #: attributes.cpp:148 menu.cpp:243
 # de: Rüstung
 msgid "Armour"
-msgstr "Броня"
+msgstr "Armor"
 
 #: attributes.cpp:168
 # de: Charakterstatistik
 msgid "Character statistics"
-msgstr "Статистика персонажа"
+msgstr "Character Statistics"
 
 #: attributes.cpp:188 attributes.cpp:293 horsetrader.cpp:107
 # de: Stufe {}
@@ -76,12 +76,12 @@ msgstr "уровень {}"
 #: attributes.cpp:196 menu.cpp:470
 # de: Schaden {}
 msgid "Damage {}"
-msgstr "Урон {}"
+msgstr "Damage {}"
 
 #: attributes.cpp:197
 # de: Rüstung {}
 msgid "Armour {}"
-msgstr "Броня {}"
+msgstr "Armor {}"
 
 #: attributes.cpp:208
 # de: bereits erlernt
@@ -101,7 +101,7 @@ msgstr "нельзя изучить"
 #: attributes.cpp:267
 # de: Erlernte Fertigkeiten
 msgid "Learned skills"
-msgstr "Изученные навыки"
+msgstr "Learned Skills"
 
 #: attributes.cpp:280
 # de: Platz {} von {}
@@ -126,17 +126,17 @@ msgstr "Навык {} из {}"
 #: attributes.cpp:477
 # de: Fertigkeiten
 msgid "Skills"
-msgstr "Навыки"
+msgstr "Skills"
 
 #: attributes.cpp:571
 # de: Nächster Gegner, Schaltfläche
 msgid "Next Opponent, button"
-msgstr "Следующий враг, кнопка"
+msgstr "Next Opponent, кнопка"
 
 #: attributes.cpp:572
 # de: Voriger Gegner, Schaltfläche
 msgid "Previous Opponent, button"
-msgstr "Предыдущий враг, кнопка"
+msgstr "Previous Opponent, кнопка"
 
 #: attributes.cpp:575
 # de: . Gezeigt: {}, Stufe {}
@@ -151,7 +151,7 @@ msgstr "Уровень {}"
 #: attributes.cpp:684
 # de: Erfahrung {}
 msgid "Experience {}"
-msgstr "Опыт {}"
+msgstr "Experience {}"
 
 #: attributes.cpp:688
 # de: noch {} bis Stufe {}
@@ -171,22 +171,22 @@ msgstr "Не удаётся прочитать характеристики ге
 #: bindings.cpp:86
 # de: Kampfkünste
 msgid "combat arts"
-msgstr "боевые искусства"
+msgstr "Combat Arts"
 
 #: bindings.cpp:87
 # de: Inventar
 msgid "inventory"
-msgstr "инвентарь"
+msgstr "Inventory"
 
 #: bindings.cpp:88
 # de: Logbuch
 msgid "logbook"
-msgstr "журнал"
+msgstr "Logbook"
 
 #: bindings.cpp:89
 # de: Weltkarte
 msgid "world map"
-msgstr "карта мира"
+msgstr "World Map"
 
 #: bindings.cpp:90
 # de: Charakterwerte
@@ -196,32 +196,32 @@ msgstr "характеристики"
 #: bindings.cpp:91
 # de: Minikarte
 msgid "minimap"
-msgstr "мини-карта"
+msgstr "Minimap"
 
 #: bindings.cpp:92
 # de: Heiltrank
 msgid "healing potion"
-msgstr "лечебное зелье"
+msgstr "Healing Potion"
 
 #: bindings.cpp:93
 # de: Göttliche Gabe
 msgid "divine gift"
-msgstr "божественный дар"
+msgstr "Divine Gift"
 
 #: bindings.cpp:94
 # de: Aufsammeln
 msgid "collect"
-msgstr "подобрать"
+msgstr "Collect"
 
 #: bindings.cpp:95
 # de: Vasallen Reichweite ändern
 msgid "toggle minion range"
-msgstr "сменить дистанцию прислужников"
+msgstr "toggle Minion range"
 
 #: bindings.cpp:96
 # de: Vasallen Angriffsmodus ändern
 msgid "toggle minion attack mode"
-msgstr "сменить режим атаки прислужников"
+msgstr "toggle Minion attack mode"
 
 #: bindings.cpp:97
 # de: Befehlsstatus der Vasallen anzeigen
@@ -411,7 +411,7 @@ msgstr "красный"
 #: combatarts.cpp:146
 # de: Aspekt {}
 msgid "Aspect {}"
-msgstr "Аспект {}"
+msgstr "Aspect {}"
 
 #: combatarts.cpp:154 combatarts.cpp:212 combatarts.cpp:394 combomaster.cpp:251
 # de: {} von {}
@@ -422,14 +422,14 @@ msgstr "{} из {}"
 # de: {} Kampfkunst | {} Kampfkünste
 msgid "{} combat art"
 msgid_plural "{} combat arts"
-msgstr[0] "{} боевое искусство"
-msgstr[1] "{} боевых искусства"
-msgstr[2] "{} боевых искусств"
+msgstr[0] "{} Combat Art"
+msgstr[1] "{} Combat Arts"
+msgstr[2] "{} Combat Arts"
 
 #: combatarts.cpp:192
 # de: Keine Kampfkünste
 msgid "No combat arts"
-msgstr "Нет боевых искусств"
+msgstr "Combat Arts: нет"
 
 #: combatarts.cpp:201
 # de: , Stufe {}
@@ -445,24 +445,24 @@ msgstr ", не изучено"
 # de: , {} Modifikation | , {} Modifikationen
 msgid ", {} modification"
 msgid_plural ", {} modifications"
-msgstr[0] ", {} модификация"
-msgstr[1] ", {} модификации"
-msgstr[2] ", {} модификаций"
+msgstr[0] ", {} Modification"
+msgstr[1] ", {} Modifications"
+msgstr[2] ", {} Modifications"
 
 #: combatarts.cpp:238
 # de: Modifikation, zweite Stufe, {}
 msgid "Modification, second tier, {}"
-msgstr "Модификация, вторая ступень, {}"
+msgstr "Modification, вторая ступень, {}"
 
 #: combatarts.cpp:239
 # de: Modifikation, dritte Stufe, {}
 msgid "Modification, third tier, {}"
-msgstr "Модификация, третья ступень, {}"
+msgstr "Modification, третья ступень, {}"
 
 #: combatarts.cpp:240
 # de: Modifikation, erste Stufe, {}
 msgid "Modification, first tier, {}"
-msgstr "Модификация, первая ступень, {}"
+msgstr "Modification, первая ступень, {}"
 
 #: combatarts.cpp:242
 # de: oberer Pfad
@@ -575,27 +575,27 @@ msgstr "пусто"
 #: combomaster.cpp:153
 # de: Klasse
 msgid "Class"
-msgstr "Класс"
+msgstr "Class"
 
 #: combomaster.cpp:154
 # de: Aspekt
 msgid "Aspect"
-msgstr "Аспект"
+msgstr "Aspect"
 
 #: combomaster.cpp:155
 # de: Kampfkunst
 msgid "Combat art"
-msgstr "Боевое искусство"
+msgstr "Combat Art"
 
 #: combomaster.cpp:179
 # de: Kaufen: erst eine Rune in einen Runenplatz legen
 msgid "Buy: first put a rune into a rune slot"
-msgstr "Купить: сначала положить руну в ячейку для руны"
+msgstr "Buy: сначала положить руну в ячейку для руны"
 
 #: combomaster.cpp:183
 # de: Kaufen: {} für {} Gold
 msgid "Buy: {} for {} Gold"
-msgstr "Купить: {} за {} золотых"
+msgstr "Buy: {} за {} золотых"
 
 #: combomaster.cpp:184
 # de: {} Rune gegeben | {} Runen gegeben
@@ -613,7 +613,7 @@ msgstr ", слишком дорого"
 #: combomaster.cpp:197
 # de: Runentausch verlassen
 msgid "leave the rune exchange"
-msgstr "покинуть обмен рун"
+msgstr "покинуть Rune Exchange"
 
 #: combomaster.cpp:213
 # de: Kreuz nimmt sie zurück
@@ -673,22 +673,22 @@ msgstr "стрелка вперёд, Крестик выбирает следу�
 #: combomaster.cpp:462 combomaster.cpp:519 inventory.cpp:1414 menu.cpp:301
 # de: Runentausch
 msgid "Rune exchange"
-msgstr "Обмен рун"
+msgstr "Rune Exchange"
 
 #: combomaster.cpp:520
 # de: Bis zu vier eigene Runen in die Runenplätze legen, die gewünschte Rune nach Klasse, Aspekt und Kampfkunst wählen, dann kaufen; je mehr Runen, desto billiger
 msgid "Put up to four runes of your own into the rune slots, choose the rune you want by class, aspect and combat art, then buy; the more runes, the cheaper"
-msgstr "Положить до четырёх своих рун в ячейки для рун, выбрать нужную руну по классу, аспекту и боевому искусству, затем купить; чем больше рун, тем дешевле"
+msgstr "Положить до четырёх своих рун в ячейки для рун, выбрать нужную руну по Class, Aspect и Combat Art, затем купить; чем больше рун, тем дешевле"
 
 #: combomaster.cpp:522
 # de: L1 und R1 wechseln zwischen Inventar, Kaufen und Runentausch
 msgid "L1 and R1 switch between inventory, buying and the rune exchange"
-msgstr "L1 и R1 переключают между инвентарём, покупкой и обменом рун"
+msgstr "L1 и R1 переключают между Inventory, покупкой и Rune Exchange"
 
 #: combomaster.cpp:523
 # de: Tab wechselt zwischen Rucksack und Runentausch
 msgid "Tab switches between backpack and rune exchange"
-msgstr "Tab переключает между рюкзаком и обменом рун"
+msgstr "Tab переключает между рюкзаком и Rune Exchange"
 
 #: directions.cpp:32
 # de: vorn
@@ -953,12 +953,12 @@ msgstr "Разведка продолжается"
 #: gamedata.cpp:762 worldmap.cpp:74
 # de: Kombomeister
 msgid "combo master"
-msgstr "мастер комбо"
+msgstr "Combo Master"
 
 #: gamedata.cpp:763 worldmap.cpp:72
 # de: Schmied
 msgid "blacksmith"
-msgstr "кузнец"
+msgstr "Blacksmith"
 
 #: gamedata.cpp:764
 # de: Goldschmied
@@ -968,12 +968,12 @@ msgstr "ювелир"
 #: gamedata.cpp:765 worldmap.cpp:75
 # de: Pferdehändler
 msgid "horse trader"
-msgstr "торговец лошадьми"
+msgstr "Horse Trader"
 
 #: gamedata.cpp:766 worldmap.cpp:71
 # de: Händler
 msgid "merchant"
-msgstr "торговец"
+msgstr "Merchant"
 
 #: guide.cpp:212
 # de: Das Ziel liegt auf einer anderen Ebene, die Mod kennt keinen Durchgang dorthin
@@ -1084,12 +1084,12 @@ msgstr "Ближе не подойти: {}, {}"
 #: horsetrader.cpp:182
 # de: {}: dein eigenes Reittier, {} Gold
 msgid "{}: your own mount, {} Gold"
-msgstr "{}: ваш собственный скакун, {} золотых"
+msgstr "{}: ваш собственный Mount, {} золотых"
 
 #: horsetrader.cpp:184
 # de: Kaufen {} Gold
 msgid "Buy {} Gold"
-msgstr "Купить за {} золотых"
+msgstr "Buy, {} золотых"
 
 #: horsetrader.cpp:185
 # de: {} {} Gold
@@ -1104,32 +1104,32 @@ msgstr ", у вас {} золотых"
 #: horsetrader.cpp:230
 # de: Reittier: keins
 msgid "Mount: none"
-msgstr "Скакун: нет"
+msgstr "Mount: нет"
 
 #: horsetrader.cpp:231
 # de: Reittier: {}
 msgid "Mount: {}"
-msgstr "Скакун: {}"
+msgstr "Mount: {}"
 
 #: horsetrader.cpp:235
 # de: Kaufen, kein Preis
 msgid "Buy, no price"
-msgstr "Купить, цены нет"
+msgstr "Buy, цены нет"
 
 #: horsetrader.cpp:239
 # de: Pferdehändler verlassen
 msgid "leave the horse trader"
-msgstr "покинуть торговца лошадьми"
+msgstr "покинуть Horse Trader"
 
 #: horsetrader.cpp:250
 # de: R3 mit L1 und R1 wechselt das Reittier
 msgid "R3 with L1 and R1 changes the mount"
-msgstr "R3 с L1 и R1 меняет скакуна"
+msgstr "R3 с L1 и R1 меняет Mount"
 
 #: horsetrader.cpp:251
 # de: Pfeil links und rechts wechseln das Reittier
 msgid "Left and Right change the mount"
-msgstr "Стрелки влево и вправо меняют скакуна"
+msgstr "Стрелки влево и вправо меняют Mount"
 
 #: horsetrader.cpp:255
 # de: Kreuz verkauft es, erst danach lässt sich ein anderes kaufen
@@ -1169,22 +1169,22 @@ msgstr "Куплено: {}, {} золотых, теперь {} золотых"
 #: horsetrader.cpp:361
 # de: Reittier verkauft, {} Gold, jetzt {} Gold
 msgid "Mount sold, {} Gold, now {} Gold"
-msgstr "Скакун продан, {} золотых, теперь {} золотых"
+msgstr "Mount продан, {} золотых, теперь {} золотых"
 
 #: horsetrader.cpp:383
 # de: Pferdehändler. Das Steuerkreuz geht zu den Pfeilen, Kaufen und Schließen, Kreuz drückt; R3 mit L1 und R1 wechselt das Reittier auch direkt
 msgid "Horse trader. The D-pad goes to the arrows, buy and close, Cross presses; R3 with L1 and R1 changes the mount directly as well"
-msgstr "Торговец лошадьми. Крестовина ведёт к стрелкам, покупке и закрытию, Крестик нажимает; R3 с L1 и R1 тоже меняет скакуна напрямую"
+msgstr "Horse Trader. Крестовина ведёт к стрелкам, покупке и закрытию, Крестик нажимает; R3 с L1 и R1 тоже меняет Mount напрямую"
 
 #: horsetrader.cpp:386
 # de: Pferdehändler. Pfeil links und rechts wechseln das Reittier, Pfeil runter: Kaufen und Schließen, Tab zum Rucksack
 msgid "Horse trader. Left and Right change the mount, Down: buy and close, Tab to the backpack"
-msgstr "Торговец лошадьми. Стрелки влево и вправо меняют скакуна, стрелка вниз: покупка и закрытие, Tab в рюкзак"
+msgstr "Horse Trader. Стрелки влево и вправо меняют Mount, стрелка вниз: покупка и закрытие, Tab в рюкзак"
 
 #: horsetrader.cpp:403 inventory.cpp:1404 menu.cpp:302
 # de: Pferdehändler
 msgid "Horse trader"
-msgstr "Торговец лошадьми"
+msgstr "Horse Trader"
 
 #: hud.cpp:75
 # de: Lädt
@@ -1229,7 +1229,7 @@ msgstr "Покинули {}"
 #: inventory.cpp:116 menu.cpp:298 menu.cpp:299
 # de: Händler
 msgid "Merchant"
-msgstr "Торговец"
+msgstr "Merchant"
 
 #: inventory.cpp:124 inventory.cpp:1202
 # de: Rucksack
@@ -1244,12 +1244,12 @@ msgstr "{}, товары"
 #: inventory.cpp:130 inventory.cpp:1208 menu.cpp:297 worldsounds.cpp:561
 # de: Spielertruhe
 msgid "Player chest"
-msgstr "Сундук игрока"
+msgstr "Player Chest"
 
 #: inventory.cpp:233
 # de: Vergleichen
 msgid "Compare"
-msgstr "Сравнение"
+msgstr "Compare"
 
 #: inventory.cpp:235 timers.cpp:374
 # de: {} an
@@ -1435,7 +1435,7 @@ msgstr[2] "{} предметов"
 #: inventory.cpp:949 inventory.cpp:1567 inventory.cpp:1608
 # de: Ausrüstung
 msgid "Equipment"
-msgstr "Снаряжение"
+msgstr "Equipment"
 
 #: inventory.cpp:969 inventory.cpp:1614
 # de: Filter und Knöpfe
@@ -1470,7 +1470,7 @@ msgstr "теперь {}"
 #: inventory.cpp:1414 menu.cpp:300 smith.cpp:584 smith.cpp:639
 # de: Schmied
 msgid "Blacksmith"
-msgstr "Кузнец"
+msgstr "Blacksmith"
 
 #: inventory.cpp:1547 worldsounds.cpp:164
 # de: Gegenstand
@@ -1568,12 +1568,12 @@ msgstr ", нет сравнения для надетых предметов"
 #: logbook.cpp:83 menu.cpp:257 worldmap.cpp:102
 # de: Quests
 msgid "Quests"
-msgstr "Задания"
+msgstr "Quests"
 
 #: logbook.cpp:84 menu.cpp:258
 # de: Bücher
 msgid "Books"
-msgstr "Книги"
+msgstr "Books"
 
 #: logbook.cpp:85 menu.cpp:247 menu.cpp:259
 # de: Statistik
@@ -1583,7 +1583,7 @@ msgstr "Статистика"
 #: logbook.cpp:146 logbook.cpp:651
 # de: Kapitel {}
 msgid "Chapter {}"
-msgstr "Глава {}"
+msgstr "Chapter {}"
 
 #: logbook.cpp:172
 # de: , Hauptquest
@@ -1631,7 +1631,7 @@ msgstr ", не получено"
 #: logbook.cpp:288
 # de: , Kapitel {}
 msgid ", chapter {}"
-msgstr ", глава {}"
+msgstr ", Chapter {}"
 
 #: logbook.cpp:290
 # de: , {} Quest | , {} Quests
@@ -1702,9 +1702,9 @@ msgstr ", крестовина вверх и вниз читает записи,
 # de: Schwierigkeit: {} Stern | Schwierigkeit: {} Sterne
 msgid "Difficulty: {} star"
 msgid_plural "Difficulty: {} stars"
-msgstr[0] "Сложность: {} звезда"
-msgstr[1] "Сложность: {} звезды"
-msgstr[2] "Сложность: {} звёзд"
+msgstr[0] "Difficulty: {} звезда"
+msgstr[1] "Difficulty: {} звезды"
+msgstr[2] "Difficulty: {} звёзд"
 
 #: logbook.cpp:367
 # de: Belohnung: {} Gold
@@ -1747,12 +1747,12 @@ msgstr[2] "{} заданий"
 #: logbook.cpp:653
 # de: . Steuerkreuz rechts: zu den Quests
 msgid ". D-pad right: to the quests"
-msgstr ". Крестовина вправо: к заданиям"
+msgstr ". Крестовина вправо: Quests"
 
 #: menu.cpp:226
 # de: Seraphim
 msgid "Seraphim"
-msgstr "Серафима"
+msgstr "Seraphim"
 
 #: menu.cpp:227
 # de: Dryadin
@@ -1762,52 +1762,52 @@ msgstr "Дриада"
 #: menu.cpp:228
 # de: Schattenkrieger
 msgid "Shadow Warrior"
-msgstr "Воин Тени"
+msgstr "Shadow Warrior"
 
 #: menu.cpp:229
 # de: Inquisitor
 msgid "Inquisitor"
-msgstr "Инквизитор"
+msgstr "Inquisitor"
 
 #: menu.cpp:230
 # de: Hochelfe
 msgid "High Elf"
-msgstr "Высшая эльфийка"
+msgstr "High Elf"
 
 #: menu.cpp:231
 # de: Tempelwächter
 msgid "Temple Guardian"
-msgstr "Страж Храма"
+msgstr "Temple Guardian"
 
 #: menu.cpp:232
 # de: Drachenmagier
 msgid "Dragon Mage"
-msgstr "Драконий маг"
+msgstr "Dragon Mage"
 
 #: menu.cpp:233
 # de: Lumen
 msgid "Lumen"
-msgstr "Люмен"
+msgstr "Lumen"
 
 #: menu.cpp:234
 # de: Kybele
 msgid "Kybele"
-msgstr "Кибела"
+msgstr "Kybele"
 
 #: menu.cpp:235
 # de: Forens
 msgid "Forens"
-msgstr "Форенс"
+msgstr "Forens"
 
 #: menu.cpp:236
 # de: Testa
 msgid "Testa"
-msgstr "Теста"
+msgstr "Testa"
 
 #: menu.cpp:237
 # de: Kuan
 msgid "Kuan"
-msgstr "Куан"
+msgstr "Kuan"
 
 #: menu.cpp:238
 # de: Ker
@@ -1817,7 +1817,7 @@ msgstr "Кер"
 #: menu.cpp:239
 # de: Name
 msgid "Name"
-msgstr "Имя"
+msgstr "Name"
 
 #: menu.cpp:241
 # de: Alle Gegenstände
@@ -1827,7 +1827,7 @@ msgstr "Все предметы"
 #: menu.cpp:242
 # de: Waffen
 msgid "Weapons"
-msgstr "Оружие"
+msgstr "Weapons"
 
 #: menu.cpp:244
 # de: Verbrauchsgüter
@@ -1842,12 +1842,12 @@ msgstr "Самоцветы и руны"
 #: menu.cpp:246
 # de: Reittiere
 msgid "Mounts"
-msgstr "Скакуны"
+msgstr "Mounts"
 
 #: menu.cpp:248
 # de: Schmieden
 msgid "Forging"
-msgstr "Ковка"
+msgstr "Forging"
 
 #: menu.cpp:249
 # de: Zerlegen
@@ -1857,7 +1857,7 @@ msgstr "Разборка"
 #: menu.cpp:250 menu.cpp:410
 # de: Reittier
 msgid "Mount"
-msgstr "Скакун"
+msgstr "Mount"
 
 #: menu.cpp:252
 # de: Kombo 1
@@ -1882,17 +1882,17 @@ msgstr "Комбо 4"
 #: menu.cpp:260
 # de: Besonderes Reittier
 msgid "Special mount"
-msgstr "Особый скакун"
+msgstr "Mount: особый"
 
 #: menu.cpp:262
 # de: Voriges Reittier
 msgid "Previous mount"
-msgstr "Предыдущий скакун"
+msgstr "Mount: предыдущий"
 
 #: menu.cpp:263
 # de: Nächstes Reittier
 msgid "Next mount"
-msgstr "Следующий скакун"
+msgstr "Mount: следующий"
 
 #: menu.cpp:279
 # de: Hauptmenü
@@ -1907,28 +1907,28 @@ msgstr "Выбор персонажа"
 #: menu.cpp:281
 # de: Neuer Charakter
 msgid "New character"
-msgstr "Новый персонаж"
+msgstr "New Character"
 
 #: menu.cpp:282 menu.cpp:283 menu.cpp:291 tooltip.cpp:58
 # de: Optionen
 # de: Options
 msgid "Options"
-msgstr "Настройки"
+msgstr "Options"
 
 #: menu.cpp:284
 # de: Mitwirkende
 msgid "Credits"
-msgstr "Авторы"
+msgstr "Credits"
 
 #: menu.cpp:285
 # de: Videos
 msgid "Videos"
-msgstr "Видео"
+msgstr "Videos"
 
 #: menu.cpp:286
 # de: Profil
 msgid "Profile"
-msgstr "Профиль"
+msgstr "Profile"
 
 #: menu.cpp:287 menu.cpp:288
 # de: Spielmenü
@@ -1943,32 +1943,32 @@ msgstr "Сообщение"
 #: menu.cpp:290 nearby.cpp:192 prompt.cpp:248 prompt.cpp:297
 # de: Quest
 msgid "Quest"
-msgstr "Задание"
+msgstr "Quest"
 
 #: menu.cpp:292
 # de: Inventar
 msgid "Inventory"
-msgstr "Инвентарь"
+msgstr "Inventory"
 
 #: menu.cpp:294
 # de: Kampfkünste
 msgid "Combat arts"
-msgstr "Боевые искусства"
+msgstr "Combat Arts"
 
 #: menu.cpp:295
 # de: Logbuch
 msgid "Logbook"
-msgstr "Журнал"
+msgstr "Logbook"
 
 #: menu.cpp:296
 # de: Weltkarte
 msgid "World map"
-msgstr "Карта мира"
+msgstr "World Map"
 
 #: menu.cpp:431
 # de: Hautfarbe des Trägersklaven
 msgid "Skin colour of the Carrier Imp"
-msgstr "Цвет кожи раба-носильщика"
+msgstr "Carrier Imp: цвет кожи"
 
 #: menu.cpp:466 timers.cpp:263
 # de: Leben {}
@@ -1979,7 +1979,7 @@ msgstr "Здоровье {}"
 #: menu.cpp:474
 # de: Rüstung {}
 msgid "Armor {}"
-msgstr "Броня {}"
+msgstr "Armor {}"
 
 #: menu.cpp:537
 # de: kurz und zerzaust, Strähnen fallen ins Gesicht
@@ -2342,32 +2342,32 @@ msgstr "Цель не задана"
 #: potions.cpp:41 potions.cpp:42 potions.cpp:43
 # de: Heiltrank
 msgid "Healing potion"
-msgstr "Лечебное зелье"
+msgstr "Healing Potion"
 
 #: potions.cpp:44 potions.cpp:45 potions.cpp:46
 # de: Trank des Mentors
 msgid "Potion of the Mentor"
-msgstr "Зелье наставника"
+msgstr "Potion of the Mentor"
 
 #: potions.cpp:47 potions.cpp:48 potions.cpp:49
 # de: Sog der Hölle
 msgid "Potion of Undead Death"
-msgstr "Зелье смерти нежити"
+msgstr "Potion of Undead Death"
 
 #: potions.cpp:50 potions.cpp:51 potions.cpp:52
 # de: Elixier der Genesung
 msgid "Recovery Elixir"
-msgstr "Зелье восстановления"
+msgstr "Recovery Elixir"
 
 #: potions.cpp:53 potions.cpp:54 potions.cpp:55
 # de: Trank der Konzentration
 msgid "Concentration potion"
-msgstr "Зелье концентрации"
+msgstr "Concentration Potion"
 
 #: potions.cpp:153
 # de: Trank
 msgid "Potion"
-msgstr "Зелье"
+msgstr "Potion"
 
 #: potions.cpp:163 potions.cpp:215
 # de: {} genommen. Noch {}
@@ -2438,22 +2438,22 @@ msgstr "Регион: {}"
 #: smith.cpp:101
 # de: Bronze, für Runen und Schmiedekünste
 msgid "Bronze, for runes and blacksmith arts"
-msgstr "Бронза, для рун и кузнечных искусств"
+msgstr "Бронза: для рун и Blacksmith Arts"
 
 #: smith.cpp:102
 # de: Silber, für Runen, Schmiedekünste und Ringe
 msgid "Silver, for runes, blacksmith arts and rings"
-msgstr "Серебро, для рун, кузнечных искусств и колец"
+msgstr "Серебро: для рун, колец и Blacksmith Arts"
 
 #: smith.cpp:103
 # de: Gold, für Runen, Schmiedekünste, Ringe und Amulette
 msgid "Gold, for runes, blacksmith arts, rings and amulets"
-msgstr "Золото, для рун, кузнечных искусств, колец и амулетов"
+msgstr "Золото: для рун, колец, амулетов и Blacksmith Arts"
 
 #: smith.cpp:104
 # de: Schadenskanal, nur für Trophäen, keine Schmiedekunst
 msgid "Damage channel, for trophies only, no blacksmith art"
-msgstr "Канал урона, только для трофеев, без кузнечного искусства"
+msgstr "Канал урона: только для Trophies, без Blacksmith Arts"
 
 #: smith.cpp:105
 # de: unbekannte Art
@@ -2518,12 +2518,12 @@ msgstr ". У этого предмета нет гнезда"
 #: smith.cpp:193
 # de: . Kein Sockel dieses Gegenstands nimmt eine Schmiedekunst
 msgid ". None of this item's sockets takes a blacksmith art"
-msgstr ". Ни одно гнездо этого предмета не принимает кузнечное искусство"
+msgstr ". Ни одно гнездо этого предмета не принимает Blacksmith Arts"
 
 #: smith.cpp:208 smith.cpp:561
 # de: Schmiedekunst {}
 msgid "Blacksmith art {}"
-msgstr "Кузнечное искусство {}"
+msgstr "Blacksmith Art {}"
 
 #: smith.cpp:211
 # de: , Kreuz nimmt sie auf, dann auf einen passenden Sockel legen
@@ -2538,7 +2538,7 @@ msgstr ", Enter берёт его, затем Enter на подходящем г
 #: smith.cpp:236 smith.cpp:343 smith.cpp:344
 # de: Schmieden
 msgid "Forge"
-msgstr "Ковать"
+msgstr "Forge"
 
 #: smith.cpp:239
 # de: , Preis {} Gold
@@ -2548,7 +2548,7 @@ msgstr ", цена {} золотых"
 #: smith.cpp:250
 # de: Schmied verlassen
 msgid "leave the blacksmith"
-msgstr "покинуть кузнеца"
+msgstr "покинуть Blacksmith"
 
 #: smith.cpp:254
 # de: Hilfe: {}
@@ -2558,7 +2558,7 @@ msgstr "Справка: {}"
 #: smith.cpp:300
 # de: Ausschmieden: Der Gegenstand dieses Sockels kommt zurück, die der anderen Sockel gehen verloren. Enter noch einmal bestätigt
 msgid "Remove: this socket's item comes back, those of the other sockets are lost. Enter again confirms"
-msgstr "Извлечь: предмет из этого гнезда вернётся, предметы из остальных гнёзд будут потеряны. Повторный Enter подтверждает"
+msgstr "Remove: предмет из этого гнезда вернётся, предметы из остальных гнёзд будут потеряны. Повторный Enter подтверждает"
 
 #: smith.cpp:347
 # de: Nichts mehr zu schmieden
@@ -2573,22 +2573,22 @@ msgstr "Выковано: {} золотых, теперь {} золотых"
 #: smith.cpp:640
 # de: Einen Gegenstand mit Bronze-, Silber- oder Goldsockel in den Gegenstandsplatz legen, eine der drei Schmiedekünste aufnehmen, auf den Sockel legen, dann Schmieden.
 msgid "Put an item with a bronze, silver or gold socket into the item slot, take up one of the three forge arts, put it on the socket, then forge."
-msgstr "Положить предмет с бронзовым, серебряным или золотым гнездом в ячейку предмета, взять одно из трёх кузнечных искусств, положить его на гнездо, затем ковать."
+msgstr "Положить предмет с бронзовым, серебряным или золотым гнездом в ячейку предмета, взять одно из трёх Blacksmith Arts, положить его на гнездо, затем нажать Forge."
 
 #: smith.cpp:642
 # de: Die Schmiedekünste liegen links vom Gegenstandsplatz, die Sockel rechts, Schmieden und Verlassen darunter. R3 mit L2 oder R2 geht durch alle Zeilen
 msgid "The forge arts lie left of the item slot, the sockets right of it, forging and leaving below. R3 with L2 or R2 goes through all lines"
-msgstr "Кузнечные искусства слева от ячейки предмета, гнёзда справа, ковка и выход ниже. R3 с L2 или R2 проходит по всем строкам"
+msgstr "Blacksmith Arts слева от ячейки предмета, гнёзда справа, Forge и выход ниже. R3 с L2 или R2 проходит по всем строкам"
 
 #: smith.cpp:644
 # de: Tab wechselt zwischen Rucksack und Schmied
 msgid "Tab switches between backpack and blacksmith"
-msgstr "Tab переключает между рюкзаком и кузнецом"
+msgstr "Tab переключает между рюкзаком и Blacksmith"
 
 #: timers.cpp:148
 # de: Göttliche Gabe
 msgid "Divine gift"
-msgstr "Божественный дар"
+msgstr "Divine Gift"
 
 #: timers.cpp:217
 # de: {} bereit
@@ -2639,7 +2639,7 @@ msgstr "Бафф выключен: "
 #: timers.cpp:323
 # de: Keine Kampfkünste auf den Plätzen
 msgid "No combat arts on the slots"
-msgstr "Нет боевых искусств в ячейках"
+msgstr "В ячейках нет Combat Arts"
 
 #: timers.cpp:329
 # de: Lädt: 
@@ -3002,7 +3002,7 @@ msgstr "Стены выключены"
 #: weapons.cpp:103
 # de: Kampfkunst {}: {}
 msgid "Combat art {}: {}"
-msgstr "Боевое искусство {}: {}"
+msgstr "Combat Art {}: {}"
 
 #: weapons.cpp:321 weapons.cpp:443
 # de: Waffe {}
@@ -3027,7 +3027,7 @@ msgstr "побочное задание, цель"
 #: worldmap.cpp:51
 # de: Klassenquest, Ziel
 msgid "class quest, target"
-msgstr "классовое задание, цель"
+msgstr "Class Quest, цель"
 
 #: worldmap.cpp:52
 # de: Nebenquest, Ziel, nicht verfolgt
@@ -3037,7 +3037,7 @@ msgstr "побочное задание, цель, не отслеживаетс
 #: worldmap.cpp:53
 # de: Klassenquest, Ziel, nicht verfolgt
 msgid "class quest, target, not tracked"
-msgstr "классовое задание, цель, не отслеживается"
+msgstr "Class Quest, цель, не отслеживается"
 
 #: worldmap.cpp:54
 # de: Fragezeichen, Hauptquest
@@ -3052,7 +3052,7 @@ msgstr "вопросительный знак, побочное задание"
 #: worldmap.cpp:56
 # de: Fragezeichen, Klassenquest
 msgid "question mark, class quest"
-msgstr "вопросительный знак, классовое задание"
+msgstr "вопросительный знак, Class Quest"
 
 #: worldmap.cpp:57
 # de: Ausrufezeichen, Hauptquest
@@ -3067,7 +3067,7 @@ msgstr "восклицательный знак, побочное задание
 #: worldmap.cpp:59
 # de: Ausrufezeichen, Klassenquest
 msgid "exclamation mark, class quest"
-msgstr "восклицательный знак, классовое задание"
+msgstr "восклицательный знак, Class Quest"
 
 #: worldmap.cpp:60
 # de: Hauptquest, Ziel außerhalb der Karte
@@ -3082,7 +3082,7 @@ msgstr "побочное задание, цель за пределами кар
 #: worldmap.cpp:62
 # de: Klassenquest, Ziel außerhalb der Karte
 msgid "class quest, target off the map"
-msgstr "классовое задание, цель за пределами карты"
+msgstr "Class Quest, цель за пределами карты"
 
 #: worldmap.cpp:63
 # de: Quest gewonnen
@@ -3127,27 +3127,27 @@ msgstr "метка"
 #: worldmap.cpp:73
 # de: Priester
 msgid "priest"
-msgstr "жрец"
+msgstr "Priest"
 
 #: worldmap.cpp:76
 # de: Söldner
 msgid "mercenary"
-msgstr "наёмник"
+msgstr "Mercenary"
 
 #: worldmap.cpp:77
 # de: Kapitän
 msgid "captain"
-msgstr "капитан"
+msgstr "Captain"
 
 #: worldmap.cpp:78
 # de: Teleporter
 msgid "teleporter"
-msgstr "телепорт"
+msgstr "Teleporter"
 
 #: worldmap.cpp:79
 # de: Teleporter, nicht aktiviert
 msgid "teleporter, not activated"
-msgstr "телепорт, не активирован"
+msgstr "Teleporter, не активирован"
 
 #: worldmap.cpp:80
 # de: Schiff
@@ -3157,12 +3157,12 @@ msgstr "корабль"
 #: worldmap.cpp:82
 # de: Seelenstein, aktiviert
 msgid "resurrection monolith, activated"
-msgstr "монолит воскрешения, активирован"
+msgstr "Resurrection Monolith, активирован"
 
 #: worldmap.cpp:83
 # de: Seelenstein, nicht aktiviert
 msgid "resurrection monolith, not activated"
-msgstr "монолит воскрешения, не активирован"
+msgstr "Resurrection Monolith, не активирован"
 
 #: worldmap.cpp:84
 # de: Eingang
@@ -3177,7 +3177,7 @@ msgstr "сундук"
 #: worldmap.cpp:87
 # de: Champion
 msgid "champion"
-msgstr "чемпион"
+msgstr "Champion"
 
 #: worldmap.cpp:89
 # de: feindlicher Held
@@ -3237,7 +3237,7 @@ msgstr "побочное задание"
 #: worldmap.cpp:452
 # de: Klassenquest
 msgid "class quest"
-msgstr "классовое задание"
+msgstr "Class Quest"
 
 #: worldmap.cpp:454
 # de: Questziel außerhalb der Karte
@@ -3300,12 +3300,12 @@ msgstr "Подобрано: {}"
 #: worldsounds.cpp:431
 # de: Trägersklave da, {}. J öffnet die Spielertruhe
 msgid "Carrier Imp here, {}. J opens the player chest"
-msgstr "Раб-носильщик здесь, {}. J открывает сундук игрока"
+msgstr "Carrier Imp: здесь, {}. J открывает Player Chest"
 
 #: worldsounds.cpp:437
 # de: Trägersklave fort
 msgid "Carrier Imp gone"
-msgstr "Раб-носильщик ушёл"
+msgstr "Carrier Imp: ушёл"
 
 #: worldsounds.cpp:454
 # de: Umgebungsklänge an
@@ -3325,12 +3325,12 @@ msgstr "Статуя божества {}"
 #: worldsounds.cpp:559
 # de: Seelenstein
 msgid "Resurrection monolith"
-msgstr "Монолит воскрешения"
+msgstr "Resurrection Monolith"
 
 #: worldsounds.cpp:560
 # de: Portal
 msgid "Portal"
-msgstr "Портал"
+msgstr "Portal"
 
 #: worldsounds.cpp:562
 # de: Runenstein
@@ -3340,7 +3340,7 @@ msgstr "Рунный камень"
 #: worldsounds.cpp:563
 # de: Altar
 msgid "Altar"
-msgstr "Алтарь"
+msgstr "Altar"
 
 #: worldsounds.cpp:564
 # de: Buch
