@@ -1,4 +1,5 @@
 #include "horsetrader.h"
+#include "gamedata.h"
 #include "inventory.h"
 #include "keys.h"
 #include "lang.h"
@@ -103,7 +104,7 @@ namespace
         }
         if (const std::string level = textOf(d, "horse-level"); !level.empty())
         {
-            s += std::format(", {} {}", Lang::tr("Level", "level"), level);
+            s += ", " + Lang::format(Lang::tr("Level {}", "level {}"), level);
         }
         if (Rml::Element* stats = d->GetElementById("dynamic-bonus-stats"))
         {
@@ -138,10 +139,30 @@ namespace
 
     // While the hero owns a mount the button sells it, whichever mount is shown ("Verkaufen 2772 Gold"; seen on
     // 3.12.2026: after a purchase every mount showed the same sell price, after selling they had prices again).
+    // The button's word is the game's text: "Verkaufen" / "Sell" / "Vendre" (global.res has it under three keys, the
+    // same word in every language), the file's own "1857289789" is "Kaufen" / "Purchase".
     bool selling(Rml::ElementDocument* d)
     {
         const std::string word = textOf(d, "buy-sell-message");
-        return word.find("erkauf") != std::string::npos || word.find("Sell") != std::string::npos || word.find("sell") != std::string::npos;
+        if (word.empty())
+        {
+            return false;
+        }
+        for (const uint32_t key : {816877888u, 1353533368u, 1626887310u})
+        {
+            // The UI knows only part of the game's texts: else the table itself.
+            std::string sell = Rmlx::translate(std::format("{:010}", key));
+            if (sell.empty())
+            {
+                sell = GameData::text(key);
+            }
+            sell = Util::squeeze(sell);
+            if (!sell.empty() && word.find(sell) != std::string::npos)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     // "Kaufen 12514 Gold" (the button's own word), with ", zu teuer, du hast 3000 Gold" when the gold is short;
@@ -158,9 +179,10 @@ namespace
         const std::string word = textOf(d, "buy-sell-message");
         if (selling(d))
         {
-            return std::format("{}: {}, {} Gold", word, Lang::tr("dein eigenes Reittier", "your own mount"), price);
+            return Lang::format(Lang::tr("{}: dein eigenes Reittier, {} Gold", "{}: your own mount, {} Gold"), word, price);
         }
-        std::string s = std::format("{} {} Gold", word.empty() ? std::string(Lang::tr("Kaufen", "Buy")) : word, price);
+        std::string s = word.empty() ? Lang::format(Lang::tr("Kaufen {} Gold", "Buy {} Gold"), price)
+                                     : Lang::format(Lang::tr("{} {} Gold", "{} {} Gold"), word, price);   // the button's own word
         if (tooExpensive(d))
         {
             usable = false;
@@ -168,7 +190,7 @@ namespace
             long long gold = 0;
             if (World::heroGold(gold))
             {
-                s += std::format(", {} {} Gold", Lang::tr("du hast", "you have"), gold);
+                s += Lang::format(Lang::tr(", du hast {} Gold", ", you have {} Gold"), gold);
             }
         }
         return s;
@@ -205,7 +227,8 @@ namespace
             return out;
         }
         const std::string mount = mountText(d);
-        out.push_back({Mount, nullptr, std::format("{}: {}", Lang::tr("Reittier", "Mount"), mount.empty() ? std::string(Lang::tr("keins", "none")) : mount)});
+        out.push_back({Mount, nullptr, mount.empty() ? std::string(Lang::tr("Reittier: keins", "Mount: none"))
+                                                     : Lang::format(Lang::tr("Reittier: {}", "Mount: {}"), mount)});
         Row buy{Buy, d->GetElementById("buy-button")};
         buy.sell = selling(d);
         const std::string p = priceText(d, buy.usable);
@@ -258,7 +281,7 @@ namespace
         {
             text += ", " + h;
         }
-        Speech::say(std::format("{}, {} {} {}", text, g_row + 1, Lang::tr("von", "of"), n), interrupt, "horse");
+        Speech::say(std::format("{}, {}", text, Lang::format(Lang::tr("{} von {}", "{} of {}"), g_row + 1, n)), interrupt, "horse");
     }
 
     // The element the game's gamepad selection is on, inside the window (null: elsewhere).
@@ -330,13 +353,13 @@ namespace
             LOG("Horsetrader: gold {} -> {} ('{}')", g_gold, now, g_wanted);
             if (now < g_gold)
             {
-                Speech::say(std::format("{}: {}, {} Gold, {} {} Gold", Lang::tr("Gekauft", "Bought"), g_wanted, g_gold - now,
-                    Lang::tr("jetzt", "now"), now), true, "horse");
+                Speech::say(Lang::format(Lang::tr("Gekauft: {}, {} Gold, jetzt {} Gold", "Bought: {}, {} Gold, now {} Gold"), g_wanted,
+                    g_gold - now, now), true, "horse");
             }
             else
             {
-                Speech::say(std::format("{}, {} Gold, {} {} Gold", Lang::tr("Reittier verkauft", "Mount sold"), now - g_gold,
-                    Lang::tr("jetzt", "now"), now), true, "horse");
+                Speech::say(Lang::format(Lang::tr("Reittier verkauft, {} Gold, jetzt {} Gold", "Mount sold, {} Gold, now {} Gold"),
+                    now - g_gold, now), true, "horse");
             }
             g_afterDeal = 60;
         }

@@ -11,6 +11,7 @@
 #include "log.h"
 #include "menu.h"
 #include "navgraph.h"
+#include "rml.h"
 #include "speech.h"
 
 #include <windows.h>
@@ -217,11 +218,11 @@ namespace
         g_goal = {p.from.x, p.from.y, p.from.z};
         LOG("Guide: '{}' is on layer {}, the hero on {}: first to the passage at ({:.0f},{:.0f},{:.0f}), which leads to ({:.0f},{:.0f}) on layer {}",
             g_target.name, g_target.layer, layer, p.from.x, p.from.y, p.from.z, p.to.x, p.to.y, p.to.layer);
-        say(std::format("{} {}, {}",
-                g_down ? Lang::tr("Das Ziel liegt unter der Erde. Zuerst zum Eingang:", "The target is underground. First to the way in:")
-                       : Lang::tr("Das Ziel liegt auf einer anderen Ebene. Zuerst zum Ausgang:", "The target is on another level. First to the way out:"),
-                Directions::place(g_goal.x - hero.x, g_goal.y - hero.y),
-                g_down ? Lang::tr("dort hineingehen", "walk into it") : Lang::tr("dort hinausgehen", "walk out there")), false);
+        say(Lang::format(g_down ? Lang::tr("Das Ziel liegt unter der Erde. Zuerst zum Eingang: {}, dort hineingehen",
+                                           "The target is underground. First to the way in: {}, walk into it")
+                                : Lang::tr("Das Ziel liegt auf einer anderen Ebene. Zuerst zum Ausgang: {}, dort hinausgehen",
+                                           "The target is on another level. First to the way out: {}, walk out there"),
+                Directions::place(g_goal.x - hero.x, g_goal.y - hero.y)), false);
     }
 
     // The point kLookAhead along the way from the hero's place on it; the rest of the way's length.
@@ -307,8 +308,9 @@ namespace
         {
             return {};
         }
-        return std::format(", {} {} {}", std::max(1, static_cast<int>(std::lround(std::abs(dz) / World::kUnitsPerMetre))),
-            Lang::tr("Meter", "metres"), dz > 0 ? Lang::tr("höher", "higher") : Lang::tr("tiefer", "lower"));
+        const int m = std::max(1, static_cast<int>(std::lround(std::abs(dz) / World::kUnitsPerMetre)));
+        return ", " + Lang::format(dz > 0 ? Lang::plural(m, "{} Meter höher", "{} metre higher", "{} Meter höher", "{} metres higher")
+                                          : Lang::plural(m, "{} Meter tiefer", "{} metre lower", "{} Meter tiefer", "{} metres lower"), m);
     }
 
     void announce()
@@ -328,13 +330,13 @@ namespace
         {
             return;
         }
-        std::string s = std::format("{}: {}, {}", Lang::tr("Ziel", "Target"), g_target.name,
+        std::string s = Lang::format(Lang::tr("Ziel: {}, {}", "Target: {}, {}"), g_target.name,
             Directions::place(g_target.at.x - h.x, g_target.at.y - h.y));
         s += floorWords(h);
         if (g_via)
         {
-            s += std::format(", {}: {}", g_down ? Lang::tr("unter der Erde. Eingang", "underground. Way in")
-                                               : Lang::tr("auf einer anderen Ebene. Ausgang", "on another level. Way out"),
+            s += ", " + Lang::format(g_down ? Lang::tr("unter der Erde. Eingang: {}", "underground. Way in: {}")
+                                            : Lang::tr("auf einer anderen Ebene. Ausgang: {}", "on another level. Way out: {}"),
                 Directions::place(g_goal.x - h.x, g_goal.y - h.y));
         }
         else if (g_noPassage)
@@ -349,8 +351,8 @@ namespace
             if (rest > flat(h, g_goal) * 1.3 || (g_floors && rest > 100))
             {
                 // A detour: its length and where it starts off ("Weg 60 Meter, zuerst Norden").
-                s += std::format(", {} {}, {} {}", Lang::tr("Weg", "way"), Directions::distance(rest),
-                    Lang::tr("zuerst", "first"), Directions::of(aim.x - h.x, aim.y - h.y));
+                s += ", " + Lang::format(Lang::tr("Weg {}, zuerst {}", "way {}, first {}"), Directions::distance(rest),
+                    Directions::of(aim.x - h.x, aim.y - h.y));
             }
             if (g_gap > 0)
             {
@@ -389,7 +391,7 @@ void Guide::setPlace(const World::Vec3& at, const std::string& name, int layer)
     g_lastPlan = 0;
     g_waitingFor = 0;
     LOG("Guide: target '{}' at ({:.0f},{:.0f},{:.0f}) layer {}", name, at.x, at.y, at.z, layer);
-    say(std::format("{}: {}", Lang::tr("Ziel gesetzt", "Target set"), name), true);
+    say(Lang::format(Lang::tr("Ziel gesetzt: {}", "Target set: {}"), name), true);
 }
 
 void Guide::setCreature(uint32_t ref, const World::Vec3& at, const std::string& name, int layer)
@@ -551,6 +553,16 @@ void Guide::frame()
     g_aimKnown = false;
     if (!World::hero())
     {
+        // Back in the main menu: the next save loaded may be another one, where the target means nothing (its
+        // creature's ref names another entity there). Forgotten silently; a loading screen within the game keeps it.
+        if (g_target.set && Rmlx::visibleDocument("mainMenu_main"))
+        {
+            LOG("Guide: main menu, the target '{}' is forgotten", g_target.name);
+            g_target = {};
+            ++g_serial;
+            g_way.clear();
+            g_waitingFor = 0;
+        }
         return;
     }
     // Keys (in the world, not in a window).
@@ -640,10 +652,11 @@ void Guide::frame()
                 g_floorsSaid = true;
                 LOG("Guide: '{}' is on another floor ({:.0f} against the hero's {:.0f}); the way is {:.0f} long", g_target.name,
                     g_target.at.z, hero.z, g_wayLength);
-                say(std::format("{} {}, {} {}",
-                        g_target.at.z > hero.z ? Lang::tr("Das Ziel liegt weiter oben, der Weg führt hinauf:", "The target is higher up, the way leads up:")
-                                               : Lang::tr("Das Ziel liegt weiter unten, der Weg führt hinunter:", "The target is lower down, the way leads down:"),
-                        Directions::distance(g_wayLength), Lang::tr("zuerst", "first"),
+                say(Lang::format(g_target.at.z > hero.z ? Lang::tr("Das Ziel liegt weiter oben, der Weg führt hinauf: {}, zuerst {}",
+                                                                   "The target is higher up, the way leads up: {}, first {}")
+                                                        : Lang::tr("Das Ziel liegt weiter unten, der Weg führt hinunter: {}, zuerst {}",
+                                                                   "The target is lower down, the way leads down: {}, first {}"),
+                        Directions::distance(g_wayLength),
                         g_way.size() > 1 ? Directions::of(g_way[1].x - hero.x, g_way[1].y - hero.y) : std::string()), false);
             }
         }
@@ -696,7 +709,7 @@ void Guide::frame()
             g_arrived = true;
             g_rearm = kRearm;
             Audio::arrive();
-            say(std::format("{}: {}", Lang::tr("Angekommen", "Arrived"), g_target.name), true);
+            say(Lang::format(Lang::tr("Angekommen: {}", "Arrived: {}"), g_target.name), true);
         }
         return;
     }
@@ -707,7 +720,7 @@ void Guide::frame()
         g_arrived = true;
         g_rearm = std::max(kRearm, straight + 200);
         Audio::arrive();
-        say(std::format("{}: {}, {}", Lang::tr("Näher geht es nicht", "As near as it gets"), g_target.name,
+        say(Lang::format(Lang::tr("Näher geht es nicht: {}, {}", "As near as it gets: {}, {}"), g_target.name,
                 Directions::place(g_target.at.x - hero.x, g_target.at.y - hero.y)), true);
         return;
     }

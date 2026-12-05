@@ -1,0 +1,36 @@
+// Made by CMake from src/version.rc.in (version from CMakeLists.txt, catalogs from lang/).
+#include <winver.h>
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+PRODUCTVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_DLL
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904b0"
+    BEGIN
+      VALUE "FileDescription", "Sacred 2 Remaster accessibility mod (dinput8 proxy)"
+      VALUE "FileVersion", "@PROJECT_VERSION@"
+      VALUE "ProductName", "Sacred2A11y"
+      VALUE "ProductVersion", "@PROJECT_VERSION@"
+      VALUE "OriginalFilename", "dinput8.dll"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
+
+// The mod's texts in the languages beside German and English (src/lang.cpp reads them).
+LANG_FR RCDATA "@S2A11Y_LANG_DIR@/fr.po"
+LANG_ES RCDATA "@S2A11Y_LANG_DIR@/es.po"
+LANG_IT RCDATA "@S2A11Y_LANG_DIR@/it.po"
+LANG_RU RCDATA "@S2A11Y_LANG_DIR@/ru.po"
+LANG_PL RCDATA "@S2A11Y_LANG_DIR@/pl.po"
+LANG_HU RCDATA "@S2A11Y_LANG_DIR@/hu.po"
+
+// Common controls 6 for the update dialogs (TaskDialog), in an activation context of the mod's own (src/updater.cpp);
+// the linker's own manifest of the DLL has the number 2.
+S2A11Y_UPDATER_MANIFEST 24 "@S2A11Y_SRC_DIR@/updater.manifest"

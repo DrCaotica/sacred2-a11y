@@ -519,12 +519,14 @@ namespace
         {
             // The UI knows part of the texts; the whole table (GameData) once it is read. Not kept while neither knows
             // it and the table is still loading.
+            // ready() before text(): if the table finished in between, an empty answer must not be kept for good.
+            const bool ready = GameData::ready();
             std::string t = Rmlx::translate(std::to_string(key));
             if (t.empty())
             {
                 t = GameData::text(key);
             }
-            if (t.empty() && !GameData::ready())
+            if (t.empty() && !ready)
             {
                 static const std::string none;
                 return none;

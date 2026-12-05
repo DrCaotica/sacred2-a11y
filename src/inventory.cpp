@@ -23,6 +23,7 @@
 #include <climits>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <format>
 #include <iterator>
 #include <string>
@@ -124,7 +125,7 @@ namespace
         }
         if (d && d == visibleDocument("trader_items"))
         {
-            return std::format("{}, {}", traderName(), Lang::tr("Ware", "goods"));
+            return Lang::format(Lang::tr("{}, Ware", "{}, goods"), traderName());
         }
         return Lang::tr("Spielertruhe", "Player chest");
     }
@@ -231,7 +232,7 @@ namespace
         {
             word = Lang::tr("Vergleichen", "Compare");
         }
-        return std::format("{} {}", word, g_compare ? Lang::tr("an", "on") : Lang::tr("aus", "off"));
+        return Lang::format(g_compare ? Lang::tr("{} an", "{} on") : Lang::tr("{} aus", "{} off"), word);
     }
 
     // After an item's tooltip: the equipped item's tooltip, once it stands.
@@ -250,7 +251,7 @@ namespace
         {
             g_equippedFrames = 0;
             g_compare = true;   // seen
-            const std::string said = std::format("{}: {}", Lang::tr("Angelegt", "Equipped"), text);
+            const std::string said = Lang::format(Lang::tr("Angelegt: {}", "Equipped: {}"), text);
             if (g_equippedAnnounce)
             {
                 Speech::say(std::format("{}. {}", switchText(), said), true, "compare");
@@ -332,8 +333,8 @@ namespace
         {
             return;
         }
-        lines.front() += std::format(" {} {}", Lang::tr("und", "and"), second.front());
-        lines.push_back(std::format("{} {}", Lang::tr("dazu", "and"), second.front()));
+        lines.front() = Lang::format(Lang::tr("{} und {}", "{} and {}"), lines.front(), second.front());
+        lines.push_back(Lang::format(Lang::tr("dazu {}", "and {}"), second.front()));
         lines.insert(lines.end(), second.begin() + 1, second.end());
     }
 
@@ -582,7 +583,7 @@ namespace
                 const std::string n = Rmlx::text(c);
                 if (!n.empty() && n != "1")
                 {
-                    return std::format("{} {}", n, Lang::tr("Stück", "pieces"));
+                    return Lang::format(Lang::plural(std::atoll(n.c_str()), "{} Stück", "{} piece", "{} Stück", "{} pieces"), n);
                 }
             }
         }
@@ -616,11 +617,20 @@ namespace
 
     std::string cellName(int col, int row)
     {
-        return std::format("{} {}, {} {}", Lang::tr("Zeile", "row"), row + 1, Lang::tr("Spalte", "column"), col + 1);
+        return Lang::format(Lang::tr("Zeile {}, Spalte {}", "row {}, column {}"), row + 1, col + 1);
+    }
+
+    // A trader's goods shrink when the last row is bought: keep the cursor inside the grid (an empty grid keeps 0, 0).
+    void clampCell(const Grid& g)
+    {
+        Cell& at = cell();
+        at.col = std::max(0, std::min(at.col, g.cols - 1));
+        at.row = std::max(0, std::min(at.row, g.rows - 1));
     }
 
     void sayCell(const Grid& g)
     {
+        clampCell(g);
         const Cell& at = cell();
         if (const Item* it = itemAt(g, at.col, at.row))
         {
@@ -642,6 +652,7 @@ namespace
         {
             return;
         }
+        clampCell(g);
         Cell& at = cell();
         const Item* from = itemAt(g, at.col, at.row);
         int c = at.col;
@@ -667,19 +678,19 @@ namespace
     {
         struct Name { const char* id; const char* de; const char* en; };
         static const Name names[] = {
-            {"Wings", "Flügel", "Wings"},
-            {"Helmet", "Helm", "Helmet"},
-            {"Shoulder", "Schultern", "Shoulders"},
-            {"Arm", "Arme", "Arms"},
-            {"Hand", "Handschuhe", "Gloves"},
-            {"Chest", "Brust", "Chest"},
-            {"Belt", "Gürtel", "Belt"},
-            {"Leg", "Beine", "Legs"},
-            {"Boot", "Stiefel", "Boots"},
-            {"Ring1", "Ring 1", "Ring 1"},
-            {"Ring2", "Ring 2", "Ring 2"},
-            {"Amulet1", "Amulett", "Amulet"},
-            {"Amulet2", "Amulett 2", "Amulet 2"},
+            {"Wings", L10N("Flügel", "Wings")},
+            {"Helmet", L10N("Helm", "Helmet")},
+            {"Shoulder", L10N("Schultern", "Shoulders")},
+            {"Arm", L10N("Arme", "Arms")},
+            {"Hand", L10N("Handschuhe", "Gloves")},
+            {"Chest", L10N("Brust", "Chest")},
+            {"Belt", L10N("Gürtel", "Belt")},
+            {"Leg", L10N("Beine", "Legs")},
+            {"Boot", L10N("Stiefel", "Boots")},
+            {"Ring1", L10N("Ring 1", "Ring 1")},
+            {"Ring2", L10N("Ring 2", "Ring 2")},
+            {"Amulet1", L10N("Amulett", "Amulet")},
+            {"Amulet2", L10N("Amulett 2", "Amulet 2")},
         };
         const std::string key = id.substr(std::string("Equip-Slot-").size());
         for (const Name& n : names)
@@ -694,8 +705,8 @@ namespace
             const int n = std::atoi(key.c_str() + 3);
             if (n > 0)
             {
-                return std::format("{} {}, {} {}", Lang::tr("Reliquien-Satz", "Relic set"), (n - 1) / 3 + 1,
-                    Lang::tr("Platz", "slot"), (n - 1) % 3 + 1);
+                return Lang::format(Lang::tr("Reliquien-Satz {}, Platz {}", "Relic set {}, slot {}"), (n - 1) / 3 + 1,
+                    (n - 1) % 3 + 1);
             }
         }
         return key;
@@ -726,7 +737,7 @@ namespace
     std::string relicSetLabel(Rml::Element* e)
     {
         const std::string& id = e->GetId();
-        return std::format("{} {}, {}, {}", Lang::tr("Reliquien-Satz", "Relic set"), id.empty() ? 0 : id.back() - '0',
+        return std::format("{}, {}, {}", Lang::format(Lang::tr("Reliquien-Satz {}", "Relic set {}"), id.empty() ? 0 : id.back() - '0'),
             Lang::tr("Schaltfläche", "button"),
             e->IsPseudoClassSet("selected") ? Lang::tr("aktiv", "active") : Lang::tr("nicht aktiv", "not active"));
     }
@@ -770,11 +781,11 @@ namespace
     {
         Slot s;
         s.el = b;
-        s.name = std::format("{} {}", Lang::tr("Waffenplatz", "Weapon slot"), k + 1);
+        s.name = Lang::format(Lang::tr("Waffenplatz {}", "Weapon slot {}"), k + 1);
         const std::string key = withKey ? Bindings::keyOf(std::format("binding_weapon_{}", k + 1)) : std::string();
         if (!key.empty())
         {
-            s.name += std::format(", {} {}", Lang::tr("Taste", "key"), key);
+            s.name += ", " + Lang::format(Lang::tr("Taste {}", "key {}"), key);
         }
         if (b->IsClassSet("active-weapon-slot"))
         {
@@ -834,7 +845,7 @@ namespace
         g_slot = std::clamp(g_slot, 0, static_cast<int>(all.size()) - 1);
         const Slot& s = all[static_cast<size_t>(g_slot)];
         Mouse::moveToElement(s.el);
-        const std::string pos = std::format("{} {} {}", g_slot + 1, Lang::tr("von", "of"), all.size());
+        const std::string pos = Lang::format(Lang::tr("{} von {}", "{} of {}"), g_slot + 1, all.size());
         // While an item is carried the game shows no tooltip but marks the slots that take it ("usable") and those
         // that do not ("unusable"; measured 4.12.2026: a shield does not go beside a two-handed weapon, a two-handed
         // weapon not into a slot with weapon and shield).
@@ -902,8 +913,7 @@ namespace
 
     std::string countText(size_t n)
     {
-        return n == 1 ? std::string(Lang::tr("1 Gegenstand", "1 item"))
-                      : std::format("{} {}", n, Lang::tr("Gegenstände", "items"));
+        return Lang::format(Lang::plural(static_cast<long long>(n), "{} Gegenstand", "{} item", "{} Gegenstände", "{} items"), n);
     }
 
     // ---- Areas -------------------------------------------------------------------------------------------------
@@ -929,9 +939,7 @@ namespace
             Grid g;
             if (readGrid(g))
             {
-                Cell& at = cell();
-                at.col = std::clamp(at.col, 0, g.cols - 1);
-                at.row = std::clamp(at.row, 0, g.rows - 1);
+                clampCell(g);
                 Speech::say(countText(g.items.size()), false, "area");
                 sayCell(g);
             }
@@ -1000,6 +1008,11 @@ namespace
     Cell g_fromCell;
     int g_fromSlot = 0;
     int g_clickFrames = 0;       // frames until a click the pointer was moved for (it has to arrive first)
+    // Enter while carrying onto a filled slot that takes the item: the game swaps them. With the same picture the
+    // carried picture does not change, so this counts down and then says the swap; the name of the item now
+    // carried is not known then (never learnt as a weapon name).
+    int g_swapCheckFrames = 0;
+    bool g_carriedNameKnown = true;
 
     // At a trader a put-down item may have been sold: "put down" waits a moment for the gold to change.
     int g_putDownFrames = 0;
@@ -1190,7 +1203,7 @@ namespace
         }
         if (d == visibleDocument("trader_items"))
         {
-            return std::format("{}, {}", traderName(), Lang::tr("Ware", "goods"));
+            return Lang::format(Lang::tr("{}, Ware", "{}, goods"), traderName());
         }
         return Lang::tr("Spielertruhe", "Player chest");
     }
@@ -1270,7 +1283,8 @@ namespace
                 continue;
             }
             slotChanged = true;
-            const std::string name = (carried || g_carrying) ? g_carriedName : g_padCrossFrames > 0 ? g_padCrossName : std::string();
+            const std::string name = (carried || g_carrying) ? (g_carriedNameKnown ? g_carriedName : std::string())
+                                     : g_padCrossFrames > 0 ? g_padCrossName : std::string();
             if (!all[i].el->IsClassSet("hudSlot") || name.empty())
             {
                 continue;
@@ -1328,20 +1342,20 @@ namespace
                 std::string text;
                 if (now[i].second.empty())
                 {
-                    text = std::format("{}: {}", slot, Lang::tr("jetzt leer", "empty now"));
+                    text = Lang::format(Lang::tr("{}: jetzt leer", "{}: empty now"), slot);
                 }
                 else if (g_padCrossFrames > 0 && !g_padCrossName.empty())
                 {
-                    text = std::format("{}: {}, {}", Lang::tr("Angelegt", "Equipped"), g_padCrossName, slot);
+                    text = Lang::format(Lang::tr("Angelegt: {}, {}", "Equipped: {}, {}"), g_padCrossName, slot);
                 }
                 else
                 {
-                    text = std::format("{}: {}", Lang::tr("Angelegt", "Equipped"), slot);
+                    text = Lang::format(Lang::tr("Angelegt: {}", "Equipped: {}"), slot);
                 }
                 // A weapon slot holds one or two items (weapon and shield): what it holds now.
                 if (!now[i].second.empty() && all[i].el->IsClassSet("hudSlot"))
                 {
-                    text += std::format(", {} {}", Lang::tr("jetzt", "now"), Weapons::contents(numberAtEnd(now[i].first)));
+                    text += ", " + Lang::format(Lang::tr("jetzt {}", "now {}"), Weapons::contents(numberAtEnd(now[i].first)));
                 }
                 LOG("Inventory: slot {} changed: {}", now[i].first, text);
                 Speech::say(text, true, "item");
@@ -1572,7 +1586,7 @@ namespace
         case PadKind::Potion:
         {
             area = Lang::tr("Trankplätze", "Potion slots");
-            place = std::format("{} {}", Lang::tr("Trankplatz", "Potion slot"), numberAtEnd(sel.el->GetId()) + 1);
+            place = Lang::format(Lang::tr("Trankplatz {}", "Potion slot {}"), numberAtEnd(sel.el->GetId()) + 1);
             if (sel.el->IsPseudoClassSet("selected"))
             {
                 place += Lang::tr(", gewählt", ", chosen");
@@ -1583,7 +1597,8 @@ namespace
                 const std::string n = c && c->IsClassSet("stack-count") ? Rmlx::text(c) : std::string();
                 if (!n.empty())
                 {
-                    lines.insert(lines.begin() + 1, std::format("{} {}", n, Lang::tr("Stück", "pieces")));
+                    lines.insert(lines.begin() + 1,
+                        Lang::format(Lang::plural(std::atoll(n.c_str()), "{} Stück", "{} piece", "{} Stück", "{} pieces"), n));
                     break;
                 }
             }
@@ -1692,19 +1707,31 @@ namespace
             const std::string picture = carriedPicture();
             if (!picture.empty() && !g_carriedPicture.empty() && picture != g_carriedPicture)
             {
+                g_swapCheckFrames = 0;
                 const std::string before = g_carriedName;
                 g_carriedName = nameOfPicture(picture);
+                g_carriedNameKnown = !g_carriedName.empty();
                 g_carriedPicture = picture;
                 LOG("Inventory: swapped '{}' for '{}'", before, g_carriedName);
-                Speech::say(std::format("{}: {}. {}: {}", Lang::tr("Abgelegt", "Put down"), before,
-                    Lang::tr("Aufgenommen", "Taken"), g_carriedName), true, "item");
+                Speech::say(Lang::format(Lang::tr("Abgelegt: {}. Aufgenommen: {}", "Put down: {}. Taken: {}"), before,
+                    g_carriedName), true, "item");
             }
             else if (!picture.empty())
             {
                 g_carriedPicture = picture;
+                if (g_swapCheckFrames > 0 && --g_swapCheckFrames == 0)
+                {
+                    const std::string before = g_carriedName;
+                    g_carriedName = Lang::tr("Gegenstand aus dem Platz", "the item from the slot");
+                    g_carriedNameKnown = false;
+                    LOG("Inventory: swapped '{}' for an item of the same picture", before);
+                    Speech::say(Lang::format(Lang::tr("Abgelegt: {}. Aufgenommen: {}", "Put down: {}. Taken: {}"), before,
+                        g_carriedName), true, "item");
+                }
             }
             return;
         }
+        g_swapCheckFrames = 0;
         if (now == g_carrying)
         {
             return;
@@ -1714,6 +1741,7 @@ namespace
         if (now)
         {
             g_carriedName = g_lastName;
+            g_carriedNameKnown = true;
             if (const std::string art = Smith::carriedArtName(); !art.empty())
             {
                 g_carriedName = art;   // a forge art of the blacksmith, not the item last said
@@ -1725,7 +1753,7 @@ namespace
             g_watch.stop();
             cancelCompare();
             LOG("Inventory: carrying '{}'", g_carriedName);
-            Speech::say(std::format("{}: {}", Lang::tr("Aufgenommen", "Taken"), g_carriedName), true, "item");
+            Speech::say(Lang::format(Lang::tr("Aufgenommen: {}", "Taken: {}"), g_carriedName), true, "item");
         }
         else if (g_lastName = g_carriedName; atTrader())   // it lies under the pointer now
         {
@@ -1734,7 +1762,7 @@ namespace
         }
         else
         {
-            std::string text = std::format("{}: {}", Lang::tr("Abgelegt", "Put down"), g_carriedName);
+            std::string text = Lang::format(Lang::tr("Abgelegt: {}", "Put down: {}"), g_carriedName);
             // Into a weapon slot (keyboard): what the slot holds now, one item or two.
             if (g_area == Equipment && World::inputDevice() != 1)
             {
@@ -1742,13 +1770,19 @@ namespace
                 if (g_slot >= 0 && g_slot < static_cast<int>(all.size()) && all[static_cast<size_t>(g_slot)].el->IsClassSet("hudSlot"))
                 {
                     const int k = numberAtEnd(all[static_cast<size_t>(g_slot)].el->GetId());
-                    text += std::format(", {} {}, {} {}", Lang::tr("Waffenplatz", "Weapon slot"), k + 1, Lang::tr("jetzt", "now"),
+                    text += ", " + Lang::format(Lang::tr("Waffenplatz {}, jetzt {}", "Weapon slot {}, now {}"), k + 1,
                         Weapons::contents(k));
                 }
             }
             LOG("Inventory: put down '{}'", g_carriedName);
             Speech::say(text, true, "item");
         }
+    }
+
+    // An amount of gold as it is said: "120 Gold".
+    std::string goldText(long long n)
+    {
+        return Lang::format(Lang::plural(n, "{} Gold", "{} Gold", "{} Gold", "{} Gold"), n);
     }
 
     // The trader: what a sale or purchase did to the gold, and the buy button once an item of his is selected.
@@ -1769,9 +1803,9 @@ namespace
             const std::string name = g_putDownFrames > 0 ? g_putDownName : g_lastName;
             g_putDownFrames = 0;
             LOG("Inventory: gold {} -> {} ('{}')", g_gold, now, name);
-            Speech::say(std::format("{}: {}, {} Gold, {} {} Gold",
-                sold ? Lang::tr("Verkauft", "Sold") : Lang::tr("Gekauft", "Bought"), name, diff,
-                Lang::tr("jetzt", "now"), now), true, "trade");
+            Speech::say(Lang::format(sold ? Lang::tr("Verkauft: {}, {}, jetzt {}", "Sold: {}, {}, now {}")
+                                          : Lang::tr("Gekauft: {}, {}, jetzt {}", "Bought: {}, {}, now {}"),
+                name, goldText(diff), goldText(now)), true, "trade");
         }
         if (now >= 0)
         {
@@ -1780,7 +1814,7 @@ namespace
         if (g_putDownFrames > 0 && --g_putDownFrames == 0)
         {
             LOG("Inventory: put down '{}'", g_putDownName);
-            Speech::say(std::format("{}: {}", Lang::tr("Abgelegt", "Put down"), g_putDownName), true, "item");
+            Speech::say(Lang::format(Lang::tr("Abgelegt: {}", "Put down: {}"), g_putDownName), true, "item");
         }
         Rml::ElementDocument* d = visibleDocument("trader_items");
         Rml::Element* buy = d ? d->GetElementById("buy-button") : nullptr;
@@ -1790,8 +1824,8 @@ namespace
             Rml::Element* price = d->GetElementById("price-value");
             const std::string p = price ? Rmlx::text(price) : std::string();
             LOG("Inventory: buy button for '{}', price '{}'", g_lastName, p);
-            Speech::say(std::format("{}: {}, {} {} Gold, {}", Lang::tr("Ausgewählt", "Selected"), g_lastName,
-                Lang::tr("Kaufen für", "buy for"), p, Lang::tr("Leertaste kauft", "Space buys")), true, "trade");
+            Speech::say(Lang::format(Lang::tr("Ausgewählt: {}, Kaufen für {} Gold, Leertaste kauft",
+                "Selected: {}, buy for {} Gold, Space buys"), g_lastName, p), true, "trade");
         }
         g_buyShown = shown;
     }
@@ -1813,21 +1847,41 @@ namespace
 
     void putBack()
     {
-        g_area = g_fromArea;
-        g_slot = g_fromSlot;
-        Grid g;
-        if ((g_area == Backpack || g_area == Trader) && readGrid(g))
+        // Only where the pointer can be brought back: a click on whatever lies under it would put the item there.
+        bool moved = false;
+        const bool there = available(g_fromArea);
+        if (there && (g_fromArea == Backpack || g_fromArea == Trader))
         {
-            cell() = g_fromCell;
-            Mouse::moveToUi(g.x + (g_fromCell.col + 0.5f) * g.cell, g.y + (g_fromCell.row + 0.5f) * g.cell);
+            const Area keep = g_area;
+            g_area = g_fromArea;
+            Grid g;
+            if (readGrid(g))
+            {
+                cell() = g_fromCell;
+                Mouse::moveToUi(g.x + (g_fromCell.col + 0.5f) * g.cell, g.y + (g_fromCell.row + 0.5f) * g.cell);
+                moved = true;
+            }
+            else
+            {
+                g_area = keep;
+            }
         }
-        else if (g_area == Equipment)
+        else if (there && g_fromArea == Equipment)
         {
             const std::vector<Slot> all = slots();
-            if (g_slot >= 0 && g_slot < static_cast<int>(all.size()))
+            if (g_fromSlot >= 0 && g_fromSlot < static_cast<int>(all.size()))
             {
-                Mouse::moveToElement(all[static_cast<size_t>(g_slot)].el);
+                g_area = Equipment;
+                g_slot = g_fromSlot;
+                Mouse::moveToElement(all[static_cast<size_t>(g_fromSlot)].el);
+                moved = true;
             }
+        }
+        if (!moved)
+        {
+            Speech::say(Lang::tr("Zurücklegen geht hier nicht, bitte selbst ablegen", "Cannot put it back from here, put it down yourself"),
+                true, "item");
+            return;
         }
         g_clickFrames = 3;
     }
@@ -2067,6 +2121,12 @@ void Inventory::frame()
         g_putDownFrames = 0;
         g_gold = -1;
         g_buyShown = false;
+        // The slots are read afresh at the next opening (maybe another hero after loading): no comparison with this
+        // snapshot, and no name of an item chosen just before closing.
+        g_padWornKnown = false;
+        g_padCrossFrames = 0;
+        g_padCrossItem = nullptr;
+        g_carriedName.clear();
         return;
     }
     if (!available(g_area))
@@ -2205,6 +2265,19 @@ void Inventory::frame()
     // Enter clicks, Ctrl+Enter too: at a trader Ctrl and a click on an item of the backpack sell it at once.
     if (Keys::pressed(VK_RETURN))
     {
+        if (g_carrying && g_area == Equipment)
+        {
+            const std::vector<Slot> all = slots();
+            if (g_slot >= 0 && g_slot < static_cast<int>(all.size()))
+            {
+                const Slot& s = all[static_cast<size_t>(g_slot)];
+                const bool filled = s.el->IsClassSet("hudSlot") ? !Weapons::pictures(numberAtEnd(s.el->GetId())).empty() : s.filled;
+                if (s.el->IsClassSet("usable") && filled)
+                {
+                    g_swapCheckFrames = 12;
+                }
+            }
+        }
         Mouse::click(0);
         const Cell& at = cell();
         LOG("Inventory: {}click ({})", Keys::ctrl() ? "Ctrl+" : "",

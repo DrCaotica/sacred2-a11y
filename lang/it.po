@@ -1,0 +1,3365 @@
+# Sacred2A11y: the mod's texts in "it". Key: the English text (msgid); "# de:" is the German.
+# Placeholders like {} or {0} must stay. Made by tools/i18n.py update; translations are kept.
+
+#: a11y.cpp:70
+# de: Dump geschrieben
+msgid "Dump written"
+msgstr "Dump scritto"
+
+#: a11y.cpp:175
+# de: Sacred 2 Barrierefreiheit geladen
+msgid "Sacred 2 accessibility loaded"
+msgstr "Accessibilità di Sacred 2 caricata"
+
+#: attributes.cpp:90
+# de: Physisch
+msgid "Physical"
+msgstr "Fisico"
+
+#: attributes.cpp:91
+# de: Feuer
+msgid "Fire"
+msgstr "Fuoco"
+
+#: attributes.cpp:92
+# de: Eis
+msgid "Ice"
+msgstr "Ghiaccio"
+
+#: attributes.cpp:93
+# de: Magie
+msgid "Magic"
+msgstr "Magico"
+
+#: attributes.cpp:94
+# de: Gift
+msgid "Poison"
+msgstr "Veleno"
+
+#: attributes.cpp:118 attributes.cpp:477 menu.cpp:293
+# de: Attribute
+# de: Charakterwerte
+msgid "Attributes"
+msgstr "Attributi"
+
+#: attributes.cpp:138 attributes.cpp:300
+# de: , steigerbar
+msgid ", can be raised"
+msgstr ", aumentabile"
+
+#: attributes.cpp:146
+# de: Schaden und Rüstung
+msgid "Damage and armour"
+msgstr "Danno e corazza"
+
+#: attributes.cpp:147
+# de: Schaden
+msgid "Damage"
+msgstr "Danno"
+
+#: attributes.cpp:148 menu.cpp:243
+# de: Rüstung
+msgid "Armour"
+msgstr "Corazza"
+
+#: attributes.cpp:168
+# de: Charakterstatistik
+msgid "Character statistics"
+msgstr "Statistiche del personaggio"
+
+#: attributes.cpp:188 attributes.cpp:293 horsetrader.cpp:107
+# de: Stufe {}
+# de: Level {}
+msgid "level {}"
+msgstr "livello {}"
+
+#: attributes.cpp:196 menu.cpp:470
+# de: Schaden {}
+msgid "Damage {}"
+msgstr "Danno {}"
+
+#: attributes.cpp:197
+# de: Rüstung {}
+msgid "Armour {}"
+msgstr "Corazza {}"
+
+#: attributes.cpp:208
+# de: bereits erlernt
+msgid "learned already"
+msgstr "già appresa"
+
+#: attributes.cpp:217
+# de: lernbar
+msgid "can be learned"
+msgstr "apprendibile"
+
+#: attributes.cpp:221
+# de: nicht lernbar
+msgid "cannot be learned"
+msgstr "non apprendibile"
+
+#: attributes.cpp:267
+# de: Erlernte Fertigkeiten
+msgid "Learned skills"
+msgstr "Abilità apprese"
+
+#: attributes.cpp:280
+# de: Platz {} von {}
+msgid "slot {} of {}"
+msgstr "slot {} di {}"
+
+#: attributes.cpp:284
+# de: Gesperrt, ab Stufe {}, {}
+msgid "Locked, from level {}, {}"
+msgstr "Bloccato, dal livello {}, {}"
+
+#: attributes.cpp:308
+# de: Freier Platz, {}
+msgid "Free slot, {}"
+msgstr "Slot libero, {}"
+
+#: attributes.cpp:333
+# de: Fertigkeit {} von {}
+msgid "Skill {} of {}"
+msgstr "Abilità {} di {}"
+
+#: attributes.cpp:477
+# de: Fertigkeiten
+msgid "Skills"
+msgstr "Abilità"
+
+#: attributes.cpp:571
+# de: Nächster Gegner, Schaltfläche
+msgid "Next enemy, button"
+msgstr "Nemico successivo, pulsante"
+
+#: attributes.cpp:572
+# de: Voriger Gegner, Schaltfläche
+msgid "Previous enemy, button"
+msgstr "Nemico precedente, pulsante"
+
+#: attributes.cpp:575
+# de: . Gezeigt: {}, Stufe {}
+msgid ". Shown: {}, level {}"
+msgstr ". Mostrato: {}, livello {}"
+
+#: attributes.cpp:680 menu.cpp:893
+# de: Stufe {}
+msgid "Level {}"
+msgstr "Livello {}"
+
+#: attributes.cpp:684
+# de: Erfahrung {}
+msgid "Experience {}"
+msgstr "Esperienza {}"
+
+#: attributes.cpp:688
+# de: noch {} bis Stufe {}
+msgid "another {} to level {}"
+msgstr "ancora {} al livello {}"
+
+#: attributes.cpp:692
+# de: Gold {}
+msgid "Gold {}"
+msgstr "Oro {}"
+
+#: attributes.cpp:695
+# de: Werte des Helden nicht lesbar
+msgid "The hero's values cannot be read"
+msgstr "Impossibile leggere i valori dell'eroe"
+
+#: bindings.cpp:86
+# de: Kampfkünste
+msgid "combat arts"
+msgstr "arti di combattimento"
+
+#: bindings.cpp:87
+# de: Inventar
+msgid "inventory"
+msgstr "inventario"
+
+#: bindings.cpp:88
+# de: Logbuch
+msgid "log book"
+msgstr "registro missioni"
+
+#: bindings.cpp:89
+# de: Weltkarte
+msgid "world map"
+msgstr "mappa del mondo"
+
+#: bindings.cpp:90
+# de: Charakterwerte
+msgid "attributes"
+msgstr "attributi"
+
+#: bindings.cpp:91
+# de: Minikarte
+msgid "minimap"
+msgstr "minimappa"
+
+#: bindings.cpp:92
+# de: Heiltrank
+msgid "healing potion"
+msgstr "pozione guaritrice"
+
+#: bindings.cpp:93
+# de: Göttliche Gabe
+msgid "divine gift"
+msgstr "incantesimo divino"
+
+#: bindings.cpp:94
+# de: Aufsammeln
+msgid "collect"
+msgstr "raccogli"
+
+#: bindings.cpp:95
+# de: Vasallen Reichweite ändern
+msgid "toggle minion range"
+msgstr "cambia raggio dei minion"
+
+#: bindings.cpp:96
+# de: Vasallen Angriffsmodus ändern
+msgid "toggle minion attack mode"
+msgstr "cambia modalità d'attacco dei minion"
+
+#: bindings.cpp:97
+# de: Befehlsstatus der Vasallen anzeigen
+msgid "show minion order status"
+msgstr "mostra lo stato degli ordini dei minion"
+
+#: clicks.cpp:227
+# de: {} ist im Haus, erst hineingehen
+msgid "{} is in the house, go in first"
+msgstr "{} è nella casa, prima entra"
+
+#: clicks.cpp:228
+# de: {} ist draußen, erst aus dem Haus gehen
+msgid "{} is outside, leave the house first"
+msgstr "{} è fuori, prima esci dalla casa"
+
+#: clicks.cpp:294 clicks.cpp:420 nearby.cpp:117 prompt.cpp:68
+# de: Gegner
+msgid "Enemy"
+msgstr "Nemico"
+
+#: clicks.cpp:359
+# de: {}: zu weit entfernt oder kein Weg dorthin
+msgid "{}: too far away, or no way there"
+msgstr "{}: troppo lontano, o nessuna strada fin lì"
+
+#: clicks.cpp:481 guide.cpp:325
+# de: Kein Ziel
+msgid "No target"
+msgstr "Nessun bersaglio"
+
+#: clicks.cpp:515
+# de: {} ist im Spiel belegt: {}
+msgid "{} is bound in the game: {}"
+msgstr "{} è assegnato nel gioco: {}"
+
+#: colors.cpp:29
+# de: dunkel{}
+msgid "dark {}"
+msgstr "{} scuro"
+
+#: colors.cpp:30
+# de: hell{}
+msgid "light {}"
+msgstr "{} chiaro"
+
+#: colors.cpp:67
+# de: schwarz
+msgid "black"
+msgstr "nero"
+
+#: colors.cpp:71
+# de: weiß
+msgid "white"
+msgstr "bianco"
+
+#: colors.cpp:72
+# de: hellgrau
+msgid "light grey"
+msgstr "grigio chiaro"
+
+#: colors.cpp:73
+# de: grau
+msgid "grey"
+msgstr "grigio"
+
+#: colors.cpp:74
+# de: dunkelgrau
+msgid "dark grey"
+msgstr "grigio scuro"
+
+#: colors.cpp:82
+# de: dunkelbraun
+msgid "dark brown"
+msgstr "marrone scuro"
+
+#: colors.cpp:83
+# de: braun
+msgid "brown"
+msgstr "marrone"
+
+#: colors.cpp:84 colors.cpp:103
+# de: oliv
+msgid "olive"
+msgstr "oliva"
+
+#: colors.cpp:85
+# de: goldbraun
+msgid "golden brown"
+msgstr "marrone dorato"
+
+#: colors.cpp:89 colors.cpp:104
+# de: hellblond
+msgid "light blond"
+msgstr "biondo chiaro"
+
+#: colors.cpp:89
+# de: blond
+msgid "blond"
+msgstr "biondo"
+
+#: colors.cpp:90
+# de: hellbeige
+msgid "light beige"
+msgstr "beige chiaro"
+
+#: colors.cpp:90
+# de: beige
+msgid "beige"
+msgstr "beige"
+
+#: colors.cpp:94
+# de: dunkelblond
+msgid "dark blond"
+msgstr "biondo scuro"
+
+#: colors.cpp:94
+# de: hellbraun
+msgid "light brown"
+msgstr "marrone chiaro"
+
+#: colors.cpp:95
+# de: orange
+msgid "orange"
+msgstr "arancione"
+
+#: colors.cpp:97
+# de: goldblond
+msgid "golden blond"
+msgstr "biondo dorato"
+
+#: colors.cpp:97
+# de: goldgelb
+msgid "golden yellow"
+msgstr "giallo oro"
+
+#: colors.cpp:105
+# de: gelb
+msgid "yellow"
+msgstr "giallo"
+
+#: colors.cpp:109
+# de: graugrün
+msgid "grey green"
+msgstr "verde grigio"
+
+#: colors.cpp:109
+# de: grün
+msgid "green"
+msgstr "verde"
+
+#: colors.cpp:113
+# de: türkis
+msgid "turquoise"
+msgstr "turchese"
+
+#: colors.cpp:117
+# de: graublau
+msgid "grey blue"
+msgstr "blu grigio"
+
+#: colors.cpp:117
+# de: blau
+msgid "blue"
+msgstr "blu"
+
+#: colors.cpp:121
+# de: violett
+msgid "violet"
+msgstr "viola"
+
+#: colors.cpp:125
+# de: pink
+msgid "pink"
+msgstr "rosa"
+
+#: colors.cpp:125
+# de: purpur
+msgid "purple"
+msgstr "porpora"
+
+#: colors.cpp:129
+# de: rot
+msgid "red"
+msgstr "rosso"
+
+#: combatarts.cpp:146
+# de: Aspekt {}
+msgid "Aspect {}"
+msgstr "Specialità {}"
+
+#: combatarts.cpp:154 combatarts.cpp:212 combatarts.cpp:394 combomaster.cpp:251
+# de: {} von {}
+msgid "{} of {}"
+msgstr "{} di {}"
+
+#: combatarts.cpp:164
+# de: {} Kampfkunst | {} Kampfkünste
+msgid "{} combat art"
+msgid_plural "{} combat arts"
+msgstr[0] "{} arte di combattimento"
+msgstr[1] "{} arti di combattimento"
+
+#: combatarts.cpp:192
+# de: Keine Kampfkünste
+msgid "No combat arts"
+msgstr "Nessuna arte di combattimento"
+
+#: combatarts.cpp:201
+# de: , Stufe {}
+msgid ", level {}"
+msgstr ", livello {}"
+
+#: combatarts.cpp:205
+# de: , nicht erlernt
+msgid ", not learned"
+msgstr ", non appresa"
+
+#: combatarts.cpp:209
+# de: , {} Modifikation | , {} Modifikationen
+msgid ", {} modification"
+msgid_plural ", {} modifications"
+msgstr[0] ", {} modifica"
+msgstr[1] ", {} modifiche"
+
+#: combatarts.cpp:238
+# de: Modifikation, zweite Stufe, {}
+msgid "Modification, second tier, {}"
+msgstr "Modifica, secondo grado, {}"
+
+#: combatarts.cpp:239
+# de: Modifikation, dritte Stufe, {}
+msgid "Modification, third tier, {}"
+msgstr "Modifica, terzo grado, {}"
+
+#: combatarts.cpp:240
+# de: Modifikation, erste Stufe, {}
+msgid "Modification, first tier, {}"
+msgstr "Modifica, primo grado, {}"
+
+#: combatarts.cpp:242
+# de: oberer Pfad
+msgid "upper path"
+msgstr "percorso superiore"
+
+#: combatarts.cpp:242
+# de: unterer Pfad
+msgid "lower path"
+msgstr "percorso inferiore"
+
+#: combatarts.cpp:288
+# de: {}, Platz {}
+msgid "{}, slot {}"
+msgstr "{}, slot {}"
+
+#: combatarts.cpp:292 combatarts.cpp:325 inventory.cpp:796
+# de: , gesperrt
+msgid ", locked"
+msgstr ", bloccato"
+
+#: combatarts.cpp:297 combatarts.cpp:339 inventory.cpp:871
+# de: , leer
+msgid ", empty"
+msgstr ", vuoto"
+
+#: combatarts.cpp:307
+# de: Kombo {}
+msgid "Combo {}"
+msgstr "Combo {}"
+
+#: combatarts.cpp:316
+# de: , Taste {}
+msgid ", key {}"
+msgstr ", tasto {}"
+
+#: combatarts.cpp:342 inventory.cpp:859 inventory.cpp:1667 smith.cpp:169
+# de: , passt
+msgid ", fits"
+msgstr ", adatto"
+
+#: combatarts.cpp:361
+# de: Schnellplatz {}
+msgid "Quick slot {}"
+msgstr "Slot rapido {}"
+
+#: combatarts.cpp:371
+# de: Buff-Platz {}
+msgid "Buff slot {}"
+msgstr "Slot aura {}"
+
+#: combatarts.cpp:388
+# de: Nichts da
+msgid "Nothing there"
+msgstr "Niente qui"
+
+#: combatarts.cpp:417
+# de: Kombos, Bearbeitung offen
+msgid "Combos, editing"
+msgstr "Combo, modifica aperta"
+
+#: combatarts.cpp:417
+# de: Kombos
+msgid "Combos"
+msgstr "Combo"
+
+#: combatarts.cpp:422
+# de: Schnellplätze, {} Platz | Schnellplätze, {} Plätze
+msgid "Quick slots, {} slot"
+msgid_plural "Quick slots, {} slots"
+msgstr[0] "Slot rapidi, {} slot"
+msgstr[1] "Slot rapidi, {} slot"
+
+#: combatarts.cpp:443 inventory.cpp:1756
+# de: Aufgenommen: {}
+msgid "Taken: {}"
+msgstr "Preso: {}"
+
+#: combatarts.cpp:447 inventory.cpp:1765 inventory.cpp:1817
+# de: Abgelegt: {}
+msgid "Put down: {}"
+msgstr "Posato: {}"
+
+#: combatarts.cpp:508
+# de: {}: Plätze offen, links von den Kombos
+msgid "{}: slots open, left of the combos"
+msgstr "{}: slot aperti, a sinistra delle combo"
+
+#: combatarts.cpp:509
+# de: Plätze der Kombo geschlossen
+msgid "the combo's slots closed"
+msgstr "slot della combo chiusi"
+
+#: combomaster.cpp:138
+# de: Runenplatz {} von {}
+msgid "Rune slot {} of {}"
+msgstr "Slot runa {} di {}"
+
+#: combomaster.cpp:142
+# de: Rune
+msgid "rune"
+msgstr "runa"
+
+#: combomaster.cpp:146 inventory.cpp:432 inventory.cpp:645 inventory.cpp:885
+# de: leer
+msgid "empty"
+msgstr "vuoto"
+
+#: combomaster.cpp:153
+# de: Klasse
+msgid "Class"
+msgstr "Classe"
+
+#: combomaster.cpp:154
+# de: Aspekt
+msgid "Aspect"
+msgstr "Specialità"
+
+#: combomaster.cpp:155
+# de: Kampfkunst
+msgid "Combat art"
+msgstr "Arte di combattimento"
+
+#: combomaster.cpp:179
+# de: Kaufen: erst eine Rune in einen Runenplatz legen
+msgid "Buy: first put a rune into a rune slot"
+msgstr "Acquista: prima metti una runa in uno slot runa"
+
+#: combomaster.cpp:183
+# de: Kaufen: {} für {} Gold
+msgid "Buy: {} for {} Gold"
+msgstr "Acquista: {} per {} oro"
+
+#: combomaster.cpp:184
+# de: {} Rune gegeben | {} Runen gegeben
+msgid "{} rune given"
+msgid_plural "{} runes given"
+msgstr[0] "{} runa data"
+msgstr[1] "{} rune date"
+
+#: combomaster.cpp:188 horsetrader.cpp:189 smith.cpp:242
+# de: , zu teuer
+msgid ", too expensive"
+msgstr ", troppo cara"
+
+#: combomaster.cpp:197
+# de: Runentausch verlassen
+msgid "leave the rune exchange"
+msgstr "esci dallo scambio di rune"
+
+#: combomaster.cpp:213
+# de: Kreuz nimmt sie zurück
+msgid "Cross takes it back"
+msgstr "Croce la riprende"
+
+#: combomaster.cpp:213
+# de: Enter nimmt sie zurück
+msgid "Enter takes it back"
+msgstr "Enter la riprende"
+
+#: combomaster.cpp:217
+# de: Kreuz legt die getragene Rune hinein
+msgid "Cross puts the carried rune in"
+msgstr "Croce inserisce la runa che hai in mano"
+
+#: combomaster.cpp:218
+# de: Enter legt die getragene Rune hinein
+msgid "Enter puts the carried rune in"
+msgstr "Enter inserisce la runa che hai in mano"
+
+#: combomaster.cpp:220
+# de: Kreuz wechselt in den Rucksack, dort Kreuz auf einer Rune
+msgid "Cross goes to the backpack, Cross on a rune there"
+msgstr "Croce passa allo zaino, lì Croce su una runa"
+
+#: combomaster.cpp:221
+# de: erst im Rucksack eine Rune mit Enter aufnehmen, Tab wechselt dorthin
+msgid "first take a rune in the backpack with Enter, Tab goes there"
+msgstr "prima prendi una runa nello zaino con Enter, Tab ci passa"
+
+#: combomaster.cpp:226
+# de: Pfeil links und rechts wählen
+msgid "Left and Right choose"
+msgstr "Freccia sinistra e destra scelgono"
+
+#: combomaster.cpp:273
+# de: Keine Rune aufgenommen. Mit Tab in den Rucksack, dort Enter auf einer Rune, dann mit Tab zurück und Enter auf dem Runenplatz
+msgid "No rune taken up. Tab to the backpack, Enter on a rune there, then Tab back and Enter on the rune slot"
+msgstr "Nessuna runa presa. Con Tab vai nello zaino, lì Enter su una runa, poi torna con Tab ed Enter sullo slot runa"
+
+#: combomaster.cpp:375
+# de: Gekauft: Rune {}, {} Gold, jetzt {} Gold
+msgid "Bought: rune {}, {} Gold, now {} Gold"
+msgstr "Acquistata: runa {}, {} oro, ora {} oro"
+
+#: combomaster.cpp:443
+# de: Pfeil zurück, Kreuz wählt die vorige
+msgid "arrow back, Cross chooses the previous one"
+msgstr "freccia indietro, Croce sceglie la precedente"
+
+#: combomaster.cpp:444
+# de: Pfeil weiter, Kreuz wählt die nächste
+msgid "arrow on, Cross chooses the next one"
+msgstr "freccia avanti, Croce sceglie la successiva"
+
+#: combomaster.cpp:462 combomaster.cpp:519 inventory.cpp:1414 menu.cpp:301
+# de: Runentausch
+msgid "Rune exchange"
+msgstr "Scambio di rune"
+
+#: combomaster.cpp:520
+# de: Bis zu vier eigene Runen in die Runenplätze legen, die gewünschte Rune nach Klasse, Aspekt und Kampfkunst wählen, dann kaufen; je mehr Runen, desto billiger
+msgid "Put up to four runes of your own into the rune slots, choose the rune you want by class, aspect and combat art, then buy; the more runes, the cheaper"
+msgstr "Metti fino a quattro rune tue negli slot runa, scegli la runa che vuoi per classe, specialità e arte di combattimento, poi acquista; più rune metti, meno costa"
+
+#: combomaster.cpp:522
+# de: L1 und R1 wechseln zwischen Inventar, Kaufen und Runentausch
+msgid "L1 and R1 switch between inventory, buying and the rune exchange"
+msgstr "L1 e R1 passano tra inventario, acquisto e scambio di rune"
+
+#: combomaster.cpp:523
+# de: Tab wechselt zwischen Rucksack und Runentausch
+msgid "Tab switches between backpack and rune exchange"
+msgstr "Tab passa tra zaino e scambio di rune"
+
+#: directions.cpp:32
+# de: vorn
+msgid "ahead"
+msgstr "davanti"
+
+#: directions.cpp:33
+# de: rechts vorn
+msgid "ahead right"
+msgstr "davanti a destra"
+
+#: directions.cpp:34
+# de: rechts
+msgid "right"
+msgstr "destra"
+
+#: directions.cpp:35
+# de: rechts hinten
+msgid "behind right"
+msgstr "dietro a destra"
+
+#: directions.cpp:36
+# de: hinten
+msgid "behind"
+msgstr "dietro"
+
+#: directions.cpp:37
+# de: links hinten
+msgid "behind left"
+msgstr "dietro a sinistra"
+
+#: directions.cpp:38
+# de: links
+msgid "left"
+msgstr "sinistra"
+
+#: directions.cpp:39
+# de: links vorn
+msgid "ahead left"
+msgstr "davanti a sinistra"
+
+#: directions.cpp:44
+# de: Norden
+msgid "north"
+msgstr "nord"
+
+#: directions.cpp:45
+# de: Nordosten
+msgid "north-east"
+msgstr "nordest"
+
+#: directions.cpp:46
+# de: Osten
+msgid "east"
+msgstr "est"
+
+#: directions.cpp:47
+# de: Südosten
+msgid "south-east"
+msgstr "sudest"
+
+#: directions.cpp:48
+# de: Süden
+msgid "south"
+msgstr "sud"
+
+#: directions.cpp:49
+# de: Südwesten
+msgid "south-west"
+msgstr "sudovest"
+
+#: directions.cpp:50
+# de: Westen
+msgid "west"
+msgstr "ovest"
+
+#: directions.cpp:51
+# de: Nordwesten
+msgid "north-west"
+msgstr "nordovest"
+
+#: directions.cpp:97
+# de: hier
+msgid "here"
+msgstr "qui"
+
+#: directions.cpp:101
+# de: {} Kilometer
+msgid "{} kilometres"
+msgstr "{} chilometri"
+
+#: directions.cpp:105
+# de: {} Meter | {} Meter
+msgid "{} metre"
+msgid_plural "{} metres"
+msgstr[0] "{} metro"
+msgstr[1] "{} metri"
+
+#: explore.cpp:431
+# de: Ein Teil ist nicht erreichbar, übersprungen
+msgid "A part cannot be reached, skipped"
+msgstr "Una parte non è raggiungibile, saltata"
+
+#: explore.cpp:515
+# de: ein Ausgang
+msgid "one way out"
+msgstr "un'uscita"
+
+#: explore.cpp:516
+# de: {} Ausgang | {} Ausgänge
+msgid "{} way out"
+msgid_plural "{} ways out"
+msgstr[0] "{} uscita"
+msgstr[1] "{} uscite"
+
+#: explore.cpp:530 explore.cpp:1211
+# de: Höhle schon erkundet
+msgid "Cave already explored"
+msgstr "Caverna già esplorata"
+
+#: explore.cpp:536 explore.cpp:1216
+# de: Erkundung: {} Prozent erkundet | Erkundung: {} Prozent erkundet
+msgid "Exploration: {} percent explored"
+msgid_plural "Exploration: {} percent explored"
+msgstr[0] "Esplorazione: {} per cento esplorato"
+msgstr[1] "Esplorazione: {} per cento esplorato"
+
+#: explore.cpp:540
+# de: Erkundung: Höhle
+msgid "Exploration: cave"
+msgstr "Esplorazione: caverna"
+
+#: explore.cpp:547
+# de: {} Ebene | {} Ebenen
+msgid "{} level"
+msgid_plural "{} levels"
+msgstr[0] "{} piano"
+msgstr[1] "{} piani"
+
+#: explore.cpp:684
+# de: Erkundung an
+msgid "Exploration on"
+msgstr "Esplorazione attiva"
+
+#: explore.cpp:684
+# de: Erkundung aus
+msgid "Exploration off"
+msgstr "Esplorazione disattivata"
+
+#: explore.cpp:745 worldmap.cpp:88
+# de: Boss
+msgid "boss"
+msgstr "boss"
+
+#: explore.cpp:752
+# de: Boss in der Nähe: {}, {}
+msgid "Boss nearby: {}, {}"
+msgstr "Boss nelle vicinanze: {}, {}"
+
+#: explore.cpp:834
+# de: Alles erkundet. Jetzt zum Boss: {}
+msgid "All explored. Now to the boss: {}"
+msgstr "Tutto esplorato. Ora dal boss: {}"
+
+#: explore.cpp:859 explore.cpp:932 explore.cpp:1124
+# de: Durchgang
+msgid "passage"
+msgstr "passaggio"
+
+#: explore.cpp:904
+# de: Alles erkundet. Zum zweiten Ausgang
+msgid "All explored. To the second way out"
+msgstr "Tutto esplorato. Alla seconda uscita"
+
+#: explore.cpp:905
+# de: Alles erkundet. Zurück zum Ausgang
+msgid "All explored. Back to the way out"
+msgstr "Tutto esplorato. Torna all'uscita"
+
+#: explore.cpp:912
+# de: , auf einer anderen Ebene
+msgid ", on another level"
+msgstr ", su un altro piano"
+
+#: explore.cpp:921
+# de: Alles erkundet. Zurück zum Eingang
+msgid "All explored. Back to the way in"
+msgstr "Tutto esplorato. Torna all'ingresso"
+
+#: explore.cpp:926
+# de: Alles erkundet. Die Mod kennt keinen Ausgang
+msgid "All explored. The mod knows no way out"
+msgstr "Tutto esplorato. La mod non conosce nessuna uscita"
+
+#: explore.cpp:938
+# de: Ausgang
+msgid "way out"
+msgstr "uscita"
+
+#: explore.cpp:951
+# de: Eingang der Höhle
+msgid "the cave's way in"
+msgstr "ingresso della caverna"
+
+#: explore.cpp:1067 explore.cpp:1092
+# de: Erkundung
+msgid "exploration"
+msgstr "esplorazione"
+
+#: explore.cpp:1118
+# de: Diese Ebene ist erkundet. Weiter zur nächsten Ebene
+msgid "This level is explored. On to the next level"
+msgstr "Questo piano è esplorato. Avanti al piano successivo"
+
+#: explore.cpp:1119
+# de: Dieser Teil ist erkundet. Weiter zum nächsten Teil
+msgid "This part is explored. On to the next part"
+msgstr "Questa parte è esplorata. Avanti alla parte successiva"
+
+#: explore.cpp:1181
+# de: Erkundung pausiert
+msgid "Exploration paused"
+msgstr "Esplorazione in pausa"
+
+#: explore.cpp:1198
+# de: Erkundung pausiert, {} Prozent erkundet | Erkundung pausiert, {} Prozent erkundet
+msgid "Exploration paused, {} percent explored"
+msgid_plural "Exploration paused, {} percent explored"
+msgstr[0] "Esplorazione in pausa, {} per cento esplorato"
+msgstr[1] "Esplorazione in pausa, {} per cento esplorato"
+
+#: explore.cpp:1203
+# de: Alles erkundet. Boss: {}
+msgid "All explored. Boss: {}"
+msgstr "Tutto esplorato. Boss: {}"
+
+#: explore.cpp:1212
+# de: Alles erkundet
+msgid "All explored"
+msgstr "Tutto esplorato"
+
+#: explore.cpp:1237
+# de: Ausgang: {}
+msgid "Way out: {}"
+msgstr "Uscita: {}"
+
+#: explore.cpp:1241
+# de: Boss: {}
+msgid "Boss: {}"
+msgstr "Boss: {}"
+
+#: explore.cpp:1266 explore.cpp:1426
+# de: Erkundung geht weiter
+msgid "Exploration goes on"
+msgstr "L'esplorazione continua"
+
+#: gamedata.cpp:762 worldmap.cpp:74
+# de: Kombomeister
+msgid "combo master"
+msgstr "maestro delle combo"
+
+#: gamedata.cpp:763 worldmap.cpp:72
+# de: Schmied
+msgid "blacksmith"
+msgstr "fabbro"
+
+#: gamedata.cpp:764
+# de: Goldschmied
+msgid "goldsmith"
+msgstr "orafo"
+
+#: gamedata.cpp:765 worldmap.cpp:75
+# de: Pferdehändler
+msgid "horse trader"
+msgstr "commerciante di cavalli"
+
+#: gamedata.cpp:766 worldmap.cpp:71
+# de: Händler
+msgid "trader"
+msgstr "mercante"
+
+#: guide.cpp:212
+# de: Das Ziel liegt auf einer anderen Ebene, die Mod kennt keinen Durchgang dorthin
+msgid "The target is on another level, the mod knows no passage to it"
+msgstr "Il bersaglio è su un altro piano, la mod non conosce nessun passaggio fin lì"
+
+#: guide.cpp:221
+# de: Das Ziel liegt unter der Erde. Zuerst zum Eingang: {}, dort hineingehen
+msgid "The target is underground. First to the way in: {}, walk into it"
+msgstr "Il bersaglio è sottoterra. Prima all'ingresso: {}, entra lì"
+
+#: guide.cpp:223
+# de: Das Ziel liegt auf einer anderen Ebene. Zuerst zum Ausgang: {}, dort hinausgehen
+msgid "The target is on another level. First to the way out: {}, walk out there"
+msgstr "Il bersaglio è su un altro piano. Prima all'uscita: {}, esci lì"
+
+#: guide.cpp:312 nearby.cpp:219
+# de: {} Meter höher | {} Meter höher
+msgid "{} metre higher"
+msgid_plural "{} metres higher"
+msgstr[0] "{} metro più in alto"
+msgstr[1] "{} metri più in alto"
+
+#: guide.cpp:313 nearby.cpp:220
+# de: {} Meter tiefer | {} Meter tiefer
+msgid "{} metre lower"
+msgid_plural "{} metres lower"
+msgstr[0] "{} metro più in basso"
+msgstr[1] "{} metri più in basso"
+
+#: guide.cpp:333
+# de: Ziel: {}, {}
+msgid "Target: {}, {}"
+msgstr "Bersaglio: {}, {}"
+
+#: guide.cpp:338
+# de: unter der Erde. Eingang: {}
+msgid "underground. Way in: {}"
+msgstr "sottoterra. Ingresso: {}"
+
+#: guide.cpp:339
+# de: auf einer anderen Ebene. Ausgang: {}
+msgid "on another level. Way out: {}"
+msgstr "su un altro piano. Uscita: {}"
+
+#: guide.cpp:344
+# de: , auf einer anderen Ebene, kein Durchgang bekannt
+msgid ", on another level, no passage known"
+msgstr ", su un altro piano, nessun passaggio conosciuto"
+
+#: guide.cpp:354
+# de: Weg {}, zuerst {}
+msgid "way {}, first {}"
+msgstr "strada {}, prima {}"
+
+#: guide.cpp:359
+# de: , nicht ganz erreichbar
+msgid ", cannot be reached quite"
+msgstr ", non del tutto raggiungibile"
+
+#: guide.cpp:364
+# de: , kein Weg bekannt
+msgid ", no known way"
+msgstr ", nessuna strada conosciuta"
+
+#: guide.cpp:394
+# de: Ziel gesetzt: {}
+msgid "Target set: {}"
+msgstr "Bersaglio impostato: {}"
+
+#: guide.cpp:432
+# de: Ziel gelöscht
+msgid "Target cleared"
+msgstr "Bersaglio cancellato"
+
+#: guide.cpp:655
+# de: Das Ziel liegt weiter oben, der Weg führt hinauf: {}, zuerst {}
+msgid "The target is higher up, the way leads up: {}, first {}"
+msgstr "Il bersaglio è più in alto, la strada sale: {}, prima {}"
+
+#: guide.cpp:657
+# de: Das Ziel liegt weiter unten, der Weg führt hinunter: {}, zuerst {}
+msgid "The target is lower down, the way leads down: {}, first {}"
+msgstr "Il bersaglio è più in basso, la strada scende: {}, prima {}"
+
+#: guide.cpp:679
+# de: Das Ziel liegt weiter oben, die Mod kennt keinen Weg hinauf
+msgid "The target is higher up, the mod knows no way up"
+msgstr "Il bersaglio è più in alto, la mod non conosce nessuna strada per salire"
+
+#: guide.cpp:680
+# de: Das Ziel liegt weiter unten, die Mod kennt keinen Weg hinunter
+msgid "The target is lower down, the mod knows no way down"
+msgstr "Il bersaglio è più in basso, la mod non conosce nessuna strada per scendere"
+
+#: guide.cpp:712
+# de: Angekommen: {}
+msgid "Arrived: {}"
+msgstr "Arrivato: {}"
+
+#: guide.cpp:723
+# de: Näher geht es nicht: {}, {}
+msgid "As near as it gets: {}, {}"
+msgstr "Più vicino non si può: {}, {}"
+
+#: horsetrader.cpp:182
+# de: {}: dein eigenes Reittier, {} Gold
+msgid "{}: your own mount, {} Gold"
+msgstr "{}: la tua cavalcatura, {} oro"
+
+#: horsetrader.cpp:184
+# de: Kaufen {} Gold
+msgid "Buy {} Gold"
+msgstr "Acquista {} oro"
+
+#: horsetrader.cpp:185
+# de: {} {} Gold
+msgid "{} {} Gold"
+msgstr "{} {} oro"
+
+#: horsetrader.cpp:193
+# de: , du hast {} Gold
+msgid ", you have {} Gold"
+msgstr ", hai {} oro"
+
+#: horsetrader.cpp:230
+# de: Reittier: keins
+msgid "Mount: none"
+msgstr "Cavalcatura: nessuna"
+
+#: horsetrader.cpp:231
+# de: Reittier: {}
+msgid "Mount: {}"
+msgstr "Cavalcatura: {}"
+
+#: horsetrader.cpp:235
+# de: Kaufen, kein Preis
+msgid "Buy, no price"
+msgstr "Acquista, nessun prezzo"
+
+#: horsetrader.cpp:239
+# de: Pferdehändler verlassen
+msgid "leave the horse trader"
+msgstr "esci dal commerciante di cavalli"
+
+#: horsetrader.cpp:250
+# de: R3 mit L1 und R1 wechselt das Reittier
+msgid "R3 with L1 and R1 changes the mount"
+msgstr "R3 con L1 e R1 cambia la cavalcatura"
+
+#: horsetrader.cpp:251
+# de: Pfeil links und rechts wechseln das Reittier
+msgid "Left and Right change the mount"
+msgstr "Freccia sinistra e destra cambiano la cavalcatura"
+
+#: horsetrader.cpp:255
+# de: Kreuz verkauft es, erst danach lässt sich ein anderes kaufen
+msgid "Cross sells it, only then another one can be bought"
+msgstr "Croce la vende, solo dopo se ne può acquistare un'altra"
+
+#: horsetrader.cpp:256
+# de: Enter verkauft es, erst danach lässt sich ein anderes kaufen
+msgid "Enter sells it, only then another one can be bought"
+msgstr "Enter la vende, solo dopo se ne può acquistare un'altra"
+
+#: horsetrader.cpp:258
+# de: Kreuz kauft
+msgid "Cross buys"
+msgstr "Croce acquista"
+
+#: horsetrader.cpp:258
+# de: Enter kauft
+msgid "Enter buys"
+msgstr "Enter acquista"
+
+#: horsetrader.cpp:320
+# de: Pfeil zurück, Kreuz zeigt das vorige
+msgid "arrow back, Cross shows the previous one"
+msgstr "freccia indietro, Croce mostra la precedente"
+
+#: horsetrader.cpp:321
+# de: Pfeil weiter, Kreuz zeigt das nächste
+msgid "arrow on, Cross shows the next one"
+msgstr "freccia avanti, Croce mostra la successiva"
+
+#: horsetrader.cpp:356
+# de: Gekauft: {}, {} Gold, jetzt {} Gold
+msgid "Bought: {}, {} Gold, now {} Gold"
+msgstr "Acquistato: {}, {} oro, ora {} oro"
+
+#: horsetrader.cpp:361
+# de: Reittier verkauft, {} Gold, jetzt {} Gold
+msgid "Mount sold, {} Gold, now {} Gold"
+msgstr "Cavalcatura venduta, {} oro, ora {} oro"
+
+#: horsetrader.cpp:383
+# de: Pferdehändler. Das Steuerkreuz geht zu den Pfeilen, Kaufen und Schließen, Kreuz drückt; R3 mit L1 und R1 wechselt das Reittier auch direkt
+msgid "Horse trader. The D-pad goes to the arrows, buy and close, Cross presses; R3 with L1 and R1 changes the mount directly as well"
+msgstr "Commerciante di cavalli. I tasti direzionali vanno alle frecce, ad Acquista e a Chiudi, Croce preme; anche R3 con L1 e R1 cambia direttamente la cavalcatura"
+
+#: horsetrader.cpp:386
+# de: Pferdehändler. Pfeil links und rechts wechseln das Reittier, Pfeil runter: Kaufen und Schließen, Tab zum Rucksack
+msgid "Horse trader. Left and Right change the mount, Down: buy and close, Tab to the backpack"
+msgstr "Commerciante di cavalli. Freccia sinistra e destra cambiano la cavalcatura, Freccia giù: Acquista e Chiudi, Tab allo zaino"
+
+#: horsetrader.cpp:403 inventory.cpp:1404 menu.cpp:302
+# de: Pferdehändler
+msgid "Horse trader"
+msgstr "Commerciante di cavalli"
+
+#: hud.cpp:75
+# de: Lädt
+msgid "Loading"
+msgstr "Caricamento"
+
+#: hud.cpp:97
+# de: Zwischensequenz. Escape überspringt.
+msgid "Cut scene. Escape skips."
+msgstr "Filmato. Escape lo salta."
+
+#: hud.cpp:172
+# de: Keine Meldung
+msgid "No message"
+msgstr "Nessun messaggio"
+
+#: indoors.cpp:31
+# de: Haus
+msgid "House"
+msgstr "Casa"
+
+#: indoors.cpp:35
+# de: Kirche
+msgid "Church"
+msgstr "Chiesa"
+
+#: indoors.cpp:37 indoors.cpp:52 indoors.cpp:139
+# de: Gebäude
+msgid "Building"
+msgstr "Edificio"
+
+#: indoors.cpp:141
+# de: {} betreten
+msgid "{} entered"
+msgstr "{}: entrato"
+
+#: indoors.cpp:141
+# de: {} verlassen
+msgid "{} left"
+msgstr "{}: uscito"
+
+#: inventory.cpp:116 menu.cpp:298 menu.cpp:299
+# de: Händler
+msgid "Trader"
+msgstr "Mercante"
+
+#: inventory.cpp:124 inventory.cpp:1202
+# de: Rucksack
+msgid "Backpack"
+msgstr "Zaino"
+
+#: inventory.cpp:128 inventory.cpp:1206
+# de: {}, Ware
+msgid "{}, goods"
+msgstr "{}, merce"
+
+#: inventory.cpp:130 inventory.cpp:1208 menu.cpp:297 worldsounds.cpp:561
+# de: Spielertruhe
+msgid "Player chest"
+msgstr "Baule giocatore"
+
+#: inventory.cpp:233
+# de: Vergleichen
+msgid "Compare"
+msgstr "Confronta"
+
+#: inventory.cpp:235 timers.cpp:374
+# de: {} an
+msgid "{} on"
+msgstr "{} attivo"
+
+#: inventory.cpp:235 timers.cpp:374
+# de: {} aus
+msgid "{} off"
+msgstr "{} disattivato"
+
+#: inventory.cpp:254 inventory.cpp:1353
+# de: Angelegt: {}
+msgid "Equipped: {}"
+msgstr "Equipaggiato: {}"
+
+#: inventory.cpp:282
+# de: kein Vergleich für diesen Gegenstand
+msgid "no comparison for this item"
+msgstr "nessun confronto per questo oggetto"
+
+#: inventory.cpp:336 weapons.cpp:306 weapons.cpp:438
+# de: {} und {}
+msgid "{} and {}"
+msgstr "{} e {}"
+
+#: inventory.cpp:337
+# de: dazu {}
+msgid "and {}"
+msgstr "inoltre {}"
+
+#: inventory.cpp:395
+# de: Kein Tooltip
+msgid "No tooltip"
+msgstr "Nessun tooltip"
+
+#: inventory.cpp:586 inventory.cpp:1601
+# de: {} Stück | {} Stück
+msgid "{} piece"
+msgid_plural "{} pieces"
+msgstr[0] "{} pezzo"
+msgstr[1] "{} pezzi"
+
+#: inventory.cpp:620
+# de: Zeile {}, Spalte {}
+msgid "row {}, column {}"
+msgstr "riga {}, colonna {}"
+
+#: inventory.cpp:667 inventory.cpp:1483
+# de: Rand
+msgid "Edge"
+msgstr "Bordo"
+
+#: inventory.cpp:681
+# de: Flügel
+msgid "Wings"
+msgstr "Ali"
+
+#: inventory.cpp:682
+# de: Helm
+msgid "Helmet"
+msgstr "Elmo"
+
+#: inventory.cpp:683
+# de: Schultern
+msgid "Shoulders"
+msgstr "Spalle"
+
+#: inventory.cpp:684
+# de: Arme
+msgid "Arms"
+msgstr "Braccia"
+
+#: inventory.cpp:685
+# de: Handschuhe
+msgid "Gloves"
+msgstr "Guanti"
+
+#: inventory.cpp:686
+# de: Brust
+msgid "Chest"
+msgstr "Petto"
+
+#: inventory.cpp:687
+# de: Gürtel
+msgid "Belt"
+msgstr "Cintura"
+
+#: inventory.cpp:688
+# de: Beine
+msgid "Legs"
+msgstr "Gambe"
+
+#: inventory.cpp:689
+# de: Stiefel
+msgid "Boots"
+msgstr "Stivali"
+
+#: inventory.cpp:690
+# de: Ring 1
+msgid "Ring 1"
+msgstr "Anello 1"
+
+#: inventory.cpp:691
+# de: Ring 2
+msgid "Ring 2"
+msgstr "Anello 2"
+
+#: inventory.cpp:692
+# de: Amulett
+msgid "Amulet"
+msgstr "Amuleto"
+
+#: inventory.cpp:693
+# de: Amulett 2
+msgid "Amulet 2"
+msgstr "Amuleto 2"
+
+#: inventory.cpp:708
+# de: Reliquien-Satz {}, Platz {}
+msgid "Relic set {}, slot {}"
+msgstr "Set di reliquie {}, slot {}"
+
+#: inventory.cpp:731
+# de: , nicht aktiv
+msgid ", not active"
+msgstr ", non attivo"
+
+#: inventory.cpp:731 inventory.cpp:792
+# de: , aktiv
+msgid ", active"
+msgstr ", attivo"
+
+#: inventory.cpp:740
+# de: Reliquien-Satz {}
+msgid "Relic set {}"
+msgstr "Set di reliquie {}"
+
+#: inventory.cpp:741 inventory.cpp:1624 menu.cpp:697
+# de: Schaltfläche
+msgid "button"
+msgstr "pulsante"
+
+#: inventory.cpp:742
+# de: aktiv
+msgid "active"
+msgstr "attivo"
+
+#: inventory.cpp:742
+# de: nicht aktiv
+msgid "not active"
+msgstr "non attivo"
+
+#: inventory.cpp:784
+# de: Waffenplatz {}
+msgid "Weapon slot {}"
+msgstr "Slot arma {}"
+
+#: inventory.cpp:788
+# de: Taste {}
+msgid "key {}"
+msgstr "tasto {}"
+
+#: inventory.cpp:863 inventory.cpp:1651 smith.cpp:169
+# de: , passt nicht
+msgid ", does not fit"
+msgstr ", non adatto"
+
+#: inventory.cpp:871 inventory.cpp:1655
+# de: , belegt
+msgid ", taken"
+msgstr ", occupato"
+
+#: inventory.cpp:916
+# de: {} Gegenstand | {} Gegenstände
+msgid "{} item"
+msgid_plural "{} items"
+msgstr[0] "{} oggetto"
+msgstr[1] "{} oggetti"
+
+#: inventory.cpp:949 inventory.cpp:1567 inventory.cpp:1608
+# de: Ausrüstung
+msgid "Equipment"
+msgstr "Equipaggiamento"
+
+#: inventory.cpp:969 inventory.cpp:1614
+# de: Filter und Knöpfe
+msgid "Filters and buttons"
+msgstr "Filtri e pulsanti"
+
+#: inventory.cpp:989
+# de: mit Tab
+msgid "with Tab"
+msgstr "con Tab"
+
+#: inventory.cpp:1099
+# de: ein anderer Gegenstand
+msgid "another item"
+msgstr "un altro oggetto"
+
+#: inventory.cpp:1345
+# de: {}: jetzt leer
+msgid "{}: empty now"
+msgstr "{}: ora vuoto"
+
+#: inventory.cpp:1349
+# de: Angelegt: {}, {}
+msgid "Equipped: {}, {}"
+msgstr "Equipaggiato: {}, {}"
+
+#: inventory.cpp:1358
+# de: jetzt {}
+msgid "now {}"
+msgstr "ora {}"
+
+#: inventory.cpp:1414 menu.cpp:300 smith.cpp:584 smith.cpp:639
+# de: Schmied
+msgid "Blacksmith"
+msgstr "Fabbro"
+
+#: inventory.cpp:1547 worldsounds.cpp:164
+# de: Gegenstand
+msgid "Item"
+msgstr "Oggetto"
+
+#: inventory.cpp:1572
+# de: Waffenplätze
+msgid "Weapon slots"
+msgstr "Slot armi"
+
+#: inventory.cpp:1588
+# de: Trankplätze
+msgid "Potion slots"
+msgstr "Slot pozioni"
+
+#: inventory.cpp:1589
+# de: Trankplatz {}
+msgid "Potion slot {}"
+msgstr "Slot pozione {}"
+
+#: inventory.cpp:1592 inventory.cpp:1627 logbook.cpp:149
+# de: , gewählt
+msgid ", chosen"
+msgstr ", scelto"
+
+#: inventory.cpp:1624
+# de: Filter
+msgid "filter"
+msgstr "filtro"
+
+#: inventory.cpp:1631
+# de: , nicht verfügbar
+msgid ", not available"
+msgstr ", non disponibile"
+
+#: inventory.cpp:1655
+# de: , frei
+msgid ", free"
+msgstr ", libero"
+
+#: inventory.cpp:1716 inventory.cpp:1728
+# de: Abgelegt: {}. Aufgenommen: {}
+msgid "Put down: {}. Taken: {}"
+msgstr "Posato: {}. Preso: {}"
+
+#: inventory.cpp:1725
+# de: Gegenstand aus dem Platz
+msgid "the item from the slot"
+msgstr "l'oggetto dallo slot"
+
+#: inventory.cpp:1773
+# de: Waffenplatz {}, jetzt {}
+msgid "Weapon slot {}, now {}"
+msgstr "Slot arma {}, ora {}"
+
+#: inventory.cpp:1785
+# de: {} Gold | {} Gold
+msgid "{} Gold"
+msgid_plural "{} Gold"
+msgstr[0] "{} oro"
+msgstr[1] "{} oro"
+
+#: inventory.cpp:1806
+# de: Verkauft: {}, {}, jetzt {}
+msgid "Sold: {}, {}, now {}"
+msgstr "Venduto: {}, {}, ora {}"
+
+#: inventory.cpp:1807
+# de: Gekauft: {}, {}, jetzt {}
+msgid "Bought: {}, {}, now {}"
+msgstr "Acquistato: {}, {}, ora {}"
+
+#: inventory.cpp:1827
+# de: Ausgewählt: {}, Kaufen für {} Gold, Leertaste kauft
+msgid "Selected: {}, buy for {} Gold, Space buys"
+msgstr "Selezionato: {}, acquista per {} oro, barra spaziatrice acquista"
+
+#: inventory.cpp:1839
+# de: Nichts ausgewählt. Enter wählt einen Gegenstand des Händlers aus
+msgid "Nothing selected. Enter selects one of the trader's items"
+msgstr "Niente selezionato. Enter seleziona un oggetto del mercante"
+
+#: inventory.cpp:1882
+# de: Zurücklegen geht hier nicht, bitte selbst ablegen
+msgid "Cannot put it back from here, put it down yourself"
+msgstr "Da qui non si può rimettere a posto, posalo tu"
+
+#: inventory.cpp:2219
+# de: , kein Vergleich für angelegte Gegenstände
+msgid ", no comparison for equipped items"
+msgstr ", nessun confronto per gli oggetti equipaggiati"
+
+#: logbook.cpp:83 menu.cpp:257 worldmap.cpp:102
+# de: Quests
+msgid "Quests"
+msgstr "Missioni"
+
+#: logbook.cpp:84 menu.cpp:258
+# de: Bücher
+msgid "Books"
+msgstr "Libri"
+
+#: logbook.cpp:85 menu.cpp:247 menu.cpp:259
+# de: Statistik
+msgid "Statistics"
+msgstr "Statistiche"
+
+#: logbook.cpp:146 logbook.cpp:651
+# de: Kapitel {}
+msgid "Chapter {}"
+msgstr "Capitolo {}"
+
+#: logbook.cpp:172
+# de: , Hauptquest
+msgid ", main quest"
+msgstr ", missione principale"
+
+#: logbook.cpp:176
+# de: , gelöst
+msgid ", solved"
+msgstr ", risolta"
+
+#: logbook.cpp:180 logbook.cpp:408
+# de: , gescheitert
+msgid ", failed"
+msgstr ", fallita"
+
+#: logbook.cpp:184
+# de: , geöffnet
+msgid ", opened"
+msgstr ", aperta"
+
+#: logbook.cpp:188
+# de: , Questreihe: {}
+msgid ", quest chain: {}"
+msgstr ", serie di missioni: {}"
+
+#: logbook.cpp:248
+# de: Erfolg: {}, {}
+msgid "Achievement: {}, {}"
+msgstr "Obiettivo: {}, {}"
+
+#: logbook.cpp:251
+# de: , {} Punkt | , {} Punkte
+msgid ", {} point"
+msgid_plural ", {} points"
+msgstr[0] ", {} punto"
+msgstr[1] ", {} punti"
+
+#: logbook.cpp:255
+# de: , nicht erreicht
+msgid ", not achieved"
+msgstr ", non raggiunto"
+
+#: logbook.cpp:288
+# de: , Kapitel {}
+msgid ", chapter {}"
+msgstr ", capitolo {}"
+
+#: logbook.cpp:290
+# de: , {} Quest | , {} Quests
+msgid ", {} quest"
+msgid_plural ", {} quests"
+msgstr[0] ", {} missione"
+msgstr[1] ", {} missioni"
+
+#: logbook.cpp:293
+# de: , {} Kapitel | , {} Kapitel
+msgid ", {} chapter"
+msgid_plural ", {} chapters"
+msgstr[0] ", {} capitolo"
+msgstr[1] ", {} capitoli"
+
+#: logbook.cpp:296
+# de: , Steuerkreuz links: Kapitel wechseln
+msgid ", D-pad left: change the chapter"
+msgstr ", tasto direzionale sinistra: cambia capitolo"
+
+#: logbook.cpp:304
+# de: {} Buch | {} Bücher
+msgid "{} book"
+msgid_plural "{} books"
+msgstr[0] "{} libro"
+msgstr[1] "{} libri"
+
+#: logbook.cpp:307
+# de: , Steuerkreuz hoch und runter wählt, Kreuz liest noch einmal
+msgid ", D-pad up and down choose, Cross reads again"
+msgstr ", tasti direzionali su e giù scelgono, Croce rilegge"
+
+#: logbook.cpp:320
+# de: {} Wert | {} Werte
+msgid "{} value"
+msgid_plural "{} values"
+msgstr[0] "{} valore"
+msgstr[1] "{} valori"
+
+#: logbook.cpp:321
+# de: {} Erfolg | {} Erfolge
+msgid "{} achievement"
+msgid_plural "{} achievements"
+msgstr[0] "{} obiettivo"
+msgstr[1] "{} obiettivi"
+
+#: logbook.cpp:323
+# de: {} erreicht
+msgid "{} reached"
+msgstr "{} raggiunti"
+
+#: logbook.cpp:329
+# de: , Punkte: {}
+msgid ", points: {}"
+msgstr ", punti: {}"
+
+#: logbook.cpp:334
+# de: , Steuerkreuz hoch und runter liest die Einträge, rechts springt zu den Erfolgen, links zu den Werten
+msgid ", D-pad up and down read the entries, right jumps to the achievements, left to the values"
+msgstr ", tasti direzionali su e giù leggono le voci, destra salta agli obiettivi, sinistra ai valori"
+
+#: logbook.cpp:358
+# de: Schwierigkeit: {} Stern | Schwierigkeit: {} Sterne
+msgid "Difficulty: {} star"
+msgid_plural "Difficulty: {} stars"
+msgstr[0] "Difficoltà: {} stella"
+msgstr[1] "Difficoltà: {} stelle"
+
+#: logbook.cpp:367
+# de: Belohnung: {} Gold
+msgid "Reward: {} gold"
+msgstr "Ricompensa: {} oro"
+
+#: logbook.cpp:397
+# de: Ziel: {}
+msgid "Goal: {}"
+msgstr "Scopo: {}"
+
+#: logbook.cpp:400
+# de: , {} übrig
+msgid ", {} left"
+msgstr ", ne restano {}"
+
+#: logbook.cpp:404
+# de: , erledigt
+msgid ", done"
+msgstr ", fatto"
+
+#: logbook.cpp:462
+# de: Leer
+msgid "Empty"
+msgstr "Vuoto"
+
+#: logbook.cpp:528
+# de: Für diese Quest kennt die Mod kein Ziel
+msgid "The mod knows no target for this quest"
+msgstr "La mod non conosce nessun bersaglio per questa missione"
+
+#: logbook.cpp:652
+# de: {} Quest | {} Quests
+msgid "{} quest"
+msgid_plural "{} quests"
+msgstr[0] "{} missione"
+msgstr[1] "{} missioni"
+
+#: logbook.cpp:653
+# de: . Steuerkreuz rechts: zu den Quests
+msgid ". D-pad right: to the quests"
+msgstr ". Tasto direzionale destra: alle missioni"
+
+#: menu.cpp:226
+# de: Seraphim
+msgid "Seraphim"
+msgstr "Serafina"
+
+#: menu.cpp:227
+# de: Dryadin
+msgid "Dryad"
+msgstr "Driade"
+
+#: menu.cpp:228
+# de: Schattenkrieger
+msgid "Shadow Warrior"
+msgstr "Guerriero ombra"
+
+#: menu.cpp:229
+# de: Inquisitor
+msgid "Inquisitor"
+msgstr "Inquisitore"
+
+#: menu.cpp:230
+# de: Hochelfe
+msgid "High Elf"
+msgstr "Alto Elfo"
+
+#: menu.cpp:231
+# de: Tempelwächter
+msgid "Temple Guardian"
+msgstr "Guardiano del Tempio"
+
+#: menu.cpp:232
+# de: Drachenmagier
+msgid "Dragon Mage"
+msgstr "Mago Dragone"
+
+#: menu.cpp:233
+# de: Lumen
+msgid "Lumen"
+msgstr "Lumen"
+
+#: menu.cpp:234
+# de: Kybele
+msgid "Kybele"
+msgstr "Kybele"
+
+#: menu.cpp:235
+# de: Forens
+msgid "Forens"
+msgstr "Forens"
+
+#: menu.cpp:236
+# de: Testa
+msgid "Testa"
+msgstr "Testa"
+
+#: menu.cpp:237
+# de: Kuan
+msgid "Kuan"
+msgstr "Kuan"
+
+#: menu.cpp:238
+# de: Ker
+msgid "Ker"
+msgstr "Ker"
+
+#: menu.cpp:239
+# de: Name
+msgid "Name"
+msgstr "Nome"
+
+#: menu.cpp:241
+# de: Alle Gegenstände
+msgid "All items"
+msgstr "Tutti gli oggetti"
+
+#: menu.cpp:242
+# de: Waffen
+msgid "Weapons"
+msgstr "Armi"
+
+#: menu.cpp:244
+# de: Verbrauchsgüter
+msgid "Consumables"
+msgstr "Consumabili"
+
+#: menu.cpp:245
+# de: Edelsteine und Runen
+msgid "Gems and runes"
+msgstr "Gemme e rune"
+
+#: menu.cpp:246
+# de: Reittiere
+msgid "Mounts"
+msgstr "Cavalcature"
+
+#: menu.cpp:248
+# de: Schmieden
+msgid "Smithing"
+msgstr "Forgiatura"
+
+#: menu.cpp:249
+# de: Zerlegen
+msgid "Scrap"
+msgstr "Smonta"
+
+#: menu.cpp:250 menu.cpp:410
+# de: Reittier
+msgid "Mount"
+msgstr "Cavalcatura"
+
+#: menu.cpp:252
+# de: Kombo 1
+msgid "Combo 1"
+msgstr "Combo 1"
+
+#: menu.cpp:253
+# de: Kombo 2
+msgid "Combo 2"
+msgstr "Combo 2"
+
+#: menu.cpp:254
+# de: Kombo 3
+msgid "Combo 3"
+msgstr "Combo 3"
+
+#: menu.cpp:255
+# de: Kombo 4
+msgid "Combo 4"
+msgstr "Combo 4"
+
+#: menu.cpp:260
+# de: Besonderes Reittier
+msgid "Special mount"
+msgstr "Cavalcatura speciale"
+
+#: menu.cpp:262
+# de: Voriges Reittier
+msgid "Previous mount"
+msgstr "Cavalcatura precedente"
+
+#: menu.cpp:263
+# de: Nächstes Reittier
+msgid "Next mount"
+msgstr "Cavalcatura successiva"
+
+#: menu.cpp:279
+# de: Hauptmenü
+msgid "Main menu"
+msgstr "Menu principale"
+
+#: menu.cpp:280
+# de: Charakterauswahl
+msgid "Character selection"
+msgstr "Selezione del personaggio"
+
+#: menu.cpp:281
+# de: Neuer Charakter
+msgid "New character"
+msgstr "Nuovo personaggio"
+
+#: menu.cpp:282 menu.cpp:283 menu.cpp:291 tooltip.cpp:58
+# de: Optionen
+# de: Options
+msgid "Options"
+msgstr "Opzioni"
+
+#: menu.cpp:284
+# de: Mitwirkende
+msgid "Credits"
+msgstr "Riconoscimenti"
+
+#: menu.cpp:285
+# de: Videos
+msgid "Videos"
+msgstr "Filmati"
+
+#: menu.cpp:286
+# de: Profil
+msgid "Profile"
+msgstr "Profilo"
+
+#: menu.cpp:287 menu.cpp:288
+# de: Spielmenü
+msgid "Game menu"
+msgstr "Menu di gioco"
+
+#: menu.cpp:289
+# de: Meldung
+msgid "Message"
+msgstr "Messaggio"
+
+#: menu.cpp:290 nearby.cpp:192 prompt.cpp:248 prompt.cpp:297
+# de: Quest
+msgid "Quest"
+msgstr "Missione"
+
+#: menu.cpp:292
+# de: Inventar
+msgid "Inventory"
+msgstr "Inventario"
+
+#: menu.cpp:294
+# de: Kampfkünste
+msgid "Combat arts"
+msgstr "Arti di combattimento"
+
+#: menu.cpp:295
+# de: Logbuch
+msgid "Log book"
+msgstr "Registro missioni"
+
+#: menu.cpp:296
+# de: Weltkarte
+msgid "World map"
+msgstr "Mappa del mondo"
+
+#: menu.cpp:431
+# de: Hautfarbe des Trägersklaven
+msgid "Skin colour of the carrier slave"
+msgstr "Colore della pelle della creatura da soma"
+
+#: menu.cpp:466 timers.cpp:263
+# de: Leben {}
+# de: Gesundheit {}
+msgid "Health {}"
+msgstr "Vita {}"
+
+#: menu.cpp:474
+# de: Rüstung {}
+msgid "Armor {}"
+msgstr "Corazza {}"
+
+#: menu.cpp:537
+# de: kurz und zerzaust, Strähnen fallen ins Gesicht
+msgid "short and tousled, strands falling into the face"
+msgstr "corti e spettinati, ciocche che cadono sul viso"
+
+#: menu.cpp:538
+# de: zwei hohe Zöpfe
+msgid "two high pigtails"
+msgstr "due codini alti"
+
+#: menu.cpp:539
+# de: lang und offen, glatt bis auf die Schultern
+msgid "long and loose, straight to the shoulders"
+msgstr "lunghi e sciolti, lisci fino alle spalle"
+
+#: menu.cpp:540
+# de: kurz, eng nach hinten gekämmt
+msgid "short, combed back tightly"
+msgstr "corti, pettinati all'indietro aderenti"
+
+#: menu.cpp:541
+# de: nach hinten gekämmt, lange Strähnen seitlich bis zum Hals
+msgid "combed back, long strands at the sides down to the neck"
+msgstr "pettinati all'indietro, lunghe ciocche ai lati fino al collo"
+
+#: menu.cpp:542
+# de: Mittelscheitel, kinnlange Strähnen an beiden Seiten
+msgid "centre parting, chin-length strands on both sides"
+msgstr "riga in mezzo, ciocche lunghe fino al mento su entrambi i lati"
+
+#: menu.cpp:545
+# de: kurze, eng am Kopf geflochtene Zöpfe
+msgid "short braids woven close to the head"
+msgstr "trecce corte, intrecciate aderenti alla testa"
+
+#: menu.cpp:546
+# de: kurz und glatt am Kopf anliegend, Seitenscheitel
+msgid "short and sleek against the head, side parting"
+msgstr "corti e lisci aderenti alla testa, riga di lato"
+
+#: menu.cpp:547
+# de: kurz, mit rotem Stirnband
+msgid "short, with a red headband"
+msgstr "corti, con una fascia rossa sulla fronte"
+
+#: menu.cpp:548
+# de: rotes Stirnband, lange geflochtene Strähnen an den Seiten
+msgid "red headband, long braided strands at the sides"
+msgstr "fascia rossa sulla fronte, lunghe ciocche intrecciate ai lati"
+
+#: menu.cpp:549
+# de: kurze krause Locken, die Haarfarbe wirkt hier kaum
+msgid "short frizzy curls, the hair colour hardly shows"
+msgstr "riccioli corti e crespi, il colore dei capelli qui si nota appena"
+
+#: menu.cpp:550
+# de: kurz, nach hinten gekämmt, oben etwas hochstehend
+msgid "short, combed back, a little raised on top"
+msgstr "corti, pettinati all'indietro, un po' rialzati sopra"
+
+#: menu.cpp:553
+# de: hoher, langer Pferdeschwanz
+msgid "high, long ponytail"
+msgstr "coda di cavallo alta e lunga"
+
+#: menu.cpp:554
+# de: kurz und fransig
+msgid "short and choppy"
+msgstr "corti e sfilati"
+
+#: menu.cpp:555
+# de: zwei Haarknoten oben auf dem Kopf
+msgid "two buns on top of the head"
+msgstr "due chignon in cima alla testa"
+
+#: menu.cpp:556
+# de: zwei seitliche Zöpfe
+msgid "two pigtails at the sides"
+msgstr "due codini ai lati"
+
+#: menu.cpp:557
+# de: kurz, langer Pony schräg über einem Auge
+msgid "short, a long fringe slanting over one eye"
+msgstr "corti, una lunga frangia obliqua su un occhio"
+
+#: menu.cpp:558
+# de: schulterlang mit Pony
+msgid "shoulder length with a fringe"
+msgstr "lunghi fino alle spalle con frangia"
+
+#: menu.cpp:594
+# de: Haar {}
+msgid "hair {}"
+msgstr "capelli di colore {}"
+
+#: menu.cpp:616
+# de: an
+msgid "on"
+msgstr "attivo"
+
+#: menu.cpp:616
+# de: aus
+msgid "off"
+msgstr "disattivo"
+
+#: menu.cpp:667
+# de: nicht belegt
+msgid "not bound"
+msgstr "non assegnato"
+
+#: menu.cpp:698
+# de: Registerkarte
+msgid "tab"
+msgstr "scheda"
+
+#: menu.cpp:699
+# de: Auswahl
+msgid "choice"
+msgstr "scelta"
+
+#: menu.cpp:700
+# de: Eingabefeld
+msgid "edit"
+msgstr "campo di testo"
+
+#: menu.cpp:701
+# de: Kontrollkästchen
+msgid "check box"
+msgstr "casella di controllo"
+
+#: menu.cpp:702
+# de: Schieberegler
+msgid "slider"
+msgstr "cursore"
+
+#: menu.cpp:703
+# de: Auswahlliste
+msgid "combo box"
+msgstr "elenco a discesa"
+
+#: menu.cpp:704
+# de: Tastenbelegung
+msgid "key binding"
+msgstr "assegnazione tasto"
+
+#: menu.cpp:798 menu.cpp:1506
+# de: leer
+msgid "blank"
+msgstr "vuoto"
+
+#: menu.cpp:802 menu.cpp:1749
+# de: aktiviert
+msgid "checked"
+msgstr "selezionata"
+
+#: menu.cpp:802 menu.cpp:1749
+# de: nicht aktiviert
+msgid "not checked"
+msgstr "non selezionata"
+
+#: menu.cpp:806 menu.cpp:1753
+# de: ausgewählt
+msgid "selected"
+msgstr "selezionato"
+
+#: menu.cpp:810
+# de: nicht verfügbar
+msgid "unavailable"
+msgstr "non disponibile"
+
+#: menu.cpp:1445
+# de: Leerzeichen
+msgid "space"
+msgstr "spazio"
+
+#: menu.cpp:1502
+# de: {} gelöscht
+msgid "{} deleted"
+msgstr "{} cancellato"
+
+#: menu.cpp:1523
+# de: Ende
+msgid "end"
+msgstr "fine"
+
+#: menu.cpp:1704
+# de: Neue Taste drücken
+msgid "Press the new key"
+msgstr "Premi il nuovo tasto"
+
+#: menu.cpp:1711
+# de: Bearbeiten
+msgid "Editing"
+msgstr "Modifica"
+
+#: menu.cpp:1815
+# de: Kein Menü
+msgid "No menu"
+msgstr "Nessun menu"
+
+#: minions.cpp:52
+# de: Befehl: Bleibt in meiner Nähe
+msgid "Order: Stay near me"
+msgstr "Ordine: restate vicino a me"
+
+#: minions.cpp:54
+# de: Befehl: Geht auf Halbdistanz
+msgid "Order: Stay at medium range"
+msgstr "Ordine: restate a media distanza"
+
+#: minions.cpp:56
+# de: Befehl: Ausschwärmen
+msgid "Order: Spread out"
+msgstr "Ordine: sparpagliatevi"
+
+#: minions.cpp:64
+# de: Befehl: Greift als Gruppe an
+msgid "Order: Attack as group"
+msgstr "Ordine: attaccate in gruppo"
+
+#: minions.cpp:65
+# de: Befehl: Einzeln angreifen
+msgid "Order: Attack individually"
+msgstr "Ordine: attaccate singolarmente"
+
+#: minions.cpp:153 minions.cpp:203 minions.cpp:232 nearby.cpp:109
+# de: Begleiter
+msgid "Companion"
+msgstr "Compagno"
+
+#: minions.cpp:162
+# de: wenig Leben
+msgid "low on life"
+msgstr "poca vita"
+
+#: minions.cpp:173
+# de: nicht mehr da
+msgid "gone"
+msgstr "non c'è più"
+
+#: minions.cpp:202 minions.cpp:231
+# de: {}, Leben {:.0f}
+msgid "{}, life {:.0f}"
+msgstr "{}, vita {:.0f}"
+
+#: minions.cpp:220
+# de: Keine Begleiter
+msgid "No companions"
+msgstr "Nessun compagno"
+
+#: minions.cpp:225
+# de: {} Begleiter | {} Begleiter
+msgid "{} companion"
+msgid_plural "{} companions"
+msgstr[0] "{} compagno"
+msgstr[1] "{} compagni"
+
+#: minions.cpp:240
+# de: Befehl: {}, {}
+msgid "Order: {}, {}"
+msgstr "Ordine: {}, {}"
+
+#: nearby.cpp:44 worldmap.cpp:101
+# de: Alles
+msgid "Everything"
+msgstr "Tutto"
+
+#: nearby.cpp:45 worldmap.cpp:105
+# de: Gegner
+msgid "Enemies"
+msgstr "Nemici"
+
+#: nearby.cpp:46
+# de: Begleiter
+msgid "Companions"
+msgstr "Compagni"
+
+#: nearby.cpp:47
+# de: Figuren
+msgid "Characters"
+msgstr "Personaggi"
+
+#: nearby.cpp:48
+# de: Truhen und Gegenstände
+msgid "Chests and items"
+msgstr "Bauli e oggetti"
+
+#: nearby.cpp:196 worldmap.cpp:86
+# de: Gegner
+msgid "enemy"
+msgstr "nemico"
+
+#: nearby.cpp:200
+# de: in Reichweite
+msgid "in range"
+msgstr "a portata"
+
+#: nearby.cpp:206
+# de: Leben {:.0f}
+msgid "life {:.0f}"
+msgstr "vita {:.0f}"
+
+#: nearby.cpp:207 worldmap.cpp:92
+# de: Begleiter
+msgid "companion"
+msgstr "compagno"
+
+#: nearby.cpp:230
+# de: Keine Gegner in der Nähe
+msgid "No enemies nearby"
+msgstr "Nessun nemico nelle vicinanze"
+
+#: nearby.cpp:231
+# de: Keine Begleiter in der Nähe
+msgid "No companions nearby"
+msgstr "Nessun compagno nelle vicinanze"
+
+#: nearby.cpp:232
+# de: Niemand in der Nähe
+msgid "Nobody nearby"
+msgstr "Nessuno nelle vicinanze"
+
+#: nearby.cpp:233
+# de: Keine Truhen oder Gegenstände in der Nähe
+msgid "No chests or items nearby"
+msgstr "Nessun baule od oggetto nelle vicinanze"
+
+#: nearby.cpp:234
+# de: Nichts in der Nähe
+msgid "Nothing nearby"
+msgstr "Niente nelle vicinanze"
+
+#: nearby.cpp:338
+# de: Oberfläche
+msgid "Surface"
+msgstr "Superficie"
+
+#: nearby.cpp:339
+# de: Untergrund, Ebene {}
+msgid "Underground, level {}"
+msgstr "Sottoterra, piano {}"
+
+#: nearby.cpp:371 nearby.cpp:377
+# de: Blick nach {}
+msgid "Facing {}"
+msgstr "Verso {}"
+
+#: nearby.cpp:433
+# de: Erst eine Figur aus der Liste wählen
+msgid "First choose a creature from the list"
+msgstr "Prima scegli una creatura dall'elenco"
+
+#: padkeys.cpp:79
+# de: Kein Ziel gesetzt
+msgid "No target set"
+msgstr "Nessun bersaglio impostato"
+
+#: potions.cpp:41 potions.cpp:42 potions.cpp:43
+# de: Heiltrank
+msgid "Healing potion"
+msgstr "Pozione guaritrice"
+
+#: potions.cpp:44 potions.cpp:45 potions.cpp:46
+# de: Trank des Mentors
+msgid "Mentor potion"
+msgstr "Pozione del mentore"
+
+#: potions.cpp:47 potions.cpp:48 potions.cpp:49
+# de: Sog der Hölle
+msgid "Potion of undead death"
+msgstr "Pozione della morte non-morta"
+
+#: potions.cpp:50 potions.cpp:51 potions.cpp:52
+# de: Elixier der Genesung
+msgid "Potion of recovery"
+msgstr "Elisir di recupero"
+
+#: potions.cpp:53 potions.cpp:54 potions.cpp:55
+# de: Trank der Konzentration
+msgid "Concentration potion"
+msgstr "Pozione concentrazione"
+
+#: potions.cpp:153
+# de: Trank
+msgid "Potion"
+msgstr "Pozione"
+
+#: potions.cpp:163 potions.cpp:215
+# de: {} genommen. Noch {}
+msgid "{} taken. Left: {}"
+msgstr "{} presa. Ne restano {}"
+
+#: potions.cpp:170
+# de: Wirkt {} Sekunde | Wirkt {} Sekunden
+msgid "Works for {} second"
+msgid_plural "Works for {} seconds"
+msgstr[0] "Effetto per {} secondo"
+msgstr[1] "Effetto per {} secondi"
+
+#: potions.cpp:216
+# de: {} genommen. {}. Noch {}
+msgid "{} taken. {}. Left: {}"
+msgstr "{} presa. {}. Ne restano {}"
+
+#: potions.cpp:226
+# de: {}: Wirkung beendet
+msgid "{}: has worn off"
+msgstr "{}: effetto terminato"
+
+#: potions.cpp:269
+# de: {}, noch {} Sekunde | {}, noch {} Sekunden
+msgid "{}, still {} second"
+msgid_plural "{}, still {} seconds"
+msgstr[0] "{}, ancora {} secondo"
+msgstr[1] "{}, ancora {} secondi"
+
+#: prompt.cpp:91 prompt.cpp:202
+# de: Tür
+msgid "Door"
+msgstr "Porta"
+
+#: questguide.cpp:170 questguide.cpp:303 questguide.cpp:321 questguide.cpp:379
+# de: Abgabe
+msgid "report"
+msgstr "consegna"
+
+#: questguide.cpp:281
+# de: nächster Auftrag
+msgid "next task"
+msgstr "incarico successivo"
+
+#: questguide.cpp:284
+# de: nächster Auftrag, dort mit dem Auftraggeber reden
+msgid "next task, talk to its giver there"
+msgstr "incarico successivo, lì parla con chi te l'ha affidato"
+
+#: questguide.cpp:290
+# de: {}: gelöst, die Mod kennt kein weiteres Ziel dazu
+msgid "{}: solved, the mod knows no further target for it"
+msgstr "{}: risolta, la mod non conosce nessun altro bersaglio"
+
+#: questguide.cpp:358 questguide.cpp:368 questguide.cpp:379 worldmap.cpp:455
+# de: Questziel
+msgid "quest target"
+msgstr "bersaglio della missione"
+
+#: region.cpp:129
+# de: Region: {}
+msgid "Region: {}"
+msgstr "Regione: {}"
+
+#: smith.cpp:101
+# de: Bronze, für Runen und Schmiedekünste
+msgid "Bronze, for runes and forge arts"
+msgstr "Bronzo, per rune e arti fabbro"
+
+#: smith.cpp:102
+# de: Silber, für Runen, Schmiedekünste und Ringe
+msgid "Silver, for runes, forge arts and rings"
+msgstr "Argento, per rune, arti fabbro e anelli"
+
+#: smith.cpp:103
+# de: Gold, für Runen, Schmiedekünste, Ringe und Amulette
+msgid "Gold, for runes, forge arts, rings and amulets"
+msgstr "Oro, per rune, arti fabbro, anelli e amuleti"
+
+#: smith.cpp:104
+# de: Schadenskanal, nur für Trophäen, keine Schmiedekunst
+msgid "Damage channel, for trophies only, no forge art"
+msgstr "Tipo di danno, solo per trofei, nessuna arte fabbro"
+
+#: smith.cpp:105
+# de: unbekannte Art
+msgid "unknown kind"
+msgstr "tipo sconosciuto"
+
+#: smith.cpp:132
+# de: Gegenstand: eingelegt
+msgid "Item: in the slot"
+msgstr "Oggetto: inserito"
+
+#: smith.cpp:133
+# de: Gegenstand: {}
+msgid "Item: {}"
+msgstr "Oggetto: {}"
+
+#: smith.cpp:134
+# de: , Kreuz nimmt ihn zurück
+msgid ", Cross takes it back"
+msgstr ", Croce lo riprende"
+
+#: smith.cpp:135
+# de: , Enter nimmt ihn zurück
+msgid ", Enter takes it back"
+msgstr ", Enter lo riprende"
+
+#: smith.cpp:139
+# de: Gegenstandsplatz, leer. {}
+msgid "Item slot, empty. {}"
+msgstr "Slot oggetto, vuoto. {}"
+
+#: smith.cpp:140
+# de:  Kreuz legt den getragenen Gegenstand hinein
+msgid " Cross puts the carried item in"
+msgstr " Croce inserisce l'oggetto che hai in mano"
+
+#: smith.cpp:141
+# de:  Enter legt den getragenen Gegenstand hinein
+msgid " Enter puts the carried item in"
+msgstr " Enter inserisce l'oggetto che hai in mano"
+
+#: smith.cpp:144
+# de:  Kreuz wechselt in den Rucksack, dort Kreuz auf dem Gegenstand
+msgid " Cross goes to the backpack, Cross on the item there"
+msgstr " Croce passa allo zaino, lì Croce sull'oggetto"
+
+#: smith.cpp:165
+# de: Sockel {} von {}
+msgid "Socket {} of {}"
+msgstr "Incavo {} di {}"
+
+#: smith.cpp:166
+# de: belegt
+msgid "filled"
+msgstr "occupato"
+
+#: smith.cpp:189
+# de: . Dieser Gegenstand hat keinen Sockel
+msgid ". This item has no socket"
+msgstr ". Questo oggetto non ha incavi"
+
+#: smith.cpp:193
+# de: . Kein Sockel dieses Gegenstands nimmt eine Schmiedekunst
+msgid ". None of this item's sockets takes a forge art"
+msgstr ". Nessun incavo di questo oggetto accetta un'arte fabbro"
+
+#: smith.cpp:208 smith.cpp:561
+# de: Schmiedekunst {}
+msgid "Forge art {}"
+msgstr "Arte fabbro {}"
+
+#: smith.cpp:211
+# de: , Kreuz nimmt sie auf, dann auf einen passenden Sockel legen
+msgid ", Cross takes it up, then put it on a socket that fits"
+msgstr ", Croce la prende, poi mettila su un incavo adatto"
+
+#: smith.cpp:212
+# de: , Enter nimmt sie auf, dann Enter auf einem passenden Sockel
+msgid ", Enter takes it up, then Enter on a socket that fits"
+msgstr ", Enter la prende, poi Enter su un incavo adatto"
+
+#: smith.cpp:236 smith.cpp:343 smith.cpp:344
+# de: Schmieden
+msgid "Forge"
+msgstr "Forgia"
+
+#: smith.cpp:239
+# de: , Preis {} Gold
+msgid ", price {} Gold"
+msgstr ", prezzo {} oro"
+
+#: smith.cpp:250
+# de: Schmied verlassen
+msgid "leave the blacksmith"
+msgstr "esci dal fabbro"
+
+#: smith.cpp:254
+# de: Hilfe: {}
+msgid "Help: {}"
+msgstr "Aiuto: {}"
+
+#: smith.cpp:300
+# de: Ausschmieden: Der Gegenstand dieses Sockels kommt zurück, die der anderen Sockel gehen verloren. Enter noch einmal bestätigt
+msgid "Remove: this socket's item comes back, those of the other sockets are lost. Enter again confirms"
+msgstr "Rimuovi: l'oggetto di questo incavo torna indietro, quelli degli altri incavi vanno persi. Enter di nuovo conferma"
+
+#: smith.cpp:347
+# de: Nichts mehr zu schmieden
+msgid "Nothing left to forge"
+msgstr "Non resta niente da forgiare"
+
+#: smith.cpp:394
+# de: Geschmiedet: {} Gold, jetzt {} Gold
+msgid "Forged: {} Gold, now {} Gold"
+msgstr "Forgiato: {} oro, ora {} oro"
+
+#: smith.cpp:640
+# de: Einen Gegenstand mit Bronze-, Silber- oder Goldsockel in den Gegenstandsplatz legen, eine der drei Schmiedekünste aufnehmen, auf den Sockel legen, dann Schmieden.
+msgid "Put an item with a bronze, silver or gold socket into the item slot, take up one of the three forge arts, put it on the socket, then forge."
+msgstr "Metti nello slot oggetto un oggetto con un incavo di bronzo, d'argento o d'oro, prendi una delle tre arti fabbro, mettila sull'incavo, poi forgia."
+
+#: smith.cpp:642
+# de: Die Schmiedekünste liegen links vom Gegenstandsplatz, die Sockel rechts, Schmieden und Verlassen darunter. R3 mit L2 oder R2 geht durch alle Zeilen
+msgid "The forge arts lie left of the item slot, the sockets right of it, forging and leaving below. R3 with L2 or R2 goes through all lines"
+msgstr "Le arti fabbro sono a sinistra dello slot oggetto, gli incavi a destra, Forgia ed Esci sotto. R3 con L2 o R2 scorre tutte le righe"
+
+#: smith.cpp:644
+# de: Tab wechselt zwischen Rucksack und Schmied
+msgid "Tab switches between backpack and blacksmith"
+msgstr "Tab passa tra zaino e fabbro"
+
+#: timers.cpp:148
+# de: Göttliche Gabe
+msgid "Divine gift"
+msgstr "Incantesimo divino"
+
+#: timers.cpp:217
+# de: {} bereit
+msgid "{} ready"
+msgstr "Pronto: {}"
+
+#: timers.cpp:237
+# de: {} Prozent | {} Prozent
+msgid "{} percent"
+msgid_plural "{} percent"
+msgstr[0] "{} per cento"
+msgstr[1] "{} per cento"
+
+#: timers.cpp:253
+# de: Gesundheit {:.0f} von {:.0f}
+msgid "Health {:.0f} of {:.0f}"
+msgstr "Vita {:.0f} di {:.0f}"
+
+#: timers.cpp:258
+# de: Gesundheit {:.0f}
+msgid "Health {:.0f}"
+msgstr "Vita {:.0f}"
+
+#: timers.cpp:268
+# de: Schild {}
+msgid "Shield {}"
+msgstr "Scudo {}"
+
+#: timers.cpp:292
+# de: {} {} Sekunde | {} {} Sekunden
+msgid "{} {} second"
+msgid_plural "{} {} seconds"
+msgstr[0] "{} {} secondo"
+msgstr[1] "{} {} secondi"
+
+#: timers.cpp:304
+# de: Buff an: 
+msgid "Buff on: "
+msgstr "Aure attive: "
+
+#: timers.cpp:313
+# de: Buff aus: 
+msgid "Buff off: "
+msgstr "Aure disattivate: "
+
+#: timers.cpp:323
+# de: Keine Kampfkünste auf den Plätzen
+msgid "No combat arts on the slots"
+msgstr "Nessuna arte di combattimento negli slot"
+
+#: timers.cpp:329
+# de: Lädt: 
+msgid "Recharging: "
+msgstr "In ricarica: "
+
+#: timers.cpp:338
+# de: Bereit: 
+msgid "Ready: "
+msgstr "Pronti: "
+
+#: tooltip.cpp:52
+# de: Kreuz
+msgid "Cross"
+msgstr "Croce"
+
+#: tooltip.cpp:52
+# de: Kreis
+msgid "Circle"
+msgstr "Cerchio"
+
+#: tooltip.cpp:53
+# de: Quadrat
+msgid "Square"
+msgstr "Quadrato"
+
+#: tooltip.cpp:53
+# de: Dreieck
+msgid "Triangle"
+msgstr "Triangolo"
+
+#: tooltip.cpp:54
+# de: L1
+msgid "L1"
+msgstr "L1"
+
+#: tooltip.cpp:54
+# de: L2
+msgid "L2"
+msgstr "L2"
+
+#: tooltip.cpp:54
+# de: R1
+msgid "R1"
+msgstr "R1"
+
+#: tooltip.cpp:55
+# de: R2
+msgid "R2"
+msgstr "R2"
+
+#: tooltip.cpp:55
+# de: L3
+msgid "L3"
+msgstr "L3"
+
+#: tooltip.cpp:55
+# de: R3
+msgid "R3"
+msgstr "R3"
+
+#: tooltip.cpp:56 tooltip.cpp:65
+# de: Steuerkreuz runter
+msgid "D-pad down"
+msgstr "tasto direzionale giù"
+
+#: tooltip.cpp:56 tooltip.cpp:65
+# de: Steuerkreuz links
+msgid "D-pad left"
+msgstr "tasto direzionale sinistra"
+
+#: tooltip.cpp:57 tooltip.cpp:66
+# de: Steuerkreuz rechts
+msgid "D-pad right"
+msgstr "tasto direzionale destra"
+
+#: tooltip.cpp:57 tooltip.cpp:66
+# de: Steuerkreuz hoch
+msgid "D-pad up"
+msgstr "tasto direzionale su"
+
+#: tooltip.cpp:58
+# de: Create
+msgid "Create"
+msgstr "Create"
+
+#: tooltip.cpp:59
+# de: Touchpad
+msgid "Touchpad"
+msgstr "Touchpad"
+
+#: tooltip.cpp:60
+# de: A
+msgid "A"
+msgstr "A"
+
+#: tooltip.cpp:60
+# de: B
+msgid "B"
+msgstr "B"
+
+#: tooltip.cpp:60
+# de: X
+msgid "X"
+msgstr "X"
+
+#: tooltip.cpp:60
+# de: Y
+msgid "Y"
+msgstr "Y"
+
+#: tooltip.cpp:61
+# de: LB
+msgid "LB"
+msgstr "LB"
+
+#: tooltip.cpp:61
+# de: RB
+msgid "RB"
+msgstr "RB"
+
+#: tooltip.cpp:61
+# de: LT
+msgid "LT"
+msgstr "LT"
+
+#: tooltip.cpp:62
+# de: RT
+msgid "RT"
+msgstr "RT"
+
+#: tooltip.cpp:63
+# de: linker Stick, drücken
+msgid "left stick click"
+msgstr "clic dello stick sinistro"
+
+#: tooltip.cpp:64
+# de: rechter Stick, drücken
+msgid "right stick click"
+msgstr "clic dello stick destro"
+
+#: tooltip.cpp:67
+# de: Menü-Taste
+msgid "Menu button"
+msgstr "tasto Menu"
+
+#: tooltip.cpp:67
+# de: Ansicht-Taste
+msgid "View button"
+msgstr "tasto Visualizza"
+
+#: tooltip.cpp:68
+# de: linker Stick
+msgid "left stick"
+msgstr "stick sinistro"
+
+#: tooltip.cpp:69 tooltip.cpp:70
+# de: rechter Stick
+msgid "right stick"
+msgstr "stick destro"
+
+#: tooltip.cpp:95
+# de: Strg
+msgid "Ctrl"
+msgstr "Ctrl"
+
+#: tooltip.cpp:116
+# de: Alt
+msgid "Alt"
+msgstr "Alt"
+
+#: tooltip.cpp:201
+# de: Bronze
+msgid "Bronze"
+msgstr "Bronzo"
+
+#: tooltip.cpp:202
+# de: Silber
+msgid "silver"
+msgstr "argento"
+
+#: tooltip.cpp:203 worldsounds.cpp:155
+# de: Gold
+msgid "Gold"
+msgstr "Oro"
+
+#: tooltip.cpp:204
+# de: Schadenskanal
+msgid "damage channel"
+msgstr "tipo di danno"
+
+#: tooltip.cpp:212
+# de: {} belegt
+msgid "{} filled"
+msgstr "{} occupato"
+
+#: tooltip.cpp:213
+# de: {} leer
+msgid "{} empty"
+msgstr "{} vuoto"
+
+#: tooltip.cpp:218
+# de: {} Sockel | {} Sockel
+msgid "{} socket"
+msgid_plural "{} sockets"
+msgstr[0] "{} incavo"
+msgstr[1] "{} incavi"
+
+#: tooltip.cpp:256
+# de: {}, braucht die Fertigkeit {}
+msgid "{}, needs the skill {}"
+msgstr "{}, richiede l'abilità {}"
+
+#: tooltip.cpp:265
+# de: {} Gold
+msgid "{} Gold"
+msgstr "{} oro"
+
+#: updater.cpp:497
+# de: Version {}
+msgid "Version {}"
+msgstr "Versione {}"
+
+#: updater.cpp:498
+# de: Version {} vom {}
+msgid "Version {} of {}"
+msgstr "Versione {} del {}"
+
+#: updater.cpp:500
+# de: Keine Beschreibung.
+msgid "No description."
+msgstr "Nessuna descrizione."
+
+#: updater.cpp:555
+# de: Sacred 2 Barrierefreiheit
+msgid "Sacred 2 accessibility"
+msgstr "Accessibilità di Sacred 2"
+
+#: updater.cpp:600
+# de: Neue Version der Mod: {}
+msgid "New version of the mod: {}"
+msgstr "Nuova versione della mod: {}"
+
+#: updater.cpp:602
+# de: Installiert ist Version {}. Das Update kommt von GitHub; deine Einstellungen bleiben erhalten.
+msgid "Version {} is installed. The update comes from GitHub; your settings are kept."
+msgstr "È installata la versione {}. L'aggiornamento arriva da GitHub; le tue impostazioni restano."
+
+#: updater.cpp:605 updater.cpp:731
+# de: Installieren
+msgid "Install"
+msgstr "Installa"
+
+#: updater.cpp:606
+# de: Neuerungen anzeigen
+msgid "Show what is new"
+msgstr "Mostra le novità"
+
+#: updater.cpp:607
+# de: Später
+msgid "Later"
+msgstr "Più tardi"
+
+#: updater.cpp:608
+# de: Diese Version nicht mehr anbieten
+msgid "Do not offer this version again"
+msgstr "Non proporre più questa versione"
+
+#: updater.cpp:728
+# de: Neuerungen
+msgid "What is new"
+msgstr "Novità"
+
+#: updater.cpp:729
+# de: Neuerungen bis Version {}:
+msgid "What is new up to version {}:"
+msgstr "Novità fino alla versione {}:"
+
+#: updater.cpp:732
+# de: Zurück
+msgid "Back"
+msgstr "Indietro"
+
+#: updater.cpp:826
+# de: Das Paket konnte nicht geladen werden
+msgid "the package could not be downloaded"
+msgstr "Impossibile scaricare il pacchetto"
+
+#: updater.cpp:832
+# de: Das Paket kam unvollständig an
+msgid "the package arrived incomplete"
+msgstr "Il pacchetto è arrivato incompleto"
+
+#: updater.cpp:847
+# de: GitHub nennt keine Prüfsumme für das Paket
+msgid "GitHub gives no checksum for the package"
+msgstr "GitHub non indica nessun checksum per il pacchetto"
+
+#: updater.cpp:854
+# de: Die Prüfsumme des Pakets stimmt nicht
+msgid "the package's checksum does not match"
+msgstr "Il checksum del pacchetto non corrisponde"
+
+#: updater.cpp:865 updater.cpp:910
+# de: Das Paket ist beschädigt
+msgid "the package is damaged"
+msgstr "Il pacchetto è danneggiato"
+
+#: updater.cpp:973
+# de: Die Dateien konnten nicht ersetzt werden
+msgid "the files could not be replaced"
+msgstr "Impossibile sostituire i file"
+
+#: updater.cpp:1026
+# de: Update auf Version {}
+msgid "Updating to version {}"
+msgstr "Aggiornamento alla versione {}"
+
+#: updater.cpp:1027
+# de: Das Update wird geladen und installiert. Bitte warten.
+msgid "Downloading and installing the update. Please wait."
+msgstr "Download e installazione dell'aggiornamento in corso. Attendi."
+
+#: updater.cpp:1049
+# de: Das Update ist fehlgeschlagen
+msgid "The update failed"
+msgstr "L'aggiornamento non è riuscito"
+
+#: updater.cpp:1050
+# de: Grund: {}. Das Spiel startet mit der bisherigen Version.
+msgid "Reason: {}. The game starts with the version it had."
+msgstr "Motivo: {}. Il gioco si avvia con la versione precedente."
+
+#: updater.cpp:1125
+# de: Update auf Version {} installiert
+msgid "Updated to version {}"
+msgstr "Aggiornamento alla versione {} installato"
+
+#: updater.cpp:1126
+# de: Das Spiel startet jetzt neu.
+msgid "The game restarts now."
+msgstr "Il gioco ora si riavvia."
+
+#: updater.cpp:1235
+# de: Mod aktualisiert auf Version {}
+msgid "Mod updated to version {}"
+msgstr "Mod aggiornata alla versione {}"
+
+#: walls.cpp:136
+# de: Wände an
+msgid "Walls on"
+msgstr "Pareti attive"
+
+#: walls.cpp:136
+# de: Wände aus
+msgid "Walls off"
+msgstr "Pareti disattivate"
+
+#: weapons.cpp:103
+# de: Kampfkunst {}: {}
+msgid "Combat art {}: {}"
+msgstr "Arte di combattimento {}: {}"
+
+#: weapons.cpp:321 weapons.cpp:443
+# de: Waffe {}
+msgid "Weapon {}"
+msgstr "Arma {}"
+
+#: weapons.cpp:322 weapons.cpp:444
+# de: Waffe {}: {}
+msgid "Weapon {}: {}"
+msgstr "Arma {}: {}"
+
+#: worldmap.cpp:49
+# de: Hauptquest, Ziel
+msgid "main quest, target"
+msgstr "missione principale, bersaglio"
+
+#: worldmap.cpp:50
+# de: Nebenquest, Ziel
+msgid "side quest, target"
+msgstr "missione secondaria, bersaglio"
+
+#: worldmap.cpp:51
+# de: Klassenquest, Ziel
+msgid "class quest, target"
+msgstr "missione di classe, bersaglio"
+
+#: worldmap.cpp:52
+# de: Nebenquest, Ziel, nicht verfolgt
+msgid "side quest, target, not tracked"
+msgstr "missione secondaria, bersaglio, non seguita"
+
+#: worldmap.cpp:53
+# de: Klassenquest, Ziel, nicht verfolgt
+msgid "class quest, target, not tracked"
+msgstr "missione di classe, bersaglio, non seguita"
+
+#: worldmap.cpp:54
+# de: Fragezeichen, Hauptquest
+msgid "question mark, main quest"
+msgstr "punto interrogativo, missione principale"
+
+#: worldmap.cpp:55
+# de: Fragezeichen, Nebenquest
+msgid "question mark, side quest"
+msgstr "punto interrogativo, missione secondaria"
+
+#: worldmap.cpp:56
+# de: Fragezeichen, Klassenquest
+msgid "question mark, class quest"
+msgstr "punto interrogativo, missione di classe"
+
+#: worldmap.cpp:57
+# de: Ausrufezeichen, Hauptquest
+msgid "exclamation mark, main quest"
+msgstr "punto esclamativo, missione principale"
+
+#: worldmap.cpp:58
+# de: Ausrufezeichen, Nebenquest
+msgid "exclamation mark, side quest"
+msgstr "punto esclamativo, missione secondaria"
+
+#: worldmap.cpp:59
+# de: Ausrufezeichen, Klassenquest
+msgid "exclamation mark, class quest"
+msgstr "punto esclamativo, missione di classe"
+
+#: worldmap.cpp:60
+# de: Hauptquest, Ziel außerhalb der Karte
+msgid "main quest, target off the map"
+msgstr "missione principale, bersaglio fuori dalla mappa"
+
+#: worldmap.cpp:61
+# de: Nebenquest, Ziel außerhalb der Karte
+msgid "side quest, target off the map"
+msgstr "missione secondaria, bersaglio fuori dalla mappa"
+
+#: worldmap.cpp:62
+# de: Klassenquest, Ziel außerhalb der Karte
+msgid "class quest, target off the map"
+msgstr "missione di classe, bersaglio fuori dalla mappa"
+
+#: worldmap.cpp:63
+# de: Quest gewonnen
+msgid "quest won"
+msgstr "missione vinta"
+
+#: worldmap.cpp:64
+# de: Quest verloren
+msgid "quest lost"
+msgstr "missione persa"
+
+#: worldmap.cpp:65
+# de: Questziel: besiegen
+msgid "quest target: defeat"
+msgstr "bersaglio della missione: sconfiggere"
+
+#: worldmap.cpp:66
+# de: Questziel: beschützen
+msgid "quest target: protect"
+msgstr "bersaglio della missione: proteggere"
+
+#: worldmap.cpp:67
+# de: Questort
+msgid "quest place"
+msgstr "luogo della missione"
+
+#: worldmap.cpp:68
+# de: Questgebiet
+msgid "quest area"
+msgstr "zona della missione"
+
+#: worldmap.cpp:69
+# de: Questgegenstand
+msgid "quest item"
+msgstr "oggetto della missione"
+
+#: worldmap.cpp:70
+# de: Markierung
+msgid "beacon"
+msgstr "segnalino"
+
+#: worldmap.cpp:73
+# de: Priester
+msgid "priest"
+msgstr "sacerdote"
+
+#: worldmap.cpp:76
+# de: Söldner
+msgid "mercenary"
+msgstr "mercenario"
+
+#: worldmap.cpp:77
+# de: Kapitän
+msgid "captain"
+msgstr "capitano"
+
+#: worldmap.cpp:78
+# de: Teleporter
+msgid "teleporter"
+msgstr "teletrasporto"
+
+#: worldmap.cpp:79
+# de: Teleporter, nicht aktiviert
+msgid "teleporter, not activated"
+msgstr "teletrasporto, non attivato"
+
+#: worldmap.cpp:80
+# de: Schiff
+msgid "ship"
+msgstr "nave"
+
+#: worldmap.cpp:82
+# de: Seelenstein, aktiviert
+msgid "resurrection monolith, activated"
+msgstr "monolito di resurrezione, attivato"
+
+#: worldmap.cpp:83
+# de: Seelenstein, nicht aktiviert
+msgid "resurrection monolith, not activated"
+msgstr "monolito di resurrezione, non attivato"
+
+#: worldmap.cpp:84
+# de: Eingang
+msgid "entrance"
+msgstr "ingresso"
+
+#: worldmap.cpp:85
+# de: Truhe
+msgid "chest"
+msgstr "baule"
+
+#: worldmap.cpp:87
+# de: Champion
+msgid "champion"
+msgstr "campione"
+
+#: worldmap.cpp:89
+# de: feindlicher Held
+msgid "enemy hero"
+msgstr "eroe nemico"
+
+#: worldmap.cpp:90
+# de: neutraler Held
+msgid "neutral hero"
+msgstr "eroe neutrale"
+
+#: worldmap.cpp:91
+# de: Mitspieler
+msgid "fellow player"
+msgstr "compagno di gioco"
+
+#: worldmap.cpp:93
+# de: Diener
+msgid "minion"
+msgstr "minion"
+
+#: worldmap.cpp:94
+# de: Leiche
+msgid "corpse"
+msgstr "cadavere"
+
+#: worldmap.cpp:103
+# de: Händler und Lehrer
+msgid "Traders and teachers"
+msgstr "Mercanti e insegnanti"
+
+#: worldmap.cpp:104
+# de: Reisen
+msgid "Travel"
+msgstr "Viaggio"
+
+#: worldmap.cpp:106
+# de: Gruppe
+msgid "Party"
+msgstr "Gruppo"
+
+#: worldmap.cpp:446
+# de: Ausrufezeichen
+msgid "exclamation mark"
+msgstr "punto esclamativo"
+
+#: worldmap.cpp:450
+# de: Hauptquest
+msgid "main quest"
+msgstr "missione principale"
+
+#: worldmap.cpp:451
+# de: Nebenquest
+msgid "side quest"
+msgstr "missione secondaria"
+
+#: worldmap.cpp:452
+# de: Klassenquest
+msgid "class quest"
+msgstr "missione di classe"
+
+#: worldmap.cpp:454
+# de: Questziel außerhalb der Karte
+msgid "quest target off the map"
+msgstr "bersaglio della missione fuori dalla mappa"
+
+#: worldmap.cpp:471
+# de: , Kreuz: teleportieren
+msgid ", Cross: teleport"
+msgstr ", Croce: teletrasporto"
+
+#: worldmap.cpp:472
+# de: , Umschalt+Enter: teleportieren
+msgid ", Shift+Enter: teleport"
+msgstr ", Shift+Enter: teletrasporto"
+
+#: worldmap.cpp:479
+# de: Keine Markierungen
+msgid "No markers"
+msgstr "Nessun segnalino"
+
+#: worldmap.cpp:480
+# de: Nichts in der Gruppe
+msgid "Nothing in this group"
+msgstr "Niente in questo gruppo"
+
+#: worldmap.cpp:844
+# de: {} Markierung | {} Markierungen
+msgid "{} marker"
+msgid_plural "{} markers"
+msgstr[0] "{} segnalino"
+msgstr[1] "{} segnalini"
+
+#: worldmap.cpp:916
+# de: Erst eine Markierung wählen
+msgid "First choose a marker"
+msgstr "Prima scegli un segnalino"
+
+#: worldmap.cpp:985
+# de: Erst mit den Pfeilen eine Markierung wählen
+msgid "First choose a marker with the arrows"
+msgstr "Prima scegli un segnalino con le frecce"
+
+#: worldmap.cpp:997
+# de: Nicht anklickbar
+msgid "Not clickable"
+msgstr "Non cliccabile"
+
+#: worldsounds.cpp:145
+# de: {} Gold
+msgid "{} gold"
+msgstr "{} oro"
+
+#: worldsounds.cpp:417
+# de: Aufgehoben: {}
+msgid "Picked up: {}"
+msgstr "Raccolto: {}"
+
+#: worldsounds.cpp:431
+# de: Trägersklave da, {}. J öffnet die Spielertruhe
+msgid "Carrier slave here, {}. J opens the player chest"
+msgstr "Creatura da soma qui, {}. J apre il baule giocatore"
+
+#: worldsounds.cpp:437
+# de: Trägersklave fort
+msgid "Carrier slave gone"
+msgstr "Creatura da soma andata via"
+
+#: worldsounds.cpp:454
+# de: Umgebungsklänge an
+msgid "World sounds on"
+msgstr "Suoni ambientali attivi"
+
+#: worldsounds.cpp:454
+# de: Umgebungsklänge aus
+msgid "World sounds off"
+msgstr "Suoni ambientali disattivati"
+
+#: worldsounds.cpp:555
+# de: Götterstatue {}
+msgid "Statue of {}"
+msgstr "Statua di {}"
+
+#: worldsounds.cpp:559
+# de: Seelenstein
+msgid "Resurrection monolith"
+msgstr "Monolito di resurrezione"
+
+#: worldsounds.cpp:560
+# de: Portal
+msgid "Portal"
+msgstr "Portale"
+
+#: worldsounds.cpp:562
+# de: Runenstein
+msgid "Rune stone"
+msgstr "Pietra runica"
+
+#: worldsounds.cpp:563
+# de: Altar
+msgid "Altar"
+msgstr "Altare"
+
+#: worldsounds.cpp:564
+# de: Buch
+msgid "Book"
+msgstr "Libro"
+
+#: worldsounds.cpp:565
+# de: Konsole
+msgid "Console"
+msgstr "Console"
+
+#: worldsounds.cpp:566
+# de: Schalter
+msgid "Switch"
+msgstr "Interruttore"
+
+#: worldsounds.cpp:596
+# de: Fass
+msgid "Barrel"
+msgstr "Barile"
+
+#: worldsounds.cpp:597
+# de: Kiste
+msgid "Box"
+msgstr "Cassa"
+
+#: worldsounds.cpp:598
+# de: Sarg
+msgid "Coffin"
+msgstr "Bara"
+
+#: worldsounds.cpp:599
+# de: Sarkophag
+msgid "Sarcophagus"
+msgstr "Sarcofago"
+
+#: worldsounds.cpp:600
+# de: Korb
+msgid "Basket"
+msgstr "Cesto"
+
+#: worldsounds.cpp:601
+# de: Krug
+msgid "Jug"
+msgstr "Brocca"
+
+#: worldsounds.cpp:602
+# de: Truhe
+msgctxt "container"
+msgid "Chest"
+msgstr "Baule"

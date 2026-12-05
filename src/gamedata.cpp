@@ -466,8 +466,11 @@ namespace
                 size_t vb, ve;
                 if (subBlock(t, sb, se, "victims = {", vb, ve))
                 {
-                    numbersAfter(t, vb, ve, "victim0 =", q.creatures);
-                    numbersAfter(t, vb, ve, "victim1 =", q.creatures);
+                    // victim0 ... victim8 occur in quest.txt (18 quests have a third one).
+                    for (int k = 0; k < 16; ++k)
+                    {
+                        numbersAfter(t, vb, ve, std::format("victim{} =", k).c_str(), q.creatures);
+                    }
                     q.rescue = !q.creatures.empty();
                 }
             }
@@ -634,7 +637,7 @@ namespace
     void run()
     {
         const std::wstring dir = Util::gameDir();
-        const std::wstring locale = dir + (Lang::german() ? L"\\locale\\de_DE" : L"\\locale\\en_UK");
+        const std::wstring locale = dir + L"\\locale\\" + Lang::gameLocale();
         loadTexts(locale + L"\\global.res");
         loadTypes(dir + L"\\scripts\\shared\\itemtype.txt");
         loadBlueprints(dir + L"\\scripts\\server\\blueprint.txt");

@@ -126,5 +126,5 @@ void Region::frame()
     }
     g_said = now;
     LOG("Region: {} (sector {},{})", now, p.sx, p.sy);
-    Speech::say(std::format("{}: {}", Lang::tr("Region", "Region"), now), false, "region");
+    Speech::say(Lang::format(Lang::tr("Region: {}", "Region: {}"), now), false, "region");
 }

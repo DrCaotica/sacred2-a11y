@@ -143,7 +143,7 @@ namespace
         std::string have, need;
         if (Rml::Element* c = byId("current-level")) have = Rmlx::text(c);
         if (Rml::Element* c = byId("needed-level")) need = Rmlx::text(c);
-        std::string t = std::format("{} {}", Lang::tr("Aspekt", "Aspect"), name);
+        std::string t = Lang::format(Lang::tr("Aspekt {}", "Aspect {}"), name);
         if (!need.empty())
         {
             // "0 /" "3": what the game shows beside the aspect.
@@ -151,9 +151,17 @@ namespace
             {
                 have.pop_back();
             }
-            t += std::format(", {} {} {}", Util::squeeze(have), Lang::tr("von", "of"), need);
+            t += ", " + Lang::format(Lang::tr("{} von {}", "{} of {}"), Util::squeeze(have), need);
         }
         return t;
+    }
+
+    // The aspect and how many arts it has: "Aspekt Kampf, 0 von 3, 12 Kampfkünste".
+    std::string artsText()
+    {
+        const size_t n = arts().size();
+        return std::format("{}, {}", aspectText(),
+            Lang::format(Lang::plural(static_cast<long long>(n), "{} Kampfkunst", "{} combat art", "{} Kampfkünste", "{} combat arts"), n));
     }
 
     bool g_interrupt = true;   // false for the first thing said after the window opened (its name is being said)
@@ -190,7 +198,7 @@ namespace
         std::string s = a.name;
         if (a.learned)
         {
-            s += std::format(", {} {}", Lang::tr("Stufe", "level"), a.level);
+            s += Lang::format(Lang::tr(", Stufe {}", ", level {}"), a.level);
         }
         else
         {
@@ -198,9 +206,10 @@ namespace
         }
         if (!a.mods.empty())
         {
-            s += std::format(", {} {}", a.mods.size(), Lang::tr("Modifikationen", "modifications"));
+            s += Lang::format(Lang::plural(static_cast<long long>(a.mods.size()), ", {} Modifikation", ", {} modification", ", {} Modifikationen",
+                ", {} modifications"), a.mods.size());
         }
-        s += std::format(", {} {} {}", g_art + 1, Lang::tr("von", "of"), n);
+        s += ", " + Lang::format(Lang::tr("{} von {}", "{} of {}"), g_art + 1, n);
         sayTip(s, a.icon, a.name);
     }
 
@@ -219,15 +228,18 @@ namespace
             return;
         }
         g_mod = std::min(g_mod, static_cast<int>(a.mods.size()) - 1);
-        static const char* tierDe[] = {"erste", "zweite", "dritte"};
-        static const char* tierEn[] = {"first", "second", "third"};
         Rml::Element* m = a.mods[static_cast<size_t>(g_mod)];
         const std::string cls = m->GetClassNames();
         const int tier = cls.find("mod2") != std::string::npos ? 1 : cls.find("mod3") != std::string::npos ? 2 : 0;
         const bool upper = cls.find("down") == std::string::npos;
-        const std::string s = std::format("{}, {} {}, {}", Lang::tr("Modifikation", "Modification"),
-            Lang::german() ? tierDe[tier] : tierEn[tier], Lang::tr("Stufe", "tier"),
-            upper ? Lang::tr("oberer Pfad", "upper path") : Lang::tr("unterer Pfad", "lower path"));
+        const char* fmt = nullptr;
+        switch (tier)
+        {
+        case 1: fmt = Lang::tr("Modifikation, zweite Stufe, {}", "Modification, second tier, {}"); break;
+        case 2: fmt = Lang::tr("Modifikation, dritte Stufe, {}", "Modification, third tier, {}"); break;
+        default: fmt = Lang::tr("Modifikation, erste Stufe, {}", "Modification, first tier, {}"); break;
+        }
+        const std::string s = Lang::format(fmt, upper ? Lang::tr("oberer Pfad", "upper path") : Lang::tr("unterer Pfad", "lower path"));
         sayTip(s, m, {});
     }
 
@@ -273,7 +285,7 @@ namespace
                 {
                     continue;
                 }
-                std::string t = std::format("{}, {} {}", name, Lang::tr("Platz", "slot"), k);
+                std::string t = Lang::format(Lang::tr("{}, Platz {}", "{}, slot {}"), name, k);
                 bool tip = false;
                 if (b->IsPseudoClassSet("disabled"))
                 {
@@ -292,7 +304,7 @@ namespace
         {
             if (Rml::Element* b = byId(std::format("combo-button-{}", k).c_str()))
             {
-                out.push_back({b, std::format("{} {}", Lang::tr("Kombo", "Combo"), k)});
+                out.push_back({b, Lang::format(Lang::tr("Kombo {}", "Combo {}"), k)});
             }
         }
         return out;
@@ -301,7 +313,7 @@ namespace
     std::string keyText(const char* action)
     {
         const std::string k = Bindings::keyOf(action);
-        return k.empty() ? std::string() : std::format(", {} {}", Lang::tr("Taste", "key"), k);
+        return k.empty() ? std::string() : Lang::format(Lang::tr(", Taste {}", ", key {}"), k);
     }
 
     // One quick slot: its number, key, what lies on it; "passt" while an art is carried that it takes.
@@ -346,7 +358,7 @@ namespace
                     break;   // the weapon bar
                 }
                 const std::string action = std::format("binding_spell_{}", k + 1);
-                out.push_back(slotTarget(b, std::format("{} {}", Lang::tr("Schnellplatz", "Quick slot"), k + 1), action.c_str()));
+                out.push_back(slotTarget(b, Lang::format(Lang::tr("Schnellplatz {}", "Quick slot {}"), k + 1), action.c_str()));
             }
         }
         if (Rml::ElementDocument* d = Rmlx::visibleDocument("hud_taskBarCenter"))
@@ -356,7 +368,7 @@ namespace
                 if (Rml::Element* b = d->GetElementById(std::format("slot-r-{}", k).c_str()))
                 {
                     const std::string action = std::format("binding_buff_{}", k + 1);
-                    out.push_back(slotTarget(b, std::format("{} {}", Lang::tr("Buff-Platz", "Buff slot"), k + 1), action.c_str()));
+                    out.push_back(slotTarget(b, Lang::format(Lang::tr("Buff-Platz {}", "Buff slot {}"), k + 1), action.c_str()));
                 }
             }
         }
@@ -379,7 +391,7 @@ namespace
         const int n = static_cast<int>(list.size());
         g_item = (g_item % n + n) % n;
         const Target& t = list[static_cast<size_t>(g_item)];
-        sayTip(std::format("{}, {} {} {}", t.text, g_item + 1, Lang::tr("von", "of"), n), t.el, {});
+        sayTip(std::format("{}, {}", t.text, Lang::format(Lang::tr("{} von {}", "{} of {}"), g_item + 1, n)), t.el, {});
         if (!t.tip)
         {
             g_watch.stop();   // a tooltip still shown would be an earlier one's
@@ -406,7 +418,9 @@ namespace
         }
         else
         {
-            Speech::say(std::format("{}, {} {}", Lang::tr("Schnellplätze", "Quick slots"), slotTargets().size(), Lang::tr("Plätze", "slots")), true, "ca");
+            const size_t slots = slotTargets().size();
+            Speech::say(Lang::format(Lang::plural(static_cast<long long>(slots), "Schnellplätze, {} Platz", "Quick slots, {} slot",
+                "Schnellplätze, {} Plätze", "Quick slots, {} slots"), slots), true, "ca");
         }
     }
 
@@ -426,11 +440,11 @@ namespace
         }
         if (!sprite.empty())
         {
-            Speech::say(std::format("{}: {}", Lang::tr("Aufgenommen", "Taken"), artName(sprite)), true, "ca");
+            Speech::say(Lang::format(Lang::tr("Aufgenommen: {}", "Taken: {}"), artName(sprite)), true, "ca");
         }
         else
         {
-            Speech::say(std::format("{}: {}", Lang::tr("Abgelegt", "Put down"), artName(g_carried)), true, "ca");
+            Speech::say(Lang::format(Lang::tr("Abgelegt: {}", "Put down: {}"), artName(g_carried)), true, "ca");
         }
         LOG("CombatArts: carried '{}' -> '{}'", g_carried, sprite);
         g_carried = sprite;
@@ -491,7 +505,7 @@ namespace
             g_padEditing = editing;
             Rml::Element* title = byId("combo-edit-title");
             const std::string name = title ? Util::squeeze(Rmlx::text(title)) : std::string();
-            Speech::say(editing ? std::format("{}: {}", name, Lang::tr("Plätze offen, links von den Kombos", "slots open, left of the combos"))
+            Speech::say(editing ? Lang::format(Lang::tr("{}: Plätze offen, links von den Kombos", "{}: slots open, left of the combos"), name)
                                 : std::string(Lang::tr("Plätze der Kombo geschlossen", "the combo's slots closed")), true, "ca");
         }
         Page page = Arts;
@@ -637,7 +651,7 @@ void CombatArts::frame()
         g_padEl = nullptr;
         g_padAspect = -1;
         g_padEditing = false;
-        Speech::say(std::format("{}, {} {}", aspectText(), arts().size(), Lang::tr("Kampfkünste", "combat arts")), false, "ca");
+        Speech::say(artsText(), false, "ca");
     }
     g_open = open;
     if (!open)
@@ -655,7 +669,7 @@ void CombatArts::frame()
     }
     if (aspectSayIn > 0 && --aspectSayIn == 0)
     {
-        Speech::say(std::format("{}, {} {}", aspectText(), arts().size(), Lang::tr("Kampfkünste", "combat arts")), true, "ca");
+        Speech::say(artsText(), true, "ca");
     }
     if (targetSayIn > 0 && --targetSayIn == 0)
     {
@@ -746,9 +760,9 @@ std::string CombatArts::nameOfSprite(const std::string& sprite)
         return it->second;
     }
     // "se_co_schlaghagel": after class and aspect, capitalised (the sprites carry the German names).
-    size_t from = sprite.find('_');
-    from = from == std::string::npos ? 0 : sprite.find('_', from + 1);
-    std::string n = sprite.substr(from == std::string::npos ? 0 : from + 1);
+    const size_t first = sprite.find('_');
+    const size_t second = first == std::string::npos ? std::string::npos : sprite.find('_', first + 1);
+    std::string n = sprite.substr(second == std::string::npos ? 0 : second + 1);
     std::replace(n.begin(), n.end(), '_', ' ');
     if (!n.empty())
     {

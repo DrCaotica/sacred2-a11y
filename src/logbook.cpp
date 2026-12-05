@@ -12,6 +12,7 @@
 #include <RmlUi/Core.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <format>
 #include <string>
 #include <vector>
@@ -142,7 +143,7 @@ namespace
         if (tab == Quests)
         {
             children(byId("chapter-button-list"), [&](Rml::Element* c) {
-                std::string t = std::format("{} {}", Lang::tr("Kapitel", "Chapter"), chapterNumber(Rmlx::text(c)));
+                std::string t = Lang::format(Lang::tr("Kapitel {}", "Chapter {}"), chapterNumber(Rmlx::text(c)));
                 if (c->IsClassSet("current-chapter"))
                 {
                     t += Lang::tr(", gewählt", ", chosen");
@@ -184,7 +185,7 @@ namespace
                 }
                 if (!chain.empty())
                 {
-                    t += std::format(", {}: {}", Lang::tr("Questreihe", "quest chain"), chain);
+                    t += Lang::format(Lang::tr(", Questreihe: {}", ", quest chain: {}"), chain);
                 }
                 out.push_back({c, t, true, title});
             });
@@ -244,10 +245,10 @@ namespace
                         if (k && !Rmlx::isTextNode(k)) stack.push_back(k);
                     }
                 }
-                std::string t = std::format("{}: {}, {}", Lang::tr("Erfolg", "Achievement"), caption, description);
+                std::string t = Lang::format(Lang::tr("Erfolg: {}, {}", "Achievement: {}, {}"), caption, description);
                 if (!points.empty())
                 {
-                    t += std::format(", {} {}", points, Lang::tr("Punkte", "points"));
+                    t += Lang::format(Lang::plural(std::atoll(points.c_str()), ", {} Punkt", ", {} point", ", {} Punkte", ", {} points"), points);
                 }
                 if (locked)
                 {
@@ -267,7 +268,6 @@ namespace
     {
         const std::vector<Entry> list = entries(tab);
         const bool pad = World::inputDevice() == 1;
-        const auto count = [](size_t n, const char* one, const char* many) { return std::format("{} {}", n, n == 1 ? one : many); };
         if (tab == Quests)
         {
             size_t chapters = 0;
@@ -285,12 +285,12 @@ namespace
             std::string t = tabName(tab);
             if (!current.empty())
             {
-                t += std::format(", {} {}", Lang::tr("Kapitel", "chapter"), current);
+                t += Lang::format(Lang::tr(", Kapitel {}", ", chapter {}"), current);
             }
-            t += ", " + count(quests, Lang::tr("Quest", "quest"), Lang::tr("Quests", "quests"));
+            t += Lang::format(Lang::plural(static_cast<long long>(quests), ", {} Quest", ", {} quest", ", {} Quests", ", {} quests"), quests);
             if (chapters > 1)
             {
-                t += ", " + count(chapters, Lang::tr("Kapitel", "chapter"), Lang::tr("Kapitel", "chapters"));
+                t += Lang::format(Lang::plural(static_cast<long long>(chapters), ", {} Kapitel", ", {} chapter", ", {} Kapitel", ", {} chapters"), chapters);
                 if (pad)
                 {
                     t += Lang::tr(", Steuerkreuz links: Kapitel wechseln", ", D-pad left: change the chapter");
@@ -301,7 +301,7 @@ namespace
         if (tab == Books)
         {
             std::string t = list.empty() ? std::format("{}, {}", tabName(tab), Lang::tr("leer", "empty"))
-                                         : count(list.size(), Lang::tr("Buch", "book"), Lang::tr("Bücher", "books"));
+                                         : Lang::format(Lang::plural(static_cast<long long>(list.size()), "{} Buch", "{} book", "{} Bücher", "{} books"), list.size());
             if (pad && !list.empty())
             {
                 t += Lang::tr(", Steuerkreuz hoch und runter wählt, Kreuz liest noch einmal", ", D-pad up and down choose, Cross reads again");
@@ -315,16 +315,18 @@ namespace
             achievements += e.achievement;
             reached += e.achievement && !e.locked;
         }
-        std::string t = std::format("{}, {}, {}, {} {}", tabName(tab),
-            count(list.size() - achievements, Lang::tr("Wert", "value"), Lang::tr("Werte", "values")),
-            count(achievements, Lang::tr("Erfolg", "achievement"), Lang::tr("Erfolge", "achievements")),
-            reached, Lang::tr("erreicht", "reached"));
+        const size_t values = list.size() - achievements;
+        std::string t = std::format("{}, {}, {}, {}", tabName(tab),
+            Lang::format(Lang::plural(static_cast<long long>(values), "{} Wert", "{} value", "{} Werte", "{} values"), values),
+            Lang::format(Lang::plural(static_cast<long long>(achievements), "{} Erfolg", "{} achievement", "{} Erfolge", "{} achievements"),
+                achievements),
+            Lang::format(Lang::tr("{} erreicht", "{} reached"), reached));
         if (Rml::Element* points = byId("stats-points-content"))
         {
             const std::string v = Rmlx::text(points);
             if (!v.empty())
             {
-                t += std::format(", {}: {}", Lang::tr("Punkte", "points"), v);
+                t += Lang::format(Lang::tr(", Punkte: {}", ", points: {}"), v);
             }
         }
         if (pad)
@@ -353,8 +355,8 @@ namespace
             }
             if (n > 0)
             {
-                parts.push_back(std::format("{}: {} {}", Lang::tr("Schwierigkeit", "Difficulty"), n,
-                    n == 1 ? Lang::tr("Stern", "star") : Lang::tr("Sterne", "stars")));
+                parts.push_back(Lang::format(Lang::plural(n, "Schwierigkeit: {} Stern", "Difficulty: {} star", "Schwierigkeit: {} Sterne",
+                    "Difficulty: {} stars"), n));
             }
         }
         if (Rml::Element* gold = byId("quest-reward-gold-text"))
@@ -362,7 +364,7 @@ namespace
             const std::string g = Rmlx::text(gold);
             if (!g.empty() && g != "0")
             {
-                parts.push_back(std::format("{}: {} Gold", Lang::tr("Belohnung", "Reward"), g));
+                parts.push_back(Lang::format(Lang::tr("Belohnung: {} Gold", "Reward: {} gold"), g));
             }
         }
         if (Rml::Element* d = byId("quest-description"))
@@ -392,10 +394,10 @@ namespace
                         if (c && !Rmlx::isTextNode(c)) stack.push_back(c);
                     }
                 }
-                std::string t = std::format("{}: {}", Lang::tr("Ziel", "Goal"), label);
+                std::string t = Lang::format(Lang::tr("Ziel: {}", "Goal: {}"), label);
                 if (!counter.empty())
                 {
-                    t += std::format(", {} {}", counter, Lang::tr("übrig", "left"));
+                    t += Lang::format(Lang::tr(", {} übrig", ", {} left"), counter);
                 }
                 if (hasChildClass(li, "quest-list-icon-won"))
                 {
@@ -463,7 +465,7 @@ namespace
         const int n = static_cast<int>(list.size());
         g_index = (g_index % n + n) % n;
         const Entry& e = list[static_cast<size_t>(g_index)];
-        Speech::say(std::format("{}, {} {} {}", e.text, g_index + 1, Lang::tr("von", "of"), n), true, "logbook");
+        Speech::say(std::format("{}, {}", e.text, Lang::format(Lang::tr("{} von {}", "{} of {}"), g_index + 1, n)), true, "logbook");
         if (e.el && (open || e.opens))
         {
             e.el->Click();
@@ -646,9 +648,9 @@ namespace
                     }
                 }
                 LOG("Logbook: the selection is on a chapter's button: {} quests there", quests);
-                Speech::say(std::format("{} {}, {} {}{}{}", Lang::tr("Kapitel", "Chapter"), chapterNumber(Rmlx::text(e.el)), quests,
-                        quests == 1 ? Lang::tr("Quest", "quest") : Lang::tr("Quests", "quests"), names,
-                        Lang::tr(". Steuerkreuz rechts: zu den Quests", ". D-pad right: to the quests")), interrupt, "logbook");
+                Speech::say(std::format("{}, {}{}{}", Lang::format(Lang::tr("Kapitel {}", "Chapter {}"), chapterNumber(Rmlx::text(e.el))),
+                        Lang::format(Lang::plural(static_cast<long long>(quests), "{} Quest", "{} quest", "{} Quests", "{} quests"), quests),
+                        names, Lang::tr(". Steuerkreuz rechts: zu den Quests", ". D-pad right: to the quests")), interrupt, "logbook");
             }
             g_pageWait = 0;
             return;
@@ -659,7 +661,7 @@ namespace
             g_padFirst = false;
             g_padSaid = key;
             g_index = at;
-            Speech::say(std::format("{}, {} {} {}", e.text, questAt, Lang::tr("von", "of"), quests), interrupt, "logbook");
+            Speech::say(std::format("{}, {}", e.text, Lang::format(Lang::tr("{} von {}", "{} of {}"), questAt, quests)), interrupt, "logbook");
             // The page beside the list is the opened entry's (the one last chosen with Cross), not the selected
             // one's: it is read only when the selection is on that entry. A book's page is shown at once.
             g_readIn = tab == Books ? 6 : e.el->IsPseudoClassSet("checked") ? 4 : 0;

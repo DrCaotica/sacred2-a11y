@@ -1,0 +1,6 @@
+#pragma once
+// Made by CMake from src/version.h.in: the version is set once, in CMakeLists.txt (project(... VERSION x.y.z)).
+#define S2A11Y_VERSION "@PROJECT_VERSION@"
+#define S2A11Y_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define S2A11Y_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define S2A11Y_VERSION_PATCH @PROJECT_VERSION_PATCH@

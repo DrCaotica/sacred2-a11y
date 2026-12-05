@@ -10,6 +10,7 @@
 #include "log.h"
 #include "menu.h"
 #include "navgraph.h"
+#include "rml.h"
 #include "speech.h"
 #include "walls.h"
 #include "world.h"
@@ -73,6 +74,7 @@ namespace
         int entryLayer = 0;
         bool skippedSaid = false;
         bool finished = false;      // left with nothing unseen
+        int endSaid = 0;            // which "All explored ..." was said in this visit: 1 to the boss, 2 to the way out
     };
     std::unordered_map<uint64_t, uint8_t> g_memory;     // layer and node id -> ExploreTour::State
     std::unordered_map<uint64_t, Memo> g_memos;         // by the cave's id
@@ -510,7 +512,8 @@ namespace
         {
             return {};
         }
-        return n == 1 ? std::string(Lang::tr("ein Ausgang", "one way out")) : std::format("{} {}", n, Lang::tr("Ausgänge", "ways out"));
+        return n == 1 ? std::string(Lang::tr("ein Ausgang", "one way out"))
+                      : Lang::format(Lang::plural(n, "{} Ausgang", "{} way out", "{} Ausgänge", "{} ways out"), n);
     }
 
     // The cave is known (again): what is said on coming in.
@@ -530,17 +533,18 @@ namespace
         const int percent = percentSeen();
         if (percent > 0)
         {
-            say(std::format("{}: {} {}", Lang::tr("Erkundung", "Exploration"), percent, Lang::tr("Prozent erkundet", "percent explored")), false);
+            say(Lang::format(Lang::plural(percent, "Erkundung: {} Prozent erkundet", "Exploration: {} percent explored", "Erkundung: {} Prozent erkundet",
+                                 "Exploration: {} percent explored"), percent), false);
             return;
         }
-        std::string s = std::format("{}: {}", Lang::tr("Erkundung", "Exploration"), Lang::tr("Höhle", "cave"));
+        std::string s = Lang::tr("Erkundung: Höhle", "Exploration: cave");
         if (const std::string e = exitsWords(); !e.empty())
         {
             s += ", " + e;
         }
         if (const int n = levels(); n > 1)
         {
-            s += std::format(", {} {}", n, Lang::tr("Ebenen", "levels"));
+            s += ", " + Lang::format(Lang::plural(n, "{} Ebene", "{} level", "{} Ebenen", "{} levels"), n);
         }
         say(s, false);
     }
@@ -658,6 +662,7 @@ namespace
         {
             Memo& memo = g_memos[g_caveId];
             memo.finished = unseenLeft() == 0 && !g_cave.truncated;
+            memo.endSaid = 0;
             LOG("Explore: the cave {:x} is left, {} percent seen{}", g_caveId, percentSeen(), memo.finished ? " (all of it)" : "");
         }
         stopLeading();
@@ -744,7 +749,7 @@ namespace
                     found->ref, found->at.x, found->at.y, found->layer, std::hypot(found->at.x - hero.x, found->at.y - hero.y));
                 if (speaking() && found->layer == layer && g_phase != Phase::ToBoss && std::hypot(found->at.x - hero.x, found->at.y - hero.y) < kBossNear)
                 {
-                    say(std::format("{}: {}, {}", Lang::tr("Boss in der Nähe", "Boss nearby"), g_boss.name,
+                    say(Lang::format(Lang::tr("Boss in der Nähe: {}, {}", "Boss nearby: {}, {}"), g_boss.name,
                             Directions::place(found->at.x - hero.x, found->at.y - hero.y)), false);
                 }
             }
@@ -804,6 +809,21 @@ namespace
         return &g_fromEnd;
     }
 
+    // "All explored ...": once per visit of a cave. Going through a passage to another level builds the cave anew and
+    // starts the round again, which found everything seen and said it a second time.
+    enum EndKind { EndToBoss = 1, EndToExit = 2 };
+    void sayEnd(EndKind kind, const std::string& text)
+    {
+        Memo& memo = g_memos[g_caveId];
+        if (memo.endSaid == kind)
+        {
+            LOG("Explore: '{}' was said in this visit already", text);
+            return;
+        }
+        memo.endSaid = kind;
+        say(text, false);
+    }
+
     void toBoss(int layer, uint32_t here)
     {
         if (g_phase != Phase::ToBoss)
@@ -811,7 +831,7 @@ namespace
             g_phase = Phase::ToBoss;
             g_target = kNone;
             LOG("Explore: all else is seen: to the boss '{}'", g_boss.name);
-            say(std::format("{}: {}", Lang::tr("Alles erkundet. Jetzt zum Boss", "All explored. Now to the boss"), g_boss.name), false);
+            sayEnd(EndToBoss, Lang::format(Lang::tr("Alles erkundet. Jetzt zum Boss: {}", "All explored. Now to the boss: {}"), g_boss.name));
         }
         // (Through what was left for the end: that is where he is.)
         const int part = g_cave.nodes[here].part;
@@ -892,18 +912,18 @@ namespace
                     s += Lang::tr(", auf einer anderen Ebene", ", on another level");
                 }
                 LOG("Explore: all is seen: to the way out at ({:.0f},{:.0f}) of part {}", link.from.x, link.from.y, link.part);
-                say(s, false);
+                sayEnd(EndToExit, s);
             }
             else if (memo.hasEntry)
             {
                 LOG("Explore: all is seen, no way out in the tables: back to where the hero came in, ({:.0f},{:.0f}) layer {}", memo.entry.x,
                     memo.entry.y, memo.entryLayer);
-                say(Lang::tr("Alles erkundet. Zurück zum Eingang", "All explored. Back to the way in"), false);
+                sayEnd(EndToExit, Lang::tr("Alles erkundet. Zurück zum Eingang", "All explored. Back to the way in"));
             }
             else
             {
                 LOG("Explore: all is seen, no way out known");
-                say(Lang::tr("Alles erkundet. Die Mod kennt keinen Ausgang", "All explored. The mod knows no way out"), false);
+                sayEnd(EndToExit, Lang::tr("Alles erkundet. Die Mod kennt keinen Ausgang", "All explored. The mod knows no way out"));
                 stopLeading();
                 g_phase = Phase::Done;
                 return;
@@ -1175,11 +1195,12 @@ bool Explore::sayProgress()
     std::string s;
     if (g_paused)
     {
-        s = std::format("{}, {} {}", Lang::tr("Erkundung pausiert", "Exploration paused"), percent, Lang::tr("Prozent erkundet", "percent explored"));
+        s = Lang::format(Lang::plural(percent, "Erkundung pausiert, {} Prozent erkundet", "Exploration paused, {} percent explored",
+                                      "Erkundung pausiert, {} Prozent erkundet", "Exploration paused, {} percent explored"), percent);
     }
     else if (toBossNow)
     {
-        s = std::format("{}: {}", Lang::tr("Alles erkundet. Boss", "All explored. Boss"), g_boss.name);
+        s = Lang::format(Lang::tr("Alles erkundet. Boss: {}", "All explored. Boss: {}"), g_boss.name);
         if (g_boss.layer == hp.sz)
         {
             s += ", " + Directions::place(g_boss.at.x - hero.x, g_boss.at.y - hero.y);
@@ -1192,7 +1213,8 @@ bool Explore::sayProgress()
     }
     else
     {
-        s = std::format("{}: {} {}", Lang::tr("Erkundung", "Exploration"), percent, Lang::tr("Prozent erkundet", "percent explored"));
+        s = Lang::format(Lang::plural(percent, "Erkundung: {} Prozent erkundet", "Exploration: {} percent explored", "Erkundung: {} Prozent erkundet",
+                                      "Exploration: {} percent explored"), percent);
     }
     // The way out of this level: the one the round ends at when it is over, else the nearest.
     if (!toBossNow)
@@ -1212,11 +1234,11 @@ bool Explore::sayProgress()
         if (nearest >= 0)
         {
             const NavGraph::CaveLink& link = g_cave.links[static_cast<size_t>(nearest)];
-            s += std::format(". {}: {}", Lang::tr("Ausgang", "Way out"), Directions::place(link.from.x - hero.x, link.from.y - hero.y));
+            s += ". " + Lang::format(Lang::tr("Ausgang: {}", "Way out: {}"), Directions::place(link.from.x - hero.x, link.from.y - hero.y));
         }
         if (g_boss.alive)
         {
-            s += std::format(". {}: {}", Lang::tr("Boss", "Boss"), g_boss.name);
+            s += ". " + Lang::format(Lang::tr("Boss: {}", "Boss: {}"), g_boss.name);
         }
     }
     say(s, true);
@@ -1263,6 +1285,13 @@ void Explore::frame()
         if (now - g_heroGone > 1500)
         {
             g_lastLayer = kNoLayer;
+        }
+        // In the main menu another hero or save may be chosen: what was seen belongs to the one before.
+        if (!g_memos.empty() && Rmlx::visibleDocument("mainMenu_main"))
+        {
+            LOG("Explore: main menu, what was seen in {} caves is forgotten", g_memos.size());
+            g_memory.clear();
+            g_memos.clear();
         }
         return;
     }

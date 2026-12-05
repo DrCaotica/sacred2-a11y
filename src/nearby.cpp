@@ -189,7 +189,7 @@ namespace
         }
         if (!e.thing && !e.c.hostile && WorldSounds::hasQuest(e.c.taskId))
         {
-            s += ", Quest";   // a quest to take from this person, or one to report to them
+            s += std::string(", ") + Lang::tr("Quest", "Quest");   // a quest to take from this person, or one to report to them
         }
         if (e.c.hostile)
         {
@@ -203,7 +203,7 @@ namespace
         else if (e.c.mine)
         {
             // In the companions' own group the word is the group's name already; the life points instead.
-            s += g_group == Companions ? std::format(", {} {:.0f}", Lang::tr("Leben", "life"), e.c.health)
+            s += g_group == Companions ? ", " + Lang::format(Lang::tr("Leben {:.0f}", "life {:.0f}"), e.c.health)
                                        : std::string(", ") + Lang::tr("Begleiter", "companion");
         }
         if (e.distance / World::kUnitsPerMetre >= 2)
@@ -215,10 +215,11 @@ namespace
         // contradiction).
         if (std::abs(e.dz) > kHeightSaid)
         {
-            s += std::format(", {} {} {}", std::max(1, static_cast<int>(std::lround(std::abs(e.dz) / World::kUnitsPerMetre))),
-                Lang::tr("Meter", "metres"), e.dz > 0 ? Lang::tr("höher", "higher") : Lang::tr("tiefer", "lower"));
+            const int m = std::max(1, static_cast<int>(std::lround(std::abs(e.dz) / World::kUnitsPerMetre)));
+            s += ", " + Lang::format(e.dz > 0 ? Lang::plural(m, "{} Meter höher", "{} metre higher", "{} Meter höher", "{} metres higher")
+                                              : Lang::plural(m, "{} Meter tiefer", "{} metre lower", "{} Meter tiefer", "{} metres lower"), m);
         }
-        s += std::format(", {} {} {}", index + 1, Lang::tr("von", "of"), count);
+        s += ", " + Lang::format(Lang::tr("{} von {}", "{} of {}"), index + 1, count);
         return s;
     }
 
@@ -312,7 +313,13 @@ namespace
 void Nearby::frame()
 {
     // Menus have the arrows; outside the world (no hero) there is nothing to list.
-    if (Menu::active() || !World::hero())
+    if (!World::hero())
+    {
+        // Loading another save: the cursor's ref would name another entity in the next world (J would walk to it).
+        g_hasCursor = false;
+        return;
+    }
+    if (Menu::active())
     {
         return;
     }
@@ -329,7 +336,7 @@ void Nearby::frame()
             {
                 LOG("Nearby: hero layer {} -> {}", lastLayer, hp.sz);
                 Speech::say(hp.sz == 0 ? std::string(Lang::tr("Oberfläche", "Surface"))
-                                       : std::format("{} {}", Lang::tr("Untergrund, Ebene", "Underground, level"), std::abs(hp.sz)),
+                                       : Lang::format(Lang::tr("Untergrund, Ebene {}", "Underground, level {}"), std::abs(hp.sz)),
                     false, "layer");
             }
             lastLayer = hp.sz;
@@ -361,13 +368,13 @@ void Nearby::frame()
             else if (now - stillSince > 350 && f != said)
             {
                 said = f;
-                Speech::say(std::format("{} {}", Lang::tr("Blick nach", "Facing"), f), true, "facing");
+                Speech::say(Lang::format(Lang::tr("Blick nach {}", "Facing {}"), f), true, "facing");
             }
             if ((Keys::pressed(VK_HOME) && !Keys::ctrl() && !Keys::alt()) || g_sayFacing)
             {
                 g_sayFacing = false;
                 said = f;
-                Speech::say(std::format("{} {}", Lang::tr("Blick nach", "Facing"), f), true, "facing");
+                Speech::say(Lang::format(Lang::tr("Blick nach {}", "Facing {}"), f), true, "facing");
             }
         }
     }

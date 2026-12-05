@@ -83,18 +83,18 @@ std::string Bindings::spoken(const std::string& action)
 {
     struct Name { const char* id; const char* de; const char* en; };
     static const Name names[] = {
-        {"binding_combatarts", "Kampfkünste", "combat arts"},
-        {"binding_inventory", "Inventar", "inventory"},
-        {"binding_logbook", "Logbuch", "log book"},
-        {"binding_worldmap", "Weltkarte", "world map"},
-        {"binding_attributes", "Charakterwerte", "attributes"},
-        {"binding_minimap0", "Minikarte", "minimap"},
-        {"binding_heal", "Heiltrank", "healing potion"},
-        {"binding_godspell", "Göttliche Gabe", "divine gift"},
-        {"binding_autocollect", "Aufsammeln", "collect"},
-        {"binding_toggle_minion_attackrange", "Vasallen Reichweite ändern", "toggle minion range"},
-        {"binding_toggle_minion_attackmode", "Vasallen Angriffsmodus ändern", "toggle minion attack mode"},
-        {"binding_minion_status", "Befehlsstatus der Vasallen anzeigen", "show minion order status"},
+        {"binding_combatarts", L10N("Kampfkünste", "combat arts")},
+        {"binding_inventory", L10N("Inventar", "inventory")},
+        {"binding_logbook", L10N("Logbuch", "log book")},
+        {"binding_worldmap", L10N("Weltkarte", "world map")},
+        {"binding_attributes", L10N("Charakterwerte", "attributes")},
+        {"binding_minimap0", L10N("Minikarte", "minimap")},
+        {"binding_heal", L10N("Heiltrank", "healing potion")},
+        {"binding_godspell", L10N("Göttliche Gabe", "divine gift")},
+        {"binding_autocollect", L10N("Aufsammeln", "collect")},
+        {"binding_toggle_minion_attackrange", L10N("Vasallen Reichweite ändern", "toggle minion range")},
+        {"binding_toggle_minion_attackmode", L10N("Vasallen Angriffsmodus ändern", "toggle minion attack mode")},
+        {"binding_minion_status", L10N("Befehlsstatus der Vasallen anzeigen", "show minion order status")},
     };
     for (const Name& n : names)
     {

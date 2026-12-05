@@ -199,8 +199,8 @@ namespace
             {
                 continue;
             }
-            std::string name = o.cls == "cEntityDoor" ? Lang::tr("Tür", "Door") : WorldSounds::landmarkName(o.type);
-            if (name.empty())
+            std::string label = o.cls == "cEntityDoor" ? Lang::tr("Tür", "Door") : WorldSounds::landmarkName(o.type);
+            if (label.empty())
             {
                 if (d < unnamedD && o.cls != "cEntityTree3D" && o.cls != "cEntityTriggerVol" && !WorldSounds::isContainer(o))
                 {
@@ -212,14 +212,14 @@ namespace
             if (d < bestD)
             {
                 bestD = d;
-                best = std::move(name);
+                best = std::move(label);
                 if (creature)
                 {
                     *creature = 0;
                 }
             }
         }
-        if (best.empty() && !unnamed.empty() && !creature)
+        if (best.empty() && !unnamed.empty() && (!creature || *creature == 0))
         {
             LOG("Prompt: nothing with a name near; the nearest thing of the world list: {}", unnamed);
         }
@@ -243,7 +243,11 @@ namespace
                     {
                         out += ", " + job;
                     }
-                    return out + (WorldSounds::hasQuest(c.taskId) ? ", Quest" : "");
+                    if (WorldSounds::hasQuest(c.taskId))
+                    {
+                        out += std::string(", ") + Lang::tr("Quest", "Quest");
+                    }
+                    return out;
                 }
             }
         }
@@ -290,7 +294,7 @@ namespace
             saidAt = now;
             const bool quest = WorldSounds::hasQuest(c.taskId);
             LOG("Prompt: the gamepad's command goes to '{}' (ref {}, task {}{})", c.name, ref, c.taskId, quest ? ", quest" : "");
-            Speech::say(c.name + (quest ? ", Quest" : ""), false, "target");
+            Speech::say(quest ? c.name + ", " + Lang::tr("Quest", "Quest") : c.name, false, "target");
             return;
         }
     }

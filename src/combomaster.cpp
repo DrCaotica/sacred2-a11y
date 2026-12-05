@@ -135,7 +135,7 @@ namespace
             Row r{Slot, slots[i]};
             r.filled = !pictureOf(slots[i]).empty();
             given += r.filled;
-            r.text = std::format("{} {} {} {}, ", Lang::tr("Runenplatz", "Rune slot"), i + 1, Lang::tr("von", "of"), slots.size());
+            r.text = Lang::format(Lang::tr("Runenplatz {} von {}", "Rune slot {} of {}"), i + 1, slots.size()) + ", ";
             if (r.filled)
             {
                 const std::string& name = i < kSlots ? g_names[i] : std::string();
@@ -150,9 +150,9 @@ namespace
         // The rune wanted: class, aspect, combat art, each with a button back and one on.
         struct Choice { Kind kind; const char* text; const char* prev; const char* next; const char* de; const char* en; };
         static const Choice choices[] = {
-            {Hero, "hero-text", "CombomasterOnHeroPrev", "CombomasterOnHeroNext", "Klasse", "Class"},
-            {Aspect, "aspect-text", "CombomasterOnAspectPrev", "CombomasterOnAspectNext", "Aspekt", "Aspect"},
-            {Art, "rune-text", "CombomasterOnCombatArtPrev", "CombomasterOnCombatArtNext", "Kampfkunst", "Combat art"},
+            {Hero, "hero-text", "CombomasterOnHeroPrev", "CombomasterOnHeroNext", L10N("Klasse", "Class")},
+            {Aspect, "aspect-text", "CombomasterOnAspectPrev", "CombomasterOnAspectNext", L10N("Aspekt", "Aspect")},
+            {Art, "rune-text", "CombomasterOnCombatArtPrev", "CombomasterOnCombatArtNext", L10N("Kampfkunst", "Combat art")},
         };
         for (const Choice& c : choices)
         {
@@ -180,8 +180,8 @@ namespace
             }
             else
             {
-                r.text = std::format("{}: {} {} {} Gold, {} {}", Lang::tr("Kaufen", "Buy"), textOf(d->GetElementById("rune-text")),
-                    Lang::tr("für", "for"), p, given, given == 1 ? Lang::tr("Rune gegeben", "rune given") : Lang::tr("Runen gegeben", "runes given"));
+                r.text = Lang::format(Lang::tr("Kaufen: {} für {} Gold", "Buy: {} for {} Gold"), textOf(d->GetElementById("rune-text")), p) + ", "
+                    + Lang::format(Lang::plural(given, "{} Rune gegeben", "{} rune given", "{} Runen gegeben", "{} runes given"), given);
                 if (price && price->IsClassSet("too-expensive"))
                 {
                     r.usable = false;
@@ -248,7 +248,7 @@ namespace
         {
             text += ", " + h;
         }
-        Speech::say(std::format("{}, {} {} {}", text, g_row + 1, Lang::tr("von", "of"), n), interrupt, "combomaster");
+        Speech::say(std::format("{}, {}", text, Lang::format(Lang::tr("{} von {}", "{} of {}"), g_row + 1, n)), interrupt, "combomaster");
     }
 
     void activate()
@@ -372,8 +372,8 @@ namespace
         if (g_gold >= 0 && now >= 0 && now < g_gold)
         {
             LOG("Combomaster: gold {} -> {} ('{}')", g_gold, now, g_wanted);
-            Speech::say(std::format("{}: {} {}, {} Gold, {} {} Gold", Lang::tr("Gekauft", "Bought"), Lang::tr("Rune", "rune"), g_wanted,
-                g_gold - now, Lang::tr("jetzt", "now"), now), false, "combomaster");
+            Speech::say(Lang::format(Lang::tr("Gekauft: Rune {}, {} Gold, jetzt {} Gold", "Bought: rune {}, {} Gold, now {} Gold"), g_wanted,
+                g_gold - now, now), false, "combomaster");
         }
         if (now >= 0)
         {

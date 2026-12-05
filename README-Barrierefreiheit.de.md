@@ -10,12 +10,39 @@ In den Spielordner (`...\steamapps\common\Sacred 2 Remaster`) kommen:
 
 - `dinput8.dll` (die Mod)
 - `nvdaControllerClient.dll` (64 Bit, von NV Access)
-- der Ordner `Sacred2A11y` (Klänge)
+- der Ordner `Sacred2A11y` (Klänge, diese Anleitung, die englische Anleitung `Guide.en.md`, NVDA-Lizenz)
+
+Am einfachsten: das Zip `Sacred2A11y-Mod.zip` in den Spielordner entpacken (Steam: Rechtsklick auf das Spiel,
+Verwalten, Lokale Dateien durchsuchen).
 
 Beim ersten Start legt die Mod `Sacred2A11y.ini` an. Läuft NVDA, spricht die Mod über NVDA, sonst über die
-Windows-Stimmen. Die Sprache folgt der Sprache des Spiels (Steam).
+Windows-Stimmen.
 
 Entfernen: `dinput8.dll` löschen.
+
+## Sprache
+
+Die Mod spricht Deutsch, Englisch, Französisch, Spanisch, Italienisch, Russisch, Polnisch und Ungarisch. Sie folgt
+der Sprache, die in Steam für das Spiel eingestellt ist (Eigenschaften des Spiels, Sprache). Für Russisch, Polnisch
+und Ungarisch zeigt das Spiel selbst englische Texte (eine Übersetzung des Spiels gibt es dafür nicht): Namen von
+Gegenständen, Orten und Figuren aus dem Spiel sind dann englisch, die eigenen Worte der Mod in der gewählten
+Sprache. `[Speech] Language` in der ini legt die Sprache fest (auto = wie das Spiel). Mit den Windows-Stimmen (NVDA
+läuft nicht) nimmt die Mod eine Windows-Stimme der Sprache, wenn eine installiert ist.
+
+## Updates
+
+Bei jedem Start fragt die Mod bei GitHub (github.com/DrCaotica/sacred2-a11y, Releases) nach, ob es eine neuere
+Version gibt; sonst wird nichts gesendet. Gibt es eine, erscheint beim Start über dem Hauptmenü ein Windows-Fenster
+(der Screenreader liest es; das Spiel wartet so lange): **Installieren**, **Neuerungen anzeigen**, **Später** und das Kontrollkästchen „Diese Version
+nicht mehr anbieten“. „Neuerungen anzeigen“ öffnet ein Textfeld mit den Neuerungen aller neueren Versionen (mit den
+Pfeiltasten lesen) und den Knöpfen Installieren und Zurück.
+
+Installieren lädt das Paket, prüft seine SHA-256-Prüfsumme, ersetzt die Dateien der Mod und startet das Spiel über
+Steam neu; danach sagt die Mod „Mod aktualisiert auf Version …“. Einstellungen (`Sacred2A11y.ini`), die gelernten
+Namen von Waffen und Fertigkeiten und die Logs bleiben; die ersetzten Dateien liegen in
+`Sacred2A11y\update\backup-<alte Version>`. Ohne Internet startet das Spiel einfach. Kommt die Antwort spät
+(langsames Netz), erscheint das Fenster, sobald sie da ist, aber nie mitten in einem laufenden Spiel, sondern erst
+wieder im Hauptmenü. `[Update] Check=0` schaltet die Abfrage ab.
 
 ## Tasten in Menüs
 
@@ -864,7 +891,7 @@ nur durch die, die es für anwählbar hält.
 ## Einstellungen (`Sacred2A11y.ini`)
 
 - `[Speech] Backend` = auto | nvda | sapi | log
-- `[Speech] Language` = auto | de | en
+- `[Speech] Language` = auto | de | en | fr | es | it | ru | pl | hu
 - `[Menu] SpeakHover` = 1: auch sagen, worauf die Maus zeigt
 - `[World] Directions` = compass (Himmelsrichtungen, Standard) | camera (vorn, links, hinten …)
 - `[World] WallSounds` = 1 | 0: Wände hörbar (V schaltet um); `[World] WallVolume` = 0–100 (Standard 60)
@@ -872,6 +899,7 @@ nur durch die, die es für anwählbar hält.
 - `[Sound] Volume` = 0–100: alle Klänge der Mod (Standard 80)
 - `[Sound] WorldSounds` = 1 | 0: Figuren, Gegner, Truhen, Gegenstände hörbar (Umschalt+V schaltet um)
 - `[Sound] ObjectVolume` = 0 bis 200 (Standard 100): Lautstärke aller Objekt-Klänge zusammen
+- `[Update] Check` = 1 | 0: beim Start nach einer neuen Version der Mod fragen
 - `[Debug] Log` = 0 | 1 | 2 (2 = ausführlich)
 
 ## Bei Problemen

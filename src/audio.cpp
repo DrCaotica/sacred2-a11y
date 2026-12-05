@@ -6,6 +6,7 @@
 #include <xaudio2.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <mutex>
 #include <vector>
@@ -27,6 +28,43 @@ namespace
 
     std::vector<int16_t> g_ping;
     std::vector<int16_t> g_chord;
+
+    // The output device went away (XAudio2 stops for good then): the engine is built anew, at most every 2 s.
+    std::atomic<bool> g_lost{false};
+    ULONGLONG g_lastTry = 0;
+    struct EngineWatch : IXAudio2EngineCallback
+    {
+        void STDMETHODCALLTYPE OnProcessingPassStart() override {}
+        void STDMETHODCALLTYPE OnProcessingPassEnd() override {}
+        void STDMETHODCALLTYPE OnCriticalError(HRESULT error) override
+        {
+            LOG("Audio: XAudio2 critical error {:x}", static_cast<uint32_t>(error));
+            g_lost = true;
+        }
+    } g_engineWatch;
+
+    void teardown()
+    {
+        for (IXAudio2SourceVoice*& v : g_voices)
+        {
+            if (v)
+            {
+                v->DestroyVoice();
+                v = nullptr;
+            }
+        }
+        if (g_master)
+        {
+            g_master->DestroyVoice();
+            g_master = nullptr;
+        }
+        if (g_engine)
+        {
+            g_engine->UnregisterForCallbacks(&g_engineWatch);
+            g_engine->Release();
+            g_engine = nullptr;
+        }
+    }
 
     // A sine (or several) with a short attack and an exponential decay.
     std::vector<int16_t> tone(std::initializer_list<double> freqs, double seconds, double decay)
@@ -53,17 +91,27 @@ namespace
 
     bool init()
     {
+        // g_failed stays true after any failed step: a half-built engine (no mastering voice, a missing source voice)
+        // must never be used, or play() calls Stop() on a null voice.
+        const ULONGLONG now = GetTickCount64();
+        if (g_lost.exchange(false) || (g_failed && now - g_lastTry > 2000))
+        {
+            teardown();     // lost, or a device may be there again: try anew
+            g_failed = false;
+        }
         if (g_engine || g_failed)
         {
-            return g_engine != nullptr;
+            return !g_failed && g_engine != nullptr;
         }
         g_failed = true;
+        g_lastTry = now;
         if (FAILED(XAudio2Create(&g_engine, 0, XAUDIO2_DEFAULT_PROCESSOR)))
         {
             LOG("Audio: XAudio2Create failed");
             g_engine = nullptr;
             return false;
         }
+        g_engine->RegisterForCallbacks(&g_engineWatch);
         if (FAILED(g_engine->CreateMasteringVoice(&g_master)))
         {
             LOG("Audio: no mastering voice");
@@ -106,6 +154,10 @@ namespace
         }
         IXAudio2SourceVoice* v = g_voices[g_next];
         g_next = (g_next + 1) % kVoices;
+        if (!v)
+        {
+            return;
+        }
         v->Stop();
         v->FlushSourceBuffers();
         // Stereo, or with the rear speakers when the device has them and the game is set to use them.

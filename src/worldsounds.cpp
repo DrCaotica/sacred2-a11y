@@ -68,8 +68,16 @@ namespace
         {
             return true;
         }
-        return name.find("Pferd") != std::string::npos || name.find("Horse") != std::string::npos ||
-               name.find("horse") != std::string::npos || name.find("Ross") != std::string::npos;
+        // By the name in the game's languages (de, en, fr "cheval", es "caballo", it "cavallo"), when the type is
+        // not known.
+        for (const char* word : {"Pferd", "Horse", "horse", "Ross", "heval", "aballo", "avallo"})
+        {
+            if (name.find(word) != std::string::npos)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     Cues::LoopKind itemKind(const GameData::Type* t, uint32_t blueprint)
@@ -134,7 +142,7 @@ namespace
             // Gold's label is only the amount ("6").
             if (t && t->classification == "CLF_GOLD" && l->second.find_first_not_of("0123456789.") == std::string::npos)
             {
-                return std::format("{} {}", l->second, Lang::tr("Gold", "gold"));
+                return Lang::format(Lang::tr("{} Gold", "{} gold"), l->second);
             }
             return l->second;
         }
@@ -406,7 +414,7 @@ namespace
             if (i->second.nearHero)
             {
                 LOG("WorldSounds: picked up '{}' (ref {})", i->second.name, i->first);
-                Speech::say(std::format("{}: {}", Lang::tr("Aufgehoben", "Picked up"), i->second.name), false, "pickup");
+                Speech::say(Lang::format(Lang::tr("Aufgehoben: {}", "Picked up: {}"), i->second.name), false, "pickup");
             }
             g_labels.erase(i->first);
             i = g_items.erase(i);
@@ -420,8 +428,8 @@ namespace
             {
                 Nearby::select(carrierRef);
                 const std::string where = Directions::place(carrierAt.x - v.hero.x, carrierAt.y - v.hero.y);
-                Speech::say(std::format("{}, {}. {}", Lang::tr("Trägersklave da", "Carrier slave here"), where,
-                                Lang::tr("J öffnet die Spielertruhe", "J opens the player chest")),
+                Speech::say(Lang::format(Lang::tr("Trägersklave da, {}. J öffnet die Spielertruhe", "Carrier slave here, {}. J opens the player chest"),
+                                where),
                     false, "carrier");
             }
             else
@@ -458,6 +466,14 @@ void WorldSounds::frame()
         return;
     }
     last = now;
+    if (!World::hero())
+    {
+        // Loading another save or the main menu: refs are indexes into the entity list and mean other things in the
+        // next world. Forget them, or the first tick there reports "picked up" for every item that stood near.
+        g_items.clear();
+        g_labels.clear();
+        g_carrierHere = false;
+    }
     if (!g_on || !GameData::ready() || Menu::active() || !World::hero() || Hud::quiet())
     {
         if (active)
@@ -536,7 +552,7 @@ std::string WorldSounds::landmarkName(uint32_t type)
     if (type >= 3514 && type <= 3525)
     {
         static const char* gods[] = {"Forens", "Kybele", "Ker", "Kuan", "Lumen", "Testa"};
-        return std::format("{} {}", Lang::tr("Götterstatue", "Statue of the god"), gods[(type - 3514) / 2]);
+        return Lang::format(Lang::tr("Götterstatue {}", "Statue of {}"), gods[(type - 3514) / 2]);
     }
     switch (landmarkOf(type))
     {
@@ -583,5 +599,5 @@ std::string WorldSounds::containerName(const World::WorldObject& o)
     if (sub == "SUBFAM_STATIC_SARCOPHAGUS") return Lang::tr("Sarkophag", "Sarcophagus");
     if (sub == "SUBFAM_STATIC_HAMPER") return Lang::tr("Korb", "Basket");
     if (sub == "SUBFAM_STATIC_JUG") return Lang::tr("Krug", "Jug");
-    return Lang::tr("Truhe", "Chest");
+    return Lang::trc("container", "Truhe", "Chest");
 }

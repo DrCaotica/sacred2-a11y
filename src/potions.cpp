@@ -38,21 +38,21 @@ namespace
         const char* en;
     };
     constexpr Info kPotions[] = {
-        {2917, 59, Heal, Big, "Heiltrank", "Healing potion"},
-        {2918, 58, Heal, Middle, "Heiltrank", "Healing potion"},
-        {2919, 57, Heal, Small, "Heiltrank", "Healing potion"},
-        {2908, 654, Mentor, Big, "Trank des Mentors", "Mentor potion"},
-        {2909, 655, Mentor, Middle, "Trank des Mentors", "Mentor potion"},
-        {2910, 656, Mentor, Small, "Trank des Mentors", "Mentor potion"},
-        {2914, 652, Undead, Big, "Sog der Hölle", "Potion of undead death"},
-        {2915, 651, Undead, Middle, "Sog der Hölle", "Potion of undead death"},
-        {2916, 650, Undead, Small, "Sog der Hölle", "Potion of undead death"},
-        {2911, 657, Mend, Big, "Elixier der Genesung", "Potion of recovery"},
-        {2912, 659, Mend, Middle, "Elixier der Genesung", "Potion of recovery"},
-        {2913, 653, Mend, Small, "Elixier der Genesung", "Potion of recovery"},
-        {2920, 649, Concentration, Big, "Trank der Konzentration", "Concentration potion"},
-        {2921, 648, Concentration, Middle, "Trank der Konzentration", "Concentration potion"},
-        {2922, 647, Concentration, Small, "Trank der Konzentration", "Concentration potion"},
+        {2917, 59, Heal, Big, L10N("Heiltrank", "Healing potion")},
+        {2918, 58, Heal, Middle, L10N("Heiltrank", "Healing potion")},
+        {2919, 57, Heal, Small, L10N("Heiltrank", "Healing potion")},
+        {2908, 654, Mentor, Big, L10N("Trank des Mentors", "Mentor potion")},
+        {2909, 655, Mentor, Middle, L10N("Trank des Mentors", "Mentor potion")},
+        {2910, 656, Mentor, Small, L10N("Trank des Mentors", "Mentor potion")},
+        {2914, 652, Undead, Big, L10N("Sog der Hölle", "Potion of undead death")},
+        {2915, 651, Undead, Middle, L10N("Sog der Hölle", "Potion of undead death")},
+        {2916, 650, Undead, Small, L10N("Sog der Hölle", "Potion of undead death")},
+        {2911, 657, Mend, Big, L10N("Elixier der Genesung", "Potion of recovery")},
+        {2912, 659, Mend, Middle, L10N("Elixier der Genesung", "Potion of recovery")},
+        {2913, 653, Mend, Small, L10N("Elixier der Genesung", "Potion of recovery")},
+        {2920, 649, Concentration, Big, L10N("Trank der Konzentration", "Concentration potion")},
+        {2921, 648, Concentration, Middle, L10N("Trank der Konzentration", "Concentration potion")},
+        {2922, 647, Concentration, Small, L10N("Trank der Konzentration", "Concentration potion")},
     };
 
     const Info* infoOf(uint32_t type)
@@ -147,11 +147,6 @@ namespace
         return true;
     }
 
-    std::string leftText(int count)
-    {
-        return std::format("{} {}", Lang::tr("Noch", "Left:"), count);
-    }
-
     void taken(const SlotState& before, int left)
     {
         const Info* info = infoOf(before.type);
@@ -165,13 +160,15 @@ namespace
             g_healLeft = left;
             return;
         }
-        std::string s = std::format("{} {}. {}", name, Lang::tr("genommen", "taken"), leftText(left));
+        std::string s = Lang::format(Lang::tr("{} genommen. Noch {}", "{} taken. Left: {}"), name, left);
         if (info)
         {
             if (const double seconds = durationOf(*info); seconds > 0)
             {
                 g_running[info->kind] = {name, GetTickCount64() + static_cast<ULONGLONG>(seconds * 1000)};
-                s += std::format(". {} {:.0f} {}", Lang::tr("Wirkt", "Works for"), seconds, Lang::tr("Sekunden", "seconds"));
+                const long long n = std::llround(seconds);
+                s += ". " + Lang::format(Lang::plural(n, "Wirkt {} Sekunde", "Works for {} second", "Wirkt {} Sekunden",
+                    "Works for {} seconds"), n);
             }
         }
         Speech::say(s, false, "potion");
@@ -182,6 +179,7 @@ namespace
         SlotState now[kSlots];
         if (!readSlots(now))
         {
+            g_known = false;   // the bar hidden: compare nothing with what was before
             return;
         }
         // With a window open (inventory, trader, a menu) a falling count is a potion sold, dropped or moved.
@@ -213,9 +211,10 @@ namespace
         if (g_sayHeal > 0 && --g_sayHeal == 0)
         {
             const std::string companions = Minions::lifeAfterPotion();
-            Speech::say(companions.empty() ? std::format("{} {}. {}", g_healName, Lang::tr("genommen", "taken"), leftText(g_healLeft))
-                                           : std::format("{} {}. {}. {}", g_healName, Lang::tr("genommen", "taken"), companions,
-                                                 leftText(g_healLeft)),
+            Speech::say(companions.empty()
+                            ? Lang::format(Lang::tr("{} genommen. Noch {}", "{} taken. Left: {}"), g_healName, g_healLeft)
+                            : Lang::format(Lang::tr("{} genommen. {}. Noch {}", "{} taken. {}. Left: {}"), g_healName,
+                                  companions, g_healLeft),
                 false, "potion");
         }
         const ULONGLONG tick = GetTickCount64();
@@ -224,7 +223,7 @@ namespace
             if (tick >= it->second.end)
             {
                 LOG("Potions: '{}' is over", it->second.name);
-                Speech::say(std::format("{}: {}", it->second.name, Lang::tr("Wirkung beendet", "has worn off")), false, "potion");
+                Speech::say(Lang::format(Lang::tr("{}: Wirkung beendet", "{}: has worn off"), it->second.name), false, "potion");
                 it = g_running.erase(it);
             }
             else
@@ -245,6 +244,13 @@ void Potions::frame()
         g_sayHeal = 0;
         return;
     }
+    if (Menu::active())
+    {
+        // A window may sell, drop or move potions; the counts are read afresh once it is closed (else a potion
+        // sold just before closing was said as taken).
+        g_known = false;
+        return;
+    }
     if (++every % 20 == 0 && !Hud::quiet())
     {
         check();
@@ -259,8 +265,9 @@ std::string Potions::status()
     {
         if (r.end > tick)
         {
-            s += std::format("{}, {} {:.0f} {}. ", r.name, Lang::tr("noch", "still"), std::ceil((r.end - tick) / 1000.0),
-                Lang::tr("Sekunden", "seconds"));
+            const long long n = static_cast<long long>(std::ceil((r.end - tick) / 1000.0));
+            s += Lang::format(Lang::plural(n, "{}, noch {} Sekunde", "{}, still {} second", "{}, noch {} Sekunden",
+                "{}, still {} seconds"), r.name, n) + ". ";
         }
     }
     return s;

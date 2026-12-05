@@ -129,15 +129,14 @@ namespace
             r.filled = icon && icon->IsVisible(true) && !Rmlx::attr(icon, "src").empty();
             if (r.filled)
             {
-                r.text = std::format("{}: {}", Lang::tr("Gegenstand", "Item"),
-                    g_itemName.empty() ? std::string(Lang::tr("eingelegt", "in the slot")) : g_itemName);
+                r.text = g_itemName.empty() ? std::string(Lang::tr("Gegenstand: eingelegt", "Item: in the slot"))
+                                            : Lang::format(Lang::tr("Gegenstand: {}", "Item: {}"), g_itemName);
                 r.text += carried ? "" : World::inputDevice() == 1 ? Lang::tr(", Kreuz nimmt ihn zurück", ", Cross takes it back")
                                                                  : Lang::tr(", Enter nimmt ihn zurück", ", Enter takes it back");
             }
             else
             {
-                r.text = std::format("{}, {}. {}", Lang::tr("Gegenstandsplatz", "Item slot"), Lang::tr("leer", "empty"),
-                    allText(d->GetElementById("item-tooltip")));
+                r.text = Lang::format(Lang::tr("Gegenstandsplatz, leer. {}", "Item slot, empty. {}"), allText(d->GetElementById("item-tooltip")));
                 r.text += !carried ? "" : World::inputDevice() == 1 ? Lang::tr(" Kreuz legt den getragenen Gegenstand hinein", " Cross puts the carried item in")
                                                                   : Lang::tr(" Enter legt den getragenen Gegenstand hinein", " Enter puts the carried item in");
                 if (!carried && World::inputDevice() == 1)
@@ -163,7 +162,7 @@ namespace
             {
                 Row r{Socket, sockets[i]};
                 r.filled = firstWithClass(sockets[i], "forged-in-item") != nullptr;
-                r.text = std::format("{} {} {} {}, {}, {}", Lang::tr("Sockel", "Socket"), i + 1, Lang::tr("von", "of"), sockets.size(),
+                r.text = std::format("{}, {}, {}", Lang::format(Lang::tr("Sockel {} von {}", "Socket {} of {}"), i + 1, sockets.size()),
                     socketKind(sockets[i]), r.filled ? Lang::tr("belegt", "filled") : Lang::tr("leer", "empty"));
                 if (carried && !r.filled)
                 {
@@ -206,7 +205,7 @@ namespace
                     t.erase(at, 2);   // the text as the file has it, before the game put the values in
                 }
                 Rml::Element* icon = firstWithClass(b, "blacksmith-art-icon");
-                std::string text = std::format("{} {}", Lang::tr("Schmiedekunst", "Forge art"), t);
+                std::string text = Lang::format(Lang::tr("Schmiedekunst {}", "Forge art {}"), t);
                 if (!carried)
                 {
                     text += World::inputDevice() == 1 ? Lang::tr(", Kreuz nimmt sie auf, dann auf einen passenden Sockel legen", ", Cross takes it up, then put it on a socket that fits")
@@ -237,7 +236,7 @@ namespace
             std::string t = Lang::tr("Schmieden", "Forge");
             if (!p.empty())
             {
-                t += std::format(", {} {} Gold", Lang::tr("Preis", "price"), p);
+                t += Lang::format(Lang::tr(", Preis {} Gold", ", price {} Gold"), p);
                 if (price->IsClassSet("too-expensive") && !price->IsClassSet("can-be-purchased"))
                 {
                     t += Lang::tr(", zu teuer", ", too expensive");
@@ -252,7 +251,7 @@ namespace
         }
         if (const std::string help = allText(d->GetElementById("blacksmith-tooltip")); !help.empty())
         {
-            out.push_back({Help, nullptr, std::format("{}: {}", Lang::tr("Hilfe", "Help"), help)});
+            out.push_back({Help, nullptr, Lang::format(Lang::tr("Hilfe: {}", "Help: {}"), help)});
         }
         return out;
     }
@@ -268,7 +267,7 @@ namespace
         g_row = (g_row % n + n) % n;
         g_confirmRow = -1;
         const Row& r = list[static_cast<size_t>(g_row)];
-        Speech::say(std::format("{}, {} {} {}", r.text, g_row + 1, Lang::tr("von", "of"), n), interrupt, "smith");
+        Speech::say(std::format("{}, {}", r.text, Lang::format(Lang::tr("{} von {}", "{} of {}"), g_row + 1, n)), interrupt, "smith");
         g_watch.stop();
         if (!r.el || World::inputDevice() == 1)
         {
@@ -392,7 +391,7 @@ namespace
         if (g_gold >= 0 && now >= 0 && now < g_gold)
         {
             LOG("Smith: gold {} -> {}", g_gold, now);
-            Speech::say(std::format("{}: {} Gold, {} {} Gold", Lang::tr("Geschmiedet", "Forged"), g_gold - now, Lang::tr("jetzt", "now"), now),
+            Speech::say(Lang::format(Lang::tr("Geschmiedet: {} Gold, jetzt {} Gold", "Forged: {} Gold, now {} Gold"), g_gold - now, now),
                 true, "smith");
             g_quiet = 120;   // what follows (the selection's new line) does not cut this off
         }
@@ -559,7 +558,7 @@ std::string Smith::carriedArtName()
                 }
             });
             const std::string n = name ? Util::squeeze(Rmlx::text(name, false)) : std::string();
-            return std::format("{} {}", Lang::tr("Schmiedekunst", "Forge art"), n);
+            return Lang::format(Lang::tr("Schmiedekunst {}", "Forge art {}"), n);
         }
     }
     return {};

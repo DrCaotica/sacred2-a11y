@@ -5,6 +5,7 @@
 #include "hud.h"
 #include "keys.h"
 #include "lang.h"
+#include "updater.h"
 #include "log.h"
 #include "menu.h"
 #include "nearby.h"
@@ -73,10 +74,11 @@ namespace
     void frame()
     {
         ++g_frames;
-        // Steam answers once the game started it; a few frames in, it has.
+        // Steam answers once the game started it; a few frames in, it has. (The language was decided at the start
+        // from Steam's manifest; Steam's own answer may correct it, before the game's texts are read.)
         if (g_frames == 30)
         {
-            Lang::detect();
+            Lang::confirmWithSteam();
             World::init();
             LOG("Pad: {} input actions of the game seen", Pad::registered());
             Order::install();
@@ -105,6 +107,16 @@ namespace
         Keys::poll();
         PadKeys::frame();
         Mouse::frame();
+        // Ctrl alone stops speech, like in a screen reader. Before the F6 keys, so
+        // that Ctrl+F6 pressed in one go does not cancel its own answer.
+        if (Keys::pressed(VK_CONTROL))
+        {
+            Speech::silence();
+        }
+        Menu::frame();
+        Updater::frame();
+        // After Menu::frame: the game's update of this frame may have rebuilt lists or closed documents, and the
+        // menu's elements must be read afresh before F6 says one of them.
         // F6 (free in the game; F12 is the game's fourth orb and Steam's screenshot key) or F12 where it arrives.
         if (Keys::pressed(VK_F6) || Keys::pressed(VK_F12))
         {
@@ -126,12 +138,6 @@ namespace
                 Menu::sayCurrent();
             }
         }
-        // Ctrl alone stops speech, like in a screen reader.
-        if (Keys::pressed(VK_CONTROL))
-        {
-            Speech::silence();
-        }
-        Menu::frame();
         Hud::frame();
         Nearby::frame();
         WorldMap::frame();
@@ -166,7 +172,7 @@ void A11y::onContextUpdated(Rml::Context* context)
         g_started = true;
         Speech::start();
         TestPad::install();
-        Speech::say("Sacred 2 Barrierefreiheit geladen", false, "start");
+        Speech::say(Lang::tr("Sacred 2 Barrierefreiheit geladen", "Sacred 2 accessibility loaded"), false, "start");
     }
     if (context == Rml::GetContext(0))
     {

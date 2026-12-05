@@ -1,5 +1,6 @@
 #include "speech.h"
 #include "config.h"
+#include "lang.h"
 #include "log.h"
 #include "util.h"
 
@@ -62,6 +63,47 @@ namespace
     ULONGLONG g_lastTick = 0;
     std::once_flag g_started;
 
+    // A Windows voice of the mod's language (SAPI's attribute Language, hex LCIDs), if one is installed; otherwise
+    // the voice stays the one Windows has chosen.
+    void chooseVoice(ISpVoice* voice, Lang::Id id)
+    {
+        static const wchar_t* kLcids[] = {L"407", L"409;809", L"40c", L"c0a;40a", L"410", L"419", L"415", L"40e"};
+        const size_t i = static_cast<size_t>(id);
+        if (!voice || i >= std::size(kLcids))
+        {
+            return;
+        }
+        ISpObjectTokenCategory* category = nullptr;
+        if (FAILED(CoCreateInstance(CLSID_SpObjectTokenCategory, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&category))))
+        {
+            return;
+        }
+        bool chosen = false;
+        if (SUCCEEDED(category->SetId(SPCAT_VOICES, FALSE)))
+        {
+            std::wstring lcids = kLcids[i];
+            for (size_t at = 0; at <= lcids.size() && !chosen;)
+            {
+                const size_t end = std::min(lcids.find(L';', at), lcids.size());
+                const std::wstring want = L"Language=" + lcids.substr(at, end - at);
+                at = end + 1;
+                IEnumSpObjectTokens* tokens = nullptr;
+                if (SUCCEEDED(category->EnumTokens(want.c_str(), nullptr, &tokens)) && tokens)
+                {
+                    ISpObjectToken* token = nullptr;
+                    if (tokens->Next(1, &token, nullptr) == S_OK && token)
+                    {
+                        chosen = SUCCEEDED(voice->SetVoice(token));
+                        token->Release();
+                    }
+                    tokens->Release();
+                }
+            }
+        }
+        category->Release();
+        LOG("Speech: Windows voice for '{}' {}", Lang::code(), chosen ? "chosen" : "not installed, the default voice speaks");
+    }
+
     void run()
     {
         using Config::Backend;
@@ -80,6 +122,7 @@ namespace
             LOG("Speech: SAPI voice not available");
         }
         const char* last = "";
+        int voiceLang = -1;
         for (;;)
         {
             Item item;
@@ -118,6 +161,11 @@ namespace
             }
             else if (voice)
             {
+                if (voiceLang != static_cast<int>(Lang::id()))
+                {
+                    voiceLang = static_cast<int>(Lang::id());
+                    chooseVoice(voice, Lang::id());
+                }
                 DWORD flags = SPF_ASYNC | SPF_IS_NOT_XML;
                 if (item.interrupt || item.silence)
                 {

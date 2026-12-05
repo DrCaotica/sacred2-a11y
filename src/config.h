@@ -5,15 +5,16 @@
 namespace Config
 {
     enum class Backend { Auto, Nvda, Sapi, Log };
-    enum class Language { Auto, German, English };
 
     struct Settings
     {
         Backend backend = Backend::Auto;   // [Speech] Backend = auto | nvda | sapi | log
-        Language language = Language::Auto; // [Speech] Language = auto | de | en
+        std::string languageCode;           // [Speech] Language = auto ("") | de | en | fr | es | it | ru | pl | hu
         int logLevel = 1;                   // [Debug] Log = 0 (quiet) | 1 (speech) | 2 (verbose)
         bool padModifier = true;            // [Gamepad] Modifier = 1: R3 held + a button = the mod's functions
         bool testPad = false;               // [Debug] TestPad = 1: gamepad 0 is a pad driven by a file (tests only)
+        bool updateCheck = true;            // [Update] Check = 1: at the start, ask GitHub for a newer version
+        std::string updateUrl;              // [Update] Url = another list of releases (tests only, with TestPad=1)
         bool hover = false;                 // [Menu] SpeakHover = 1: what the mouse points at is said too
         bool compass = true;                // [World] Directions = compass (Norden ...) | camera (vorn, links ...)
         bool wallSounds = true;             // [World] WallSounds = 1: walls near the hero sound (V toggles)

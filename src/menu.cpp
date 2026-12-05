@@ -223,44 +223,44 @@ namespace
     {
         struct Name { const char* id; const char* de; const char* en; };
         static const Name names[] = {
-            {"character-seraphim", "Seraphim", "Seraphim"},
-            {"character-dryadin", "Dryadin", "Dryad"},
-            {"character-shadowwarrior", "Schattenkrieger", "Shadow Warrior"},
-            {"character-inquisitor", "Inquisitor", "Inquisitor"},
-            {"character-highelve", "Hochelfe", "High Elf"},
-            {"character-templeguard", "Tempelwächter", "Temple Guardian"},
-            {"character-dragonmage", "Drachenmagier", "Dragon Mage"},
-            {"god-lumen", "Lumen", "Lumen"},
-            {"god-kybele", "Kybele", "Kybele"},
-            {"god-forens", "Forens", "Forens"},
-            {"god-tasta", "Tasta", "Tasta"},
-            {"god-kuan", "Kuan", "Kuan"},
-            {"god-ker", "Ker", "Ker"},
-            {"hero-name", "Name", "Name"},
+            {"character-seraphim", L10N("Seraphim", "Seraphim")},
+            {"character-dryadin", L10N("Dryadin", "Dryad")},
+            {"character-shadowwarrior", L10N("Schattenkrieger", "Shadow Warrior")},
+            {"character-inquisitor", L10N("Inquisitor", "Inquisitor")},
+            {"character-highelve", L10N("Hochelfe", "High Elf")},
+            {"character-templeguard", L10N("Tempelwächter", "Temple Guardian")},
+            {"character-dragonmage", L10N("Drachenmagier", "Dragon Mage")},
+            {"god-lumen", L10N("Lumen", "Lumen")},
+            {"god-kybele", L10N("Kybele", "Kybele")},
+            {"god-forens", L10N("Forens", "Forens")},
+            {"god-tasta", L10N("Testa", "Testa")},
+            {"god-kuan", L10N("Kuan", "Kuan")},
+            {"god-ker", L10N("Ker", "Ker")},
+            {"hero-name", L10N("Name", "Name")},
             // Inventory: filters and buttons
-            {"all-tab", "Alle Gegenstände", "All items"},
-            {"weapons-tab", "Waffen", "Weapons"},
-            {"armor-tab", "Rüstung", "Armour"},
-            {"potions-tab", "Verbrauchsgüter", "Consumables"},
-            {"jewels-tab", "Edelsteine und Runen", "Gems and runes"},
-            {"mounts-button", "Reittiere", "Mounts"},
-            {"statistics-button", "Statistik", "Statistics"},
-            {"smithy-button", "Schmieden", "Smithing"},
-            {"scrap-button", "Zerlegen", "Scrap"},
-            {"normal-mount-icon", "Reittier", "Mount"},
+            {"all-tab", L10N("Alle Gegenstände", "All items")},
+            {"weapons-tab", L10N("Waffen", "Weapons")},
+            {"armor-tab", L10N("Rüstung", "Armour")},
+            {"potions-tab", L10N("Verbrauchsgüter", "Consumables")},
+            {"jewels-tab", L10N("Edelsteine und Runen", "Gems and runes")},
+            {"mounts-button", L10N("Reittiere", "Mounts")},
+            {"statistics-button", L10N("Statistik", "Statistics")},
+            {"smithy-button", L10N("Schmieden", "Smithing")},
+            {"scrap-button", L10N("Zerlegen", "Scrap")},
+            {"normal-mount-icon", L10N("Reittier", "Mount")},
             // Combat arts
-            {"combo-button-1", "Kombo 1", "Combo 1"},
-            {"combo-button-2", "Kombo 2", "Combo 2"},
-            {"combo-button-3", "Kombo 3", "Combo 3"},
-            {"combo-button-4", "Kombo 4", "Combo 4"},
+            {"combo-button-1", L10N("Kombo 1", "Combo 1")},
+            {"combo-button-2", L10N("Kombo 2", "Combo 2")},
+            {"combo-button-3", L10N("Kombo 3", "Combo 3")},
+            {"combo-button-4", L10N("Kombo 4", "Combo 4")},
             // Log book
-            {"quests-tab", "Quests", "Quests"},
-            {"books-tab", "Bücher", "Books"},
-            {"stats-tab", "Statistik", "Statistics"},
-            {"special-mount-icon", "Besonderes Reittier", "Special mount"},
+            {"quests-tab", L10N("Quests", "Quests")},
+            {"books-tab", L10N("Bücher", "Books")},
+            {"stats-tab", L10N("Statistik", "Statistics")},
+            {"special-mount-icon", L10N("Besonderes Reittier", "Special mount")},
             // Horse trader
-            {"prev", "Voriges Reittier", "Previous mount"},
-            {"next", "Nächstes Reittier", "Next mount"},
+            {"prev", L10N("Voriges Reittier", "Previous mount")},
+            {"next", L10N("Nächstes Reittier", "Next mount")},
         };
         for (const Name& n : names)
         {
@@ -276,30 +276,30 @@ namespace
     {
         struct Name { const char* title; const char* de; const char* en; };
         static const Name names[] = {
-            {"mainMenu_main", "Hauptmenü", "Main menu"},
-            {"mainMenu_characterSelection", "Charakterauswahl", "Character selection"},
-            {"mainMenu_newCharacter", "Neuer Charakter", "New character"},
-            {"mainMenu_options", "Optionen", "Options"},
-            {"shared_gameSettings", "Optionen", "Options"},
-            {"mainMenu_credits", "Mitwirkende", "Credits"},
-            {"mainMenu_movies", "Videos", "Videos"},
-            {"mainMenu_platformProfile", "Profil", "Profile"},
-            {"outGameMenu", "Spielmenü", "Game menu"},
-            {"ingame_MenuTopbar", "Spielmenü", "Game menu"},
-            {"messageBox", "Meldung", "Message"},
-            {"messageBox_quest", "Quest", "Quest"},
-            {"ingame_Options", "Optionen", "Options"},
-            {"ingame_Inventory", "Inventar", "Inventory"},
-            {"ingame_Attributes", "Charakterwerte", "Attributes"},
-            {"ingame_CombatArts", "Kampfkünste", "Combat arts"},
-            {"ingame_Logbook", "Logbuch", "Log book"},
-            {"ingame_WorldMap", "Weltkarte", "World map"},
-            {"ingame_PlayerChest", "Spielertruhe", "Player chest"},
-            {"trader_items", "Händler", "Trader"},
-            {"trader_Topbar", "Händler", "Trader"},
-            {"trader_blacksmith", "Schmied", "Blacksmith"},
-            {"trader_combomaster", "Runentausch", "Rune exchange"},
-            {"trader_horsetrader", "Pferdehändler", "Horse trader"},
+            {"mainMenu_main", L10N("Hauptmenü", "Main menu")},
+            {"mainMenu_characterSelection", L10N("Charakterauswahl", "Character selection")},
+            {"mainMenu_newCharacter", L10N("Neuer Charakter", "New character")},
+            {"mainMenu_options", L10N("Optionen", "Options")},
+            {"shared_gameSettings", L10N("Optionen", "Options")},
+            {"mainMenu_credits", L10N("Mitwirkende", "Credits")},
+            {"mainMenu_movies", L10N("Videos", "Videos")},
+            {"mainMenu_platformProfile", L10N("Profil", "Profile")},
+            {"outGameMenu", L10N("Spielmenü", "Game menu")},
+            {"ingame_MenuTopbar", L10N("Spielmenü", "Game menu")},
+            {"messageBox", L10N("Meldung", "Message")},
+            {"messageBox_quest", L10N("Quest", "Quest")},
+            {"ingame_Options", L10N("Optionen", "Options")},
+            {"ingame_Inventory", L10N("Inventar", "Inventory")},
+            {"ingame_Attributes", L10N("Charakterwerte", "Attributes")},
+            {"ingame_CombatArts", L10N("Kampfkünste", "Combat arts")},
+            {"ingame_Logbook", L10N("Logbuch", "Log book")},
+            {"ingame_WorldMap", L10N("Weltkarte", "World map")},
+            {"ingame_PlayerChest", L10N("Spielertruhe", "Player chest")},
+            {"trader_items", L10N("Händler", "Trader")},
+            {"trader_Topbar", L10N("Händler", "Trader")},
+            {"trader_blacksmith", L10N("Schmied", "Blacksmith")},
+            {"trader_combomaster", L10N("Runentausch", "Rune exchange")},
+            {"trader_horsetrader", L10N("Pferdehändler", "Horse trader")},
         };
         for (const Name& n : names)
         {
@@ -463,15 +463,15 @@ namespace
         {
             if (e->IsClassSet("health-stat"))
             {
-                return std::string(Lang::tr("Leben", "Health")) + " " + own;
+                return Lang::format(Lang::tr("Leben {}", "Health {}"), own);
             }
             if (e->IsClassSet("damage-stat"))
             {
-                return std::string(Lang::tr("Schaden", "Damage")) + " " + own;
+                return Lang::format(Lang::tr("Schaden {}", "Damage {}"), own);
             }
             if (e->IsClassSet("defence-stat"))
             {
-                return std::string(Lang::tr("Rüstung", "Armor")) + " " + own;
+                return Lang::format(Lang::tr("Rüstung {}", "Armor {}"), own);
             }
             return own;
         }
@@ -534,28 +534,28 @@ namespace
     {
         struct Style { const char* de; const char* en; };
         static const Style seraphim[6] = {
-            {"kurz und zerzaust, Strähnen fallen ins Gesicht", "short and tousled, strands falling into the face"},
-            {"zwei hohe Zöpfe", "two high pigtails"},
-            {"lang und offen, glatt bis auf die Schultern", "long and loose, straight to the shoulders"},
-            {"kurz, eng nach hinten gekämmt", "short, combed back tightly"},
-            {"nach hinten gekämmt, lange Strähnen seitlich bis zum Hals", "combed back, long strands at the sides down to the neck"},
-            {"Mittelscheitel, kinnlange Strähnen an beiden Seiten", "centre parting, chin-length strands on both sides"},
+            {L10N("kurz und zerzaust, Strähnen fallen ins Gesicht", "short and tousled, strands falling into the face")},
+            {L10N("zwei hohe Zöpfe", "two high pigtails")},
+            {L10N("lang und offen, glatt bis auf die Schultern", "long and loose, straight to the shoulders")},
+            {L10N("kurz, eng nach hinten gekämmt", "short, combed back tightly")},
+            {L10N("nach hinten gekämmt, lange Strähnen seitlich bis zum Hals", "combed back, long strands at the sides down to the neck")},
+            {L10N("Mittelscheitel, kinnlange Strähnen an beiden Seiten", "centre parting, chin-length strands on both sides")},
         };
         static const Style dryad[6] = {
-            {"kurze, eng am Kopf geflochtene Zöpfe", "short braids woven close to the head"},
-            {"kurz und glatt am Kopf anliegend, Seitenscheitel", "short and sleek against the head, side parting"},
-            {"kurz, mit rotem Stirnband", "short, with a red headband"},
-            {"rotes Stirnband, lange geflochtene Strähnen an den Seiten", "red headband, long braided strands at the sides"},
-            {"kurze krause Locken, die Haarfarbe wirkt hier kaum", "short frizzy curls, the hair colour hardly shows"},
-            {"kurz, nach hinten gekämmt, oben etwas hochstehend", "short, combed back, a little raised on top"},
+            {L10N("kurze, eng am Kopf geflochtene Zöpfe", "short braids woven close to the head")},
+            {L10N("kurz und glatt am Kopf anliegend, Seitenscheitel", "short and sleek against the head, side parting")},
+            {L10N("kurz, mit rotem Stirnband", "short, with a red headband")},
+            {L10N("rotes Stirnband, lange geflochtene Strähnen an den Seiten", "red headband, long braided strands at the sides")},
+            {L10N("kurze krause Locken, die Haarfarbe wirkt hier kaum", "short frizzy curls, the hair colour hardly shows")},
+            {L10N("kurz, nach hinten gekämmt, oben etwas hochstehend", "short, combed back, a little raised on top")},
         };
         static const Style highElf[6] = {
-            {"hoher, langer Pferdeschwanz", "high, long ponytail"},
-            {"kurz und fransig", "short and choppy"},
-            {"zwei Haarknoten oben auf dem Kopf", "two buns on top of the head"},
-            {"zwei seitliche Zöpfe", "two pigtails at the sides"},
-            {"kurz, langer Pony schräg über einem Auge", "short, a long fringe slanting over one eye"},
-            {"schulterlang mit Pony", "shoulder length with a fringe"},
+            {L10N("hoher, langer Pferdeschwanz", "high, long ponytail")},
+            {L10N("kurz und fransig", "short and choppy")},
+            {L10N("zwei Haarknoten oben auf dem Kopf", "two buns on top of the head")},
+            {L10N("zwei seitliche Zöpfe", "two pigtails at the sides")},
+            {L10N("kurz, langer Pony schräg über einem Auge", "short, a long fringe slanting over one eye")},
+            {L10N("schulterlang mit Pony", "shoulder length with a fringe")},
         };
         const Style* table = heroClass == 0 ? seraphim : heroClass == 1 ? dryad : heroClass == 4 ? highElf : nullptr;
         if (!table || style < 1 || style > 6)
@@ -591,7 +591,7 @@ namespace
                     return {};
                 }
             }
-            return std::string(Lang::tr("Haar ", "hair ")) + Colors::hair(channel[0], channel[1], channel[2]);
+            return Lang::format(Lang::tr("Haar {}", "hair {}"), Colors::hair(channel[0], channel[1], channel[2]));
         }
         return {};
     }
@@ -641,7 +641,7 @@ namespace
                     }
                     if (count > 0)
                     {
-                        out += (out.empty() ? "" : " ") + std::format("{} {} {}", selected, Lang::tr("von", "of"), count);
+                        out += (out.empty() ? "" : " ") + Lang::format(Lang::tr("{} von {}", "{} of {}"), selected, count);
                     }
                     continue;
                 }
@@ -812,7 +812,7 @@ namespace
         const auto [pos, count] = positionOf(index);
         if (count > 1)
         {
-            s += std::format(", {} {} {}", pos, Lang::tr("von", "of"), count);
+            s += ", " + Lang::format(Lang::tr("{} von {}", "{} of {}"), pos, count);
         }
         const std::string detail = detailOf(item);
         if (!detail.empty())
@@ -890,7 +890,7 @@ namespace
                 }
                 if (e->IsClassSet("char-level"))
                 {
-                    add(std::string(Lang::tr("Stufe", "Level")) + " " + Rmlx::text(e));
+                    add(Lang::format(Lang::tr("Stufe {}", "Level {}"), Rmlx::text(e)));
                     return;
                 }
                 const int n = e->GetNumChildren(false);
@@ -1398,6 +1398,18 @@ namespace
         int frames = 0;
     };
     PhysicalArrow g_arrow;
+
+    // A new screen (or none): steps, the tab jump and the Escape fallback were meant for the old one. Kept, they
+    // moved the cursor on the new screen at once and cut off its announcement.
+    void forgetInput()
+    {
+        g_dirQueue.clear();
+        g_arrow.dir = 0;
+        g_escapeFrames = 0;
+        g_escapeDoc = nullptr;
+        g_tabJump.clear();
+        g_tabJumpFrames = 0;
+    }
     int g_gameDirFrame[5] = {-100, -100, -100, -100, -100};   // when the game last passed each direction
 
     void navigate(int dir)
@@ -1487,7 +1499,7 @@ namespace
             }
             else if (!removed.empty())
             {
-                Speech::say(spell(removed) + " " + Lang::tr("gelöscht", "deleted"), true, "typed");
+                Speech::say(Lang::format(Lang::tr("{} gelöscht", "{} deleted"), spell(removed)), true, "typed");
             }
             if (value.empty())
             {
@@ -1601,10 +1613,20 @@ namespace
         }
         else if (g_escapeFrames > 0 && --g_escapeFrames == 0 && g.doc == g_escapeDoc)
         {
+            // The back button by what it does, not by its word (that is the player's language): onclick
+            // "ReturnTo...", id or class "back-button"/"return-button", or the game's text 2417289527 ("Zurück").
+            static const std::string back = Rmlx::translate("2417289527");
             for (const Item& it : g.items)
             {
-                const std::string t = Rmlx::text(it.el);
-                if (it.kind == Kind::Button && (t == "Zurück" || t == "Back"))
+                if (it.kind != Kind::Button)
+                {
+                    continue;
+                }
+                const std::string onclick = Rmlx::attr(it.el, "onclick");
+                const std::string& id = it.el->GetId();
+                const bool isBack = onclick.starts_with("ReturnTo") || id == "back-button" || id == "return-button" ||
+                                    it.el->IsClassSet("back-button") || (!back.empty() && Rmlx::text(it.el) == back);
+                if (isBack)
                 {
                     LOG("Menu: Escape -> {}", Rmlx::path(it.el));
                     click(it.el);
@@ -1819,6 +1841,7 @@ void Menu::frame()
         g.doc = nullptr;
         g.docTitle.clear();
         g.cursor = nullptr;
+        forgetInput();
         return;
     }
 
@@ -1832,6 +1855,7 @@ void Menu::frame()
         g.lastTabText.clear();
         g_lastCard = nullptr;
         g_lastHeading = nullptr;
+        forgetInput();
         newScreen = true;
         LOG("Menu: screen '{}' ({}, {}) with {} controls", g.docTitle, doc->GetSourceURL(), static_cast<void*>(doc), g.items.size());
     }
@@ -1905,15 +1929,16 @@ void Menu::frame()
                 else
                 {
                     textWithout(doc, nullptr, text);
-                }
-                for (const Item& it : g.items)
-                {
-                    // Without the buttons' words, which follow as controls.
-                    const std::string b = Rmlx::text(it.el);
-                    const size_t at = b.empty() ? std::string::npos : text.rfind(b);
-                    if (at != std::string::npos)
+                    // Without the buttons' words, which follow as controls. Only here: title and body hold none,
+                    // and cutting "No" out of them made "Note" into "te".
+                    for (const Item& it : g.items)
                     {
-                        text.erase(at, b.size());
+                        const std::string w = Rmlx::text(it.el);
+                        const size_t at = w.empty() ? std::string::npos : text.rfind(w);
+                        if (at != std::string::npos)
+                        {
+                            text.erase(at, w.size());
+                        }
                     }
                 }
                 Speech::say(Util::squeeze(text), false, "message");

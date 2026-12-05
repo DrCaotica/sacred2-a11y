@@ -38,14 +38,23 @@ namespace
     std::string rangeText(int range)
     {
         static const char* keys[] = {"0022693587", "0022705659", "2558525393"};
-        static const char* de[] = {"Befehl: Bleibt in meiner Nähe", "Befehl: Geht auf Halbdistanz", "Befehl: Ausschwärmen"};
-        static const char* en[] = {"Order: Stay near me", "Order: Stay at medium range", "Order: Spread out"};
         if (range < 0 || range > 2)
         {
             return {};
         }
-        const std::string t = Rmlx::translate(keys[range]);
-        return t.empty() ? std::string(Lang::tr(de[range], en[range])) : t;
+        if (std::string t = Rmlx::translate(keys[range]); !t.empty())
+        {
+            return t;
+        }
+        switch (range)
+        {
+        case 0:
+            return Lang::tr("Befehl: Bleibt in meiner Nähe", "Order: Stay near me");
+        case 1:
+            return Lang::tr("Befehl: Geht auf Halbdistanz", "Order: Stay at medium range");
+        default:
+            return Lang::tr("Befehl: Ausschwärmen", "Order: Spread out");
+        }
     }
 
     std::string modeText(bool focus)
@@ -56,12 +65,45 @@ namespace
                                               : Lang::tr("Befehl: Einzeln angreifen", "Order: Attack individually"));
     }
 
-    // "Befehl: Ausschwärmen" -> "Ausschwärmen".
+    // A space at `at`: ASCII, no-break (U+00A0) or narrow no-break (U+202F, French before a colon). Its length in
+    // bytes, 0 for none.
+    size_t spaceAt(const std::string& s, size_t at)
+    {
+        if (at < s.size() && s[at] == ' ')
+        {
+            return 1;
+        }
+        if (s.compare(at, 2, "\xC2\xA0") == 0)
+        {
+            return 2;
+        }
+        if (s.compare(at, 3, "\xE2\x80\xAF") == 0)
+        {
+            return 3;
+        }
+        return 0;
+    }
+
+    // "Befehl: Ausschwärmen" -> "Ausschwärmen"; also the French "Ordre : ..." (with a no-break space before the colon).
     std::string bare(std::string s)
     {
-        if (const size_t at = s.find(": "); at != std::string::npos)
+        for (size_t at = s.find(':'); at != std::string::npos; at = s.find(':', at + 1))
         {
-            s.erase(0, at + 2);
+            if (spaceAt(s, at + 1) > 0)
+            {
+                s.erase(0, at + 1);
+                break;
+            }
+        }
+        size_t from = 0;
+        for (size_t n; (n = spaceAt(s, from)) > 0;)
+        {
+            from += n;
+        }
+        s.erase(0, from);
+        while (!s.empty() && s.back() == ' ')
+        {
+            s.pop_back();
         }
         return s;
     }
@@ -119,7 +161,8 @@ namespace
             {
                 Speech::say(std::format("{}: {}", k.name, Lang::tr("wenig Leben", "low on life")), false, "minions");
             }
-            k.low = low && c.health < k.most * 0.45f ? true : low;
+            // Once low, it stays low until the life is back above 45 %: no new warning for every dip around 30 %.
+            k.low = low || (k.low && c.health < k.most * 0.45f);
         }
         for (auto it = g_known.begin(); it != g_known.end();)
         {
@@ -155,8 +198,9 @@ std::string Minions::lifeAfterPotion()
         const auto before = g_lifeBefore.find(c.ref);
         LOG("Minions: after the potion '{}' life {:.0f} -> {:.0f}", c.name, before != g_lifeBefore.end() ? before->second : -1.0f,
             c.health);
-        s += std::format("{}{}, {} {:.0f}", s.empty() ? "" : "; ", c.name.empty() ? std::string(Lang::tr("Begleiter", "Companion")) : c.name,
-            Lang::tr("Leben", "life"), c.health);
+        s += (s.empty() ? "" : "; ")
+            + Lang::format(Lang::tr("{}, Leben {:.0f}", "{}, life {:.0f}"),
+                c.name.empty() ? std::string(Lang::tr("Begleiter", "Companion")) : c.name, c.health);
     }
     return s;
 }
@@ -177,14 +221,15 @@ void Minions::sayStatus()
     }
     else
     {
-        s = list.size() == 1 ? std::string(Lang::tr("1 Begleiter", "1 companion"))
-                             : std::format("{} {}", list.size(), Lang::tr("Begleiter", "companions"));
+        const long long count = static_cast<long long>(list.size());
+        s = Lang::format(Lang::plural(count, "{} Begleiter", "{} companion", "{} Begleiter", "{} companions"), count);
         for (const World::Creature& c : list)
         {
             const double dx = c.at.x - h.x;
             const double dy = c.at.y - h.y;
-            s += std::format("{} {}, {} {:.0f}, {}, {}", &c == &list.front() ? ":" : ";",
-                c.name.empty() ? std::string(Lang::tr("Begleiter", "Companion")) : c.name, Lang::tr("Leben", "life"), c.health,
+            s += std::format("{} {}, {}, {}", &c == &list.front() ? ":" : ";",
+                Lang::format(Lang::tr("{}, Leben {:.0f}", "{}, life {:.0f}"),
+                    c.name.empty() ? std::string(Lang::tr("Begleiter", "Companion")) : c.name, c.health),
                 Directions::of(dx, dy), Directions::distance(std::hypot(dx, dy)));
         }
     }
@@ -192,7 +237,7 @@ void Minions::sayStatus()
     bool focus = false;
     if (World::minionOrders(range, focus))
     {
-        s += std::format(". {}: {}, {}", Lang::tr("Befehl", "Order"), bare(rangeText(range)), bare(modeText(focus)));
+        s += ". " + Lang::format(Lang::tr("Befehl: {}, {}", "Order: {}, {}"), bare(rangeText(range)), bare(modeText(focus)));
     }
     Speech::say(s, true, "minions");
 }

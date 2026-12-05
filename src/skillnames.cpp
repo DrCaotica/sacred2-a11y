@@ -23,7 +23,7 @@ namespace
                 sprite.erase(sprite.size() - 3);
             }
         }
-        return std::string(Lang::tr("de", "en")) + "|" + sprite;
+        return std::string(Lang::code()) + "|" + sprite;
     }
 
     void load()
@@ -32,39 +32,39 @@ namespace
         {
             return;
         }
-        g_loaded = true;
-        FILE* f = _wfopen(path().c_str(), L"rb");
-        if (!f)
+        std::string text;
+        if (Util::readFile(path(), text) == Util::Read::Failed)
         {
+            // There but not readable just now: try again next time, and write nothing over it meanwhile.
+            LOG("SkillNames: Sacred2A11y-skills.txt not readable now");
             return;
         }
-        char line[512];
-        while (fgets(line, sizeof(line), f))
+        g_loaded = true;
+        for (const std::string& l : Util::lines(text))
         {
-            std::string l = line;
-            while (!l.empty() && (l.back() == '\n' || l.back() == '\r'))
-            {
-                l.pop_back();
-            }
             const size_t tab = l.find('\t');
             if (tab != std::string::npos && tab > 0 && tab + 1 < l.size())
             {
                 g_names[l.substr(0, tab)] = l.substr(tab + 1);
             }
         }
-        fclose(f);
         LOG("SkillNames: {} names of skills read from Sacred2A11y-skills.txt", g_names.size());
     }
 
     void save()
     {
-        if (FILE* f = _wfopen(path().c_str(), L"wb"))
+        if (!g_loaded)
         {
-            for (const auto& [k, n] : g_names)
-            {
-                fprintf(f, "%s\t%s\n", k.c_str(), n.c_str());
-            }
-            fclose(f);
+            return;   // the file could not be read: writing now would lose the names in it
+        }
+        std::string out;
+        for (const auto& [k, n] : g_names)
+        {
+            out += k + '\t' + n + '\n';
+        }
+        if (!Util::writeFileSafely(path(), out))
+        {
+            LOG("SkillNames: Sacred2A11y-skills.txt could not be written");
         }
     }
 }

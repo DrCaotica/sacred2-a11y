@@ -19,22 +19,51 @@ void Directions::relative(double dx, double dy, double& forward, double& right)
     right = dx * c + dy * s;
 }
 
+namespace
+{
+    struct Word
+    {
+        const char* de;
+        const char* en;
+    };
+
+    // Clockwise from ahead.
+    const Word kRelative[] = {
+        {L10N("vorn", "ahead")},
+        {L10N("rechts vorn", "ahead right")},
+        {L10N("rechts", "right")},
+        {L10N("rechts hinten", "behind right")},
+        {L10N("hinten", "behind")},
+        {L10N("links hinten", "behind left")},
+        {L10N("links", "left")},
+        {L10N("links vorn", "ahead left")},
+    };
+
+    // Clockwise from north.
+    const Word kCompass[] = {
+        {L10N("Norden", "north")},
+        {L10N("Nordosten", "north-east")},
+        {L10N("Osten", "east")},
+        {L10N("Südosten", "south-east")},
+        {L10N("Süden", "south")},
+        {L10N("Südwesten", "south-west")},
+        {L10N("Westen", "west")},
+        {L10N("Nordwesten", "north-west")},
+    };
+}
+
 std::string Directions::word(double forward, double right)
 {
-    static const char* de[] = {"vorn", "rechts vorn", "rechts", "rechts hinten", "hinten", "links hinten", "links", "links vorn"};
-    static const char* en[] = {"ahead", "ahead right", "right", "behind right", "behind", "behind left", "left", "ahead left"};
     const double deg = std::atan2(right, forward) * 180.0 / 3.14159265358979;
     const int sector = (static_cast<int>(std::floor((deg + 22.5) / 45.0)) % 8 + 8) % 8;
-    return Lang::german() ? de[sector] : en[sector];
+    return Lang::tr(kRelative[sector].de, kRelative[sector].en);
 }
 
 std::string Directions::compass(double dx, double dy)
 {
-    static const char* de[] = {"Norden", "Nordosten", "Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nordwesten"};
-    static const char* en[] = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
     const double deg = std::atan2(dx, dy) * 180.0 / 3.14159265358979;   // 0 north, 90 east
     const int sector = (static_cast<int>(std::floor((deg + 22.5) / 45.0)) % 8 + 8) % 8;
-    return Lang::german() ? de[sector] : en[sector];
+    return Lang::tr(kCompass[sector].de, kCompass[sector].en);
 }
 
 std::string Directions::of(double dx, double dy)
@@ -69,16 +98,11 @@ std::string Directions::distance(double units)
     }
     if (m >= 1000)
     {
-        std::string km = std::format("{:.1f}", m / 1000);
-        if (Lang::german())
-        {
-            km.replace(km.find('.'), 1, ",");
-        }
-        return km + " " + Lang::tr("Kilometer", "kilometres");
+        return Lang::format(Lang::tr("{} Kilometer", "{} kilometres"), Lang::number(m / 1000, 1));
     }
     const int step = m < 20 ? 1 : m < 200 ? 5 : 10;
     const int rounded = static_cast<int>(std::lround(m / step) * step);
-    return std::format("{} {}", rounded, Lang::tr("Meter", "metres"));
+    return Lang::format(Lang::plural(rounded, "{} Meter", "{} metre", "{} Meter", "{} metres"), rounded);
 }
 
 std::string Directions::place(double dx, double dy)

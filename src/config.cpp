@@ -15,7 +15,8 @@ namespace
         L"[Speech]\r\n"
         L"; auto = NVDA when it runs, else Windows voices (SAPI); nvda; sapi; log = only write to the log\r\n"
         L"Backend=auto\r\n"
-        L"; Language of the mod's own words: auto = the game's language; de; en\r\n"
+        L"; Language of the mod's own words: auto = the game's language (as Steam has it); or one of\r\n"
+        L"; de (Deutsch), en (English), fr (Fran\u00e7ais), es (Espa\u00f1ol), it (Italiano), ru, pl, hu\r\n"
         L"Language=auto\r\n"
         L"\r\n"
         L"[Menu]\r\n"
@@ -58,6 +59,11 @@ namespace
         L"; R3 alone, pressed shortly, stays the game's (camera reset). 0 = the mod leaves the gamepad to the game.\r\n"
         L"Modifier=1\r\n"
         L"\r\n"
+        L"[Update]\r\n"
+        L"; 1 = at the start of the game the mod asks GitHub whether there is a newer version of it and offers to\r\n"
+        L"; install it (nothing is sent but the question). 0 = never ask.\r\n"
+        L"Check=1\r\n"
+        L"\r\n"
         L"[Debug]\r\n"
         L"; 0 = quiet, 1 = everything said, 2 = verbose\r\n"
         L"Log=1\r\n";
@@ -87,11 +93,13 @@ void Config::load()
     const std::wstring backend = readString(ini, L"Speech", L"Backend", L"auto");
     settings.backend = backend == L"nvda" ? Backend::Nvda : backend == L"sapi" ? Backend::Sapi : backend == L"log" ? Backend::Log : Backend::Auto;
     const std::wstring lang = readString(ini, L"Speech", L"Language", L"auto");
-    settings.language = lang == L"de" ? Language::German : lang == L"en" ? Language::English : Language::Auto;
+    settings.languageCode = lang == L"auto" ? std::string() : Util::utf8(lang);
     settings.hover = GetPrivateProfileIntW(L"Menu", L"SpeakHover", 0, ini.c_str()) != 0;
     settings.compass = readString(ini, L"World", L"Directions", L"compass") != L"camera";
     settings.logLevel = static_cast<int>(GetPrivateProfileIntW(L"Debug", L"Log", 1, ini.c_str()));
     settings.testPad = GetPrivateProfileIntW(L"Debug", L"TestPad", 0, ini.c_str()) != 0;
+    settings.updateCheck = GetPrivateProfileIntW(L"Update", L"Check", 1, ini.c_str()) != 0;
+    settings.updateUrl = settings.testPad ? Util::utf8(readString(ini, L"Update", L"Url", L"")) : std::string();
     settings.padModifier = GetPrivateProfileIntW(L"Gamepad", L"Modifier", 1, ini.c_str()) != 0;
     settings.wallSounds = GetPrivateProfileIntW(L"World", L"WallSounds", 1, ini.c_str()) != 0;
     settings.exploreGuide = GetPrivateProfileIntW(L"World", L"ExploreGuide", 1, ini.c_str()) != 0;

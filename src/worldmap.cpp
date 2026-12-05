@@ -46,52 +46,52 @@ namespace
     // What each symbol shows, in words. Quest symbols say what a seeing player sees (a question mark, an
     // exclamation mark); "mq" is the main quest, "sq" a side quest, "cq" the class quest.
     const Kind kKinds[] = {
-        {"active_mq", Quests, "Hauptquest, Ziel", "main quest, target"},
-        {"active_sq", Quests, "Nebenquest, Ziel", "side quest, target"},
-        {"active_cq", Quests, "Klassenquest, Ziel", "class quest, target"},
-        {"inactive_sq", Quests, "Nebenquest, Ziel, nicht verfolgt", "side quest, target, not tracked"},
-        {"inactive_cq", Quests, "Klassenquest, Ziel, nicht verfolgt", "class quest, target, not tracked"},
-        {"questionmark_mq", Quests, "Fragezeichen, Hauptquest", "question mark, main quest"},
-        {"questionmark_sq", Quests, "Fragezeichen, Nebenquest", "question mark, side quest"},
-        {"questionmark_cq", Quests, "Fragezeichen, Klassenquest", "question mark, class quest"},
-        {"exclamationmark_mq", Quests, "Ausrufezeichen, Hauptquest", "exclamation mark, main quest"},
-        {"exclamationmark_sq", Quests, "Ausrufezeichen, Nebenquest", "exclamation mark, side quest"},
-        {"exclamationmark_cq", Quests, "Ausrufezeichen, Klassenquest", "exclamation mark, class quest"},
-        {"off_map_mq", Quests, "Hauptquest, Ziel außerhalb der Karte", "main quest, target off the map"},
-        {"off_map_sq", Quests, "Nebenquest, Ziel außerhalb der Karte", "side quest, target off the map"},
-        {"off_map_cq", Quests, "Klassenquest, Ziel außerhalb der Karte", "class quest, target off the map"},
-        {"quest_won_sq", Quests, "Quest gewonnen", "quest won"},
-        {"quest_lost_sq", Quests, "Quest verloren", "quest lost"},
-        {"killtarget", Quests, "Questziel: besiegen", "quest target: defeat"},
-        {"protecttarget", Quests, "Questziel: beschützen", "quest target: protect"},
-        {"trigger", Quests, "Questort", "quest place"},
-        {"area", Quests, "Questgebiet", "quest area"},
-        {"item", Quests, "Questgegenstand", "quest item"},
-        {"beacon", Quests, "Markierung", "beacon"},
-        {"trader", People, "Händler", "trader"},
-        {"blacksmith", People, "Schmied", "blacksmith"},
-        {"priest", People, "Priester", "priest"},
-        {"combomaster", People, "Kombomeister", "combo master"},
-        {"horsetrader", People, "Pferdehändler", "horse trader"},
-        {"mercenary", People, "Söldner", "mercenary"},
-        {"captain", People, "Kapitän", "captain"},
-        {"teleporter_world", Travel, "Teleporter", "teleporter"},
-        {"teleporter_world_inactive", Travel, "Teleporter, nicht aktiviert", "teleporter, not activated"},
-        {"teleporter_ship", Travel, "Schiff", "ship"},
+        {"active_mq", Quests, L10N("Hauptquest, Ziel", "main quest, target")},
+        {"active_sq", Quests, L10N("Nebenquest, Ziel", "side quest, target")},
+        {"active_cq", Quests, L10N("Klassenquest, Ziel", "class quest, target")},
+        {"inactive_sq", Quests, L10N("Nebenquest, Ziel, nicht verfolgt", "side quest, target, not tracked")},
+        {"inactive_cq", Quests, L10N("Klassenquest, Ziel, nicht verfolgt", "class quest, target, not tracked")},
+        {"questionmark_mq", Quests, L10N("Fragezeichen, Hauptquest", "question mark, main quest")},
+        {"questionmark_sq", Quests, L10N("Fragezeichen, Nebenquest", "question mark, side quest")},
+        {"questionmark_cq", Quests, L10N("Fragezeichen, Klassenquest", "question mark, class quest")},
+        {"exclamationmark_mq", Quests, L10N("Ausrufezeichen, Hauptquest", "exclamation mark, main quest")},
+        {"exclamationmark_sq", Quests, L10N("Ausrufezeichen, Nebenquest", "exclamation mark, side quest")},
+        {"exclamationmark_cq", Quests, L10N("Ausrufezeichen, Klassenquest", "exclamation mark, class quest")},
+        {"off_map_mq", Quests, L10N("Hauptquest, Ziel außerhalb der Karte", "main quest, target off the map")},
+        {"off_map_sq", Quests, L10N("Nebenquest, Ziel außerhalb der Karte", "side quest, target off the map")},
+        {"off_map_cq", Quests, L10N("Klassenquest, Ziel außerhalb der Karte", "class quest, target off the map")},
+        {"quest_won_sq", Quests, L10N("Quest gewonnen", "quest won")},
+        {"quest_lost_sq", Quests, L10N("Quest verloren", "quest lost")},
+        {"killtarget", Quests, L10N("Questziel: besiegen", "quest target: defeat")},
+        {"protecttarget", Quests, L10N("Questziel: beschützen", "quest target: protect")},
+        {"trigger", Quests, L10N("Questort", "quest place")},
+        {"area", Quests, L10N("Questgebiet", "quest area")},
+        {"item", Quests, L10N("Questgegenstand", "quest item")},
+        {"beacon", Quests, L10N("Markierung", "beacon")},
+        {"trader", People, L10N("Händler", "trader")},
+        {"blacksmith", People, L10N("Schmied", "blacksmith")},
+        {"priest", People, L10N("Priester", "priest")},
+        {"combomaster", People, L10N("Kombomeister", "combo master")},
+        {"horsetrader", People, L10N("Pferdehändler", "horse trader")},
+        {"mercenary", People, L10N("Söldner", "mercenary")},
+        {"captain", People, L10N("Kapitän", "captain")},
+        {"teleporter_world", Travel, L10N("Teleporter", "teleporter")},
+        {"teleporter_world_inactive", Travel, L10N("Teleporter, nicht aktiviert", "teleporter, not activated")},
+        {"teleporter_ship", Travel, L10N("Schiff", "ship")},
         // The game's own words: "am zuletzt aktivierten Seelenstein auferstanden" / "resurrection monolith".
-        {"respawnstone_active", Travel, "Seelenstein, aktiviert", "resurrection monolith, activated"},
-        {"respawnstone_inactive", Travel, "Seelenstein, nicht aktiviert", "resurrection monolith, not activated"},
-        {"dungeonentrance", Travel, "Eingang", "entrance"},
-        {"playerchest", Travel, "Truhe", "chest"},
-        {"enemy_pawn", Enemies, "Gegner", "enemy"},
-        {"enemy_champion", Enemies, "Champion", "champion"},
-        {"enemy_boss", Enemies, "Boss", "boss"},
-        {"enemy_hero", Enemies, "feindlicher Held", "enemy hero"},
-        {"neutral_hero", Party, "neutraler Held", "neutral hero"},
-        {"ally_hero", Party, "Mitspieler", "fellow player"},
-        {"ally_hireling", Party, "Begleiter", "companion"},
-        {"ally_minion", Party, "Diener", "minion"},
-        {"corpse", Party, "Leiche", "corpse"},
+        {"respawnstone_active", Travel, L10N("Seelenstein, aktiviert", "resurrection monolith, activated")},
+        {"respawnstone_inactive", Travel, L10N("Seelenstein, nicht aktiviert", "resurrection monolith, not activated")},
+        {"dungeonentrance", Travel, L10N("Eingang", "entrance")},
+        {"playerchest", Travel, L10N("Truhe", "chest")},
+        {"enemy_pawn", Enemies, L10N("Gegner", "enemy")},
+        {"enemy_champion", Enemies, L10N("Champion", "champion")},
+        {"enemy_boss", Enemies, L10N("Boss", "boss")},
+        {"enemy_hero", Enemies, L10N("feindlicher Held", "enemy hero")},
+        {"neutral_hero", Party, L10N("neutraler Held", "neutral hero")},
+        {"ally_hero", Party, L10N("Mitspieler", "fellow player")},
+        {"ally_hireling", Party, L10N("Begleiter", "companion")},
+        {"ally_minion", Party, L10N("Diener", "minion")},
+        {"corpse", Party, L10N("Leiche", "corpse")},
     };
 
     const char* groupName(Group g)
@@ -123,6 +123,7 @@ namespace
     bool g_open = false;
     Group g_group = All;
     std::string g_cursorIcon;    // the marker under the cursor: its symbol and place (markers have no ids)
+    Rml::Element* g_cursorEl = nullptr;   // ... and its element (only compared: a marker that moves stays found)
     double g_cursorX = 0;
     double g_cursorY = 0;
     bool g_hasCursor = false;
@@ -461,8 +462,8 @@ namespace
 
     std::string describe(const Marker& m, size_t index, size_t count, const std::vector<Marker>& all, bool* named = nullptr)
     {
-        std::string s = std::format("{}, {}, {} {} {}", wordsOf(m, all, named), Directions::place(m.dx, m.dy),
-            index + 1, Lang::tr("von", "of"), count);
+        std::string s = std::format("{}, {}, {}", wordsOf(m, all, named), Directions::place(m.dx, m.dy),
+            Lang::format(Lang::tr("{} von {}", "{} of {}"), index + 1, count));
         // Shift+Enter clicks the symbol: an active teleporter takes the hero there. With the gamepad the game's own
         // button does it, on the marker under its crosshair.
         if (m.icon == "teleporter_world")
@@ -488,6 +489,13 @@ namespace
         // The nearest of the markers with its symbol, not the first within reach: two exclamation marks stood a
         // map point and a half apart (two people side by side, each with a quest to report), the cursor on the second
         // was taken for the first - Enter set the other quest's target, and the list never got past the second.
+        for (size_t i = 0; i < list.size(); ++i)
+        {
+            if (g_cursorEl && list[i].el == g_cursorEl && list[i].icon == g_cursorIcon)
+            {
+                return static_cast<int>(i);
+            }
+        }
         int best = -1;
         double bestD = 2.0;
         for (size_t i = 0; i < list.size(); ++i)
@@ -582,6 +590,7 @@ namespace
         const size_t at = static_cast<size_t>((i % n + n) % n);
         const Marker& m = list[at];
         g_cursorIcon = m.icon;
+        g_cursorEl = m.el;
         g_cursorX = m.mx;
         g_cursorY = m.my;
         g_hasCursor = true;
@@ -728,11 +737,28 @@ namespace
         }
         g_crossSaid = key;
         g_cursorIcon = m.icon;
+        g_cursorEl = m.el;
         g_cursorX = m.mx;
         g_cursorY = m.my;
         g_hasCursor = true;
         bool named = false;
-        std::string text = describe(m, static_cast<size_t>(i), list.size(), list, &named);
+        // "N of M" as Up/Down count it: within the group chosen, when the marker is in it.
+        size_t number = static_cast<size_t>(i);
+        size_t count = list.size();
+        std::vector<Marker> group;
+        if (g_group != All && snapshot(group))
+        {
+            for (size_t k = 0; k < group.size(); ++k)
+            {
+                if (group[k].el == m.el)
+                {
+                    number = k;
+                    count = group.size();
+                    break;
+                }
+            }
+        }
+        std::string text = describe(m, number, count, list, &named);
         // The game's label only for what is no quest's and has no name yet: for quests it names the nearest named
         // symbol within 20 map points, which need not be this one, and keeps an old name while hidden.
         const std::string label = named || roleOf(m.icon) != QuestRole::None ? std::string() : shownLabel();
@@ -814,7 +840,10 @@ namespace
             }
             LOG("WorldMap: {} markers ({} unknown), self {}", raw.size(), unknown, haveSelf ? "found" : "MISSING");
         }
-        Speech::say(std::format("{} {}, {}", list.size(), Lang::tr("Markierungen", "markers"), groupName(g_group)), false, "map");
+        const long long shown = static_cast<long long>(list.size());
+        Speech::say(std::format("{}, {}", Lang::format(Lang::plural(shown, "{} Markierung", "{} marker", "{} Markierungen", "{} markers"), shown),
+                        groupName(g_group)),
+            false, "map");
     }
 }
 

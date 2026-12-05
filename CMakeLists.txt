@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
-project(Sacred2A11y LANGUAGES CXX RC)
+# The mod's version: here only (src/version.h and the DLL's version resource are made from it; the updater compares
+# it with the releases on GitHub, tag v<version>).
+project(Sacred2A11y VERSION 0.2.0 LANGUAGES CXX RC)
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "Sacred 2 Remaster is a 64-bit process: build for x64.")
@@ -24,10 +26,18 @@ add_custom_command(OUTPUT "${RMLUI_IMPLIB}"
 add_custom_target(rmlui_implib DEPENDS "${RMLUI_IMPLIB}")
 
 file(GLOB_RECURSE S2A11Y_SOURCES CONFIGURE_DEPENDS src/*.cpp)
-add_library(dinput8 SHARED ${S2A11Y_SOURCES} src/exports.def src/version.rc)
+file(GLOB S2A11Y_CATALOGS CONFIGURE_DEPENDS lang/*.po)
+set(S2A11Y_LANG_DIR "${CMAKE_CURRENT_SOURCE_DIR}/lang")
+set(S2A11Y_SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src")
+set(S2A11Y_GENERATED "${CMAKE_CURRENT_BINARY_DIR}/generated")
+configure_file(src/version.h.in "${S2A11Y_GENERATED}/version.h" @ONLY)
+configure_file(src/version.rc.in "${S2A11Y_GENERATED}/version.rc" @ONLY)
+# The resource script takes the catalogs and the manifest in: built anew when one of them changes.
+set_source_files_properties("${S2A11Y_GENERATED}/version.rc" PROPERTIES OBJECT_DEPENDS "${S2A11Y_CATALOGS};${S2A11Y_SRC_DIR}/updater.manifest")
+add_library(dinput8 SHARED ${S2A11Y_SOURCES} src/exports.def "${S2A11Y_GENERATED}/version.rc")
 add_dependencies(dinput8 rmlui_implib)
-target_include_directories(dinput8 PRIVATE src third_party/RmlUi/Include third_party/nvda/x64 ${DETOURS_INCLUDE_DIRS})
-target_link_libraries(dinput8 PRIVATE ${DETOURS_LIBRARY} miniz::miniz "${RMLUI_IMPLIB}" ole32 oleaut32 user32 xaudio2 dbghelp)
+target_include_directories(dinput8 PRIVATE src "${S2A11Y_GENERATED}" third_party/RmlUi/Include third_party/nvda/x64 ${DETOURS_INCLUDE_DIRS})
+target_link_libraries(dinput8 PRIVATE ${DETOURS_LIBRARY} miniz::miniz "${RMLUI_IMPLIB}" ole32 oleaut32 user32 xaudio2 dbghelp winhttp bcrypt)
 target_compile_definitions(dinput8 PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS UNICODE _UNICODE)
 target_compile_options(dinput8 PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus /EHsc /MP /wd4100)
 set_target_properties(dinput8 PROPERTIES OUTPUT_NAME "dinput8")

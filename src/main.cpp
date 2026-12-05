@@ -2,6 +2,9 @@
 // the game's rmlui.dll, called on the game's thread once per frame and context.
 #include "a11y.h"
 #include "config.h"
+#include "lang.h"
+#include "updater.h"
+#include "version.h"
 #include "log.h"
 #include "pad.h"
 #include "util.h"
@@ -151,10 +154,12 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID)
             return TRUE;
         }
         Log::init(Util::gameDir() + L"\\Sacred2A11y.log");
-        LOG("Sacred2A11y 0.1.0 loaded into {}", Util::utf8(Util::gameDir()));
+        LOG("Sacred2A11y {} loaded into {}", S2A11Y_VERSION, Util::utf8(Util::gameDir()));
         Config::load();
+        Lang::detect();   // before anything is said (the main menu's first words come before Steam answers)
         install();
         Pad::install();
+        Updater::start();
     }
     return TRUE;
 }

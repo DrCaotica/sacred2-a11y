@@ -100,7 +100,7 @@ namespace
                 }
             }
             LOG("Weapons: combat art slot {} '{}'", now + 1, name);
-            Speech::say(std::format("{} {}: {}", Lang::tr("Kampfkunst", "Combat art"), now + 1,
+            Speech::say(Lang::format(Lang::tr("Kampfkunst {}: {}", "Combat art {}: {}"), now + 1,
                 name.empty() ? std::string(Lang::tr("leer", "empty")) : name), true, "combatart");
             return;
         }
@@ -116,7 +116,7 @@ namespace
     // Sacred2A11y-weapons.txt in the game's folder, so they are there after a new start as well.
     struct Name
     {
-        std::string hero;      // the hero's class picture ("ShadowWariorIcon")
+        std::string hero;      // language and the hero's class picture ("de|ShadowWariorIcon")
         int slot = 0;
         std::string picture;   // "Textures/data/icons/items/002521a.dds"
         std::string name;
@@ -132,20 +132,17 @@ namespace
         {
             return;
         }
-        g_namesLoaded = true;
-        FILE* f = _wfopen(namesPath().c_str(), L"rb");
-        if (!f)
+        std::string text;
+        const Util::Read r = Util::readFile(namesPath(), text);
+        if (r == Util::Read::Failed)
         {
+            // There but not readable just now: try again next time, and write nothing over it meanwhile.
+            LOG("Weapons: Sacred2A11y-weapons.txt not readable now");
             return;
         }
-        char line[512];
-        while (fgets(line, sizeof(line), f))
+        g_namesLoaded = true;
+        for (const std::string& l : Util::lines(text))
         {
-            std::string l = line;
-            while (!l.empty() && (l.back() == '\n' || l.back() == '\r'))
-            {
-                l.pop_back();
-            }
             const size_t a = l.find('\t');
             const size_t b = a == std::string::npos ? a : l.find('\t', a + 1);
             const size_t c = b == std::string::npos ? b : l.find('\t', b + 1);
@@ -153,28 +150,39 @@ namespace
             {
                 continue;
             }
-            Name n{l.substr(0, a), std::atoi(l.c_str() + a + 1), l.substr(b + 1, c - b - 1), l.substr(c + 1)};
-            if (n.slot >= 0 && n.slot < 5 && !n.picture.empty() && !n.name.empty())
+            // The slot is one digit 0-4; anything else is a broken line.
+            if (b != a + 2 || l[a + 1] < '0' || l[a + 1] > '4')
+            {
+                continue;
+            }
+            Name n{l.substr(0, a), l[a + 1] - '0', l.substr(b + 1, c - b - 1), l.substr(c + 1)};
+            if (n.hero.find('|') == std::string::npos)
+            {
+                n.hero = std::string(Lang::code()) + "|" + n.hero;   // from before the languages: the one spoken now
+            }
+            if (!n.picture.empty() && !n.name.empty())
             {
                 g_names.push_back(std::move(n));
             }
         }
-        fclose(f);
         LOG("Weapons: {} names of weapons read from Sacred2A11y-weapons.txt", g_names.size());
     }
 
     void saveNames()
     {
-        FILE* f = _wfopen(namesPath().c_str(), L"wb");
-        if (!f)
+        if (!g_namesLoaded)
         {
-            return;
+            return;   // the file could not be read: writing now would lose the names in it
         }
+        std::string out;
         for (const Name& n : g_names)
         {
-            fprintf(f, "%s\t%d\t%s\t%s\n", n.hero.c_str(), n.slot, n.picture.c_str(), n.name.c_str());
+            out += std::format("{}\t{}\t{}\t{}\n", n.hero, n.slot, n.picture, n.name);
         }
-        fclose(f);
+        if (!Util::writeFileSafely(namesPath(), out))
+        {
+            LOG("Weapons: Sacred2A11y-weapons.txt could not be written");
+        }
     }
 
     // The hero as far as the HUD tells: his class picture.
@@ -190,7 +198,8 @@ namespace
         {
             g_hero = now;
         }
-        return g_hero;
+        // The names are the game's, in its language: kept per language ("fr|ShadowWariorIcon").
+        return g_hero.empty() ? std::string() : std::string(Lang::code()) + "|" + g_hero;
     }
 
     // The pictures in a slot (the "src" of its children), one per item.
@@ -294,7 +303,7 @@ namespace
             }
             if (!word.empty())
             {
-                names += (names.empty() ? "" : std::string(" ") + Lang::tr("und", "and") + " ") + word;
+                names = names.empty() ? word : Lang::format(Lang::tr("{} und {}", "{} and {}"), names, word);
             }
         }
         if (pictures.empty())
@@ -309,8 +318,8 @@ namespace
         int known = 0;
         const std::string names = namesIn(slot, k, &known);
         LOG("Weapons: slot {} '{}' (gamepad, {} of {} names known)", k + 1, names, known, picturesOf(slot).size());
-        Speech::say(names.empty() ? std::format("{} {}", Lang::tr("Waffe", "Weapon"), k + 1)
-                                  : std::format("{} {}: {}", Lang::tr("Waffe", "Weapon"), k + 1, names),
+        Speech::say(names.empty() ? Lang::format(Lang::tr("Waffe {}", "Weapon {}"), k + 1)
+                                  : Lang::format(Lang::tr("Waffe {}: {}", "Weapon {}: {}"), k + 1, names),
             true, "weapon");
     }
 
@@ -426,13 +435,13 @@ void Weapons::frame()
             const std::vector<std::string> lines = Tooltip::lines(d, false);
             if (!lines.empty() && !lines.front().empty())
             {
-                names += (names.empty() ? "" : std::string(" ") + Lang::tr("und", "and") + " ") + lines.front();
+                names = names.empty() ? lines.front() : Lang::format(Lang::tr("{} und {}", "{} and {}"), names, lines.front());
             }
         }
         learnFromTooltips(g_saying);
         LOG("Weapons: slot {} '{}'", g_saying + 1, names);
-        Speech::say(names.empty() ? std::format("{} {}", Lang::tr("Waffe", "Weapon"), g_saying + 1)
-                                  : std::format("{} {}: {}", Lang::tr("Waffe", "Weapon"), g_saying + 1, names),
+        Speech::say(names.empty() ? Lang::format(Lang::tr("Waffe {}", "Weapon {}"), g_saying + 1)
+                                  : Lang::format(Lang::tr("Waffe {}: {}", "Weapon {}: {}"), g_saying + 1, names),
             true, "weapon");
         g_saying = -1;
         putPointerBack();

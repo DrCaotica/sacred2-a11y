@@ -138,5 +138,5 @@ void Indoors::frame()
     }
     const std::string what = g_saidKind.empty() ? std::string(Lang::tr("Gebäude", "Building")) : g_saidKind;
     LOG("Indoors: {} {}", in ? "entered" : "left", what);
-    Speech::say(std::format("{} {}", what, in ? Lang::tr("betreten", "entered") : Lang::tr("verlassen", "left")), false, "indoors");
+    Speech::say(Lang::format(in ? Lang::tr("{} betreten", "{} entered") : Lang::tr("{} verlassen", "{} left"), what), false, "indoors");
 }

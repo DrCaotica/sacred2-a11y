@@ -287,7 +287,7 @@ bool QuestGuide::track(uint32_t entry, uint32_t step, const std::string& title, 
             }
         }
         LOG("QuestGuide: step {} is over and nothing that follows it is offered or under way ({} followers)", step, after.size());
-        Speech::say(std::format("{}: {}", title, Lang::tr("gelöst, die Mod kennt kein weiteres Ziel dazu", "solved, the mod knows no further target for it")),
+        Speech::say(Lang::format(Lang::tr("{}: gelöst, die Mod kennt kein weiteres Ziel dazu", "{}: solved, the mod knows no further target for it"), title),
             true, "guide");
         return true;
     }

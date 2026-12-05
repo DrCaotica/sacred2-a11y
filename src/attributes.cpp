@@ -1,4 +1,5 @@
 #include "attributes.h"
+#include "gamedata.h"
 #include "keys.h"
 #include "lang.h"
 #include "log.h"
@@ -184,15 +185,16 @@ namespace
         if (enemy && enemy->IsVisible(true) && !textOf(d, "enemy-name").empty())
         {
             const std::string gEnemy = textOf(d, "enemy-title");
-            out.push_back({std::format("{}, {} {}", textOf(d, "enemy-name"), Lang::tr("Stufe", "level"), textOf(d, "enemy-level")), 3, gEnemy});
+            out.push_back({std::format("{}, {}", textOf(d, "enemy-name"), Lang::format(Lang::tr("Stufe {}", "level {}"), textOf(d, "enemy-level"))), 3,
+                gEnemy});
             walk(enemy, [&](Rml::Element* e) {
                 if (e->IsClassSet("enemy-base-stat-line"))
                 {
                     out.push_back({Util::squeeze(Rmlx::text(e)), 3, gEnemy});
                 }
             });
-            out.push_back({std::format("{} {}", Lang::tr("Schaden", "Damage"), textOf(d, "enemy-damage-value")), 3, gEnemy});
-            out.push_back({std::format("{} {}", Lang::tr("Rüstung", "Armour"), textOf(d, "enemy-armor-value")), 3, gEnemy});
+            out.push_back({Lang::format(Lang::tr("Schaden {}", "Damage {}"), textOf(d, "enemy-damage-value")), 3, gEnemy});
+            out.push_back({Lang::format(Lang::tr("Rüstung {}", "Armour {}"), textOf(d, "enemy-armor-value")), 3, gEnemy});
         }
     }
 
@@ -275,11 +277,11 @@ namespace
             for (size_t i = 0; i < all.size(); ++i)
             {
                 Rml::Element* s = all[i];
-                const std::string place = std::format("{} {} {} {}", Lang::tr("Platz", "slot"), i + 1, Lang::tr("von", "of"), all.size());
+                const std::string place = Lang::format(Lang::tr("Platz {} von {}", "slot {} of {}"), i + 1, all.size());
                 if (s->IsClassSet("skill-slot-locked"))
                 {
                     Rml::Element* lv = firstWithClass(s, "skill-level-text");
-                    out.push_back({std::format("{}, {} {}, {}", Lang::tr("Gesperrt", "Locked"), Lang::tr("ab Stufe", "from level"),
+                    out.push_back({Lang::format(Lang::tr("Gesperrt, ab Stufe {}, {}", "Locked, from level {}, {}"),
                         lv ? Util::squeeze(Rmlx::text(lv)) : std::string(), place), 1, g, nullptr, {}, s});
                 }
                 else if (Rml::Element* frame = firstWithClass(s, "learned-skill-icon-frame"))
@@ -287,19 +289,23 @@ namespace
                     // A learned skill: its level, and whether a point can be spent on it (its plus button).
                     Rml::Element* lv = firstWithClass(s, "skill-level-value");
                     Rml::Element* plus = firstWithClass(s, "skill-increase-button");
-                    std::string rest = std::format("{} {}", Lang::tr("Stufe", "level"), lv ? Util::squeeze(Rmlx::text(lv)) : std::string());
+                    const std::string lvText = lv ? Util::squeeze(Rmlx::text(lv)) : std::string();
+                    std::string rest = Lang::format(Lang::tr("Stufe {}", "level {}"), lvText);
+                    // The tooltip's line with the level, in the game's words ("Stufe 4", "Level 4", "Niveau 4"):
+                    // the game's text for "Level" (global.res), the mod's own word while the game's texts are not read.
+                    const std::string& levelWord = GameData::text(67970952);
+                    const std::string level = levelWord.empty() ? rest : std::format("{} {}", levelWord, lvText);
                     if (plus && plus->IsVisible(true) && !plus->IsPseudoClassSet("disabled"))
                     {
                         rest += Lang::tr(", steigerbar", ", can be raised");
                     }
-                    const std::string level = rest.substr(0, rest.find(','));
                     out.push_back(skillLine(s, std::format("{}, {}", rest, place), 1, g, frame));
                     out.back().tipSkip2 = level;
                 }
                 else
                 {
                     // A free slot (the game writes "Auswählen"): a skill learned now goes here.
-                    out.push_back({std::format("{}, {}", Lang::tr("Freier Platz", "Free slot"), place), 1, g, nullptr, {}, s});
+                    out.push_back({Lang::format(Lang::tr("Freier Platz, {}", "Free slot, {}"), place), 1, g, nullptr, {}, s});
                 }
             }
         }
@@ -324,7 +330,7 @@ namespace
                 });
                 for (size_t k = 0; k < frames.size(); ++k)
                 {
-                    std::string t = std::format("{} {} {} {}", Lang::tr("Fertigkeit", "Skill"), k + 1, Lang::tr("von", "of"), frames.size());
+                    std::string t = Lang::format(Lang::tr("Fertigkeit {} von {}", "Skill {} of {}"), k + 1, frames.size());
                     const std::string st = skillState(frames[k]);
                     if (!st.empty())
                     {
@@ -422,7 +428,11 @@ namespace
             return;
         }
         const int n = static_cast<int>(list.size());
-        const int cur = g_line < 0 ? -1 : list[static_cast<size_t>(g_line % n)].group;
+        if (g_line >= n)
+        {
+            g_line %= n;   // the list got shorter since the line was said (another enemy, a panel gone)
+        }
+        const int cur = g_line < 0 ? -1 : list[static_cast<size_t>(g_line)].group;
         if (delta > 0)
         {
             for (int i = std::max(g_line, 0); i < n; ++i)
@@ -562,7 +572,7 @@ namespace
                                                  : Lang::tr("Voriger Gegner, Schaltfläche", "Previous enemy, button");
             if (const std::string name = textOf(doc(), "enemy-name"); !name.empty())
             {
-                text += std::format(". {}: {}, {} {}", Lang::tr("Gezeigt", "Shown"), name, Lang::tr("Stufe", "level"), textOf(doc(), "enemy-level"));
+                text += Lang::format(Lang::tr(". Gezeigt: {}, Stufe {}", ". Shown: {}, level {}"), name, textOf(doc(), "enemy-level"));
             }
         }
         else
@@ -667,19 +677,19 @@ void Attributes::sayHero()
     const bool haveXp = World::heroExperience(xp);
     if (haveLevel)
     {
-        add(std::format("{} {}", Lang::tr("Stufe", "Level"), level));
+        add(Lang::format(Lang::tr("Stufe {}", "Level {}"), level));
     }
     if (haveXp)
     {
-        add(std::format("{} {}", Lang::tr("Erfahrung", "Experience"), xp));
+        add(Lang::format(Lang::tr("Erfahrung {}", "Experience {}"), xp));
     }
     if (haveLevel && haveXp && World::experienceForLevel(level, next) && next > xp)
     {
-        add(std::format("{} {} {} {}", Lang::tr("noch", "another"), next - xp, Lang::tr("bis Stufe", "to level"), level + 1));
+        add(Lang::format(Lang::tr("noch {} bis Stufe {}", "another {} to level {}"), next - xp, level + 1));
     }
     if (World::heroGold(gold))
     {
-        add(std::format("Gold {}", gold));
+        add(Lang::format(Lang::tr("Gold {}", "Gold {}"), gold));
     }
     LOG("Attributes: the hero: {}", s);
     Speech::say(s.empty() ? std::string(Lang::tr("Werte des Helden nicht lesbar", "The hero's values cannot be read")) : s, true, "attr");

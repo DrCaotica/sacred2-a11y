@@ -24,11 +24,10 @@ namespace
 
     std::string word(const Word& w) { return Lang::tr(w.de, w.en); }
 
-    std::string shade(const char* prefixDe, const char* prefixEn, const Word& base)
-    {
-        // German writes "dunkelrot", English "dark red".
-        return Lang::german() ? std::string(prefixDe) + base.de : std::string(prefixEn) + base.en;
-    }
+    // A shade of a base colour as a template: German writes "dunkelrot" (the base words are lowercase), English
+    // "dark red", French "rouge foncé".
+    std::string dark(const Word& base) { return Lang::format(Lang::tr("dunkel{}", "dark {}"), word(base)); }
+    std::string light(const Word& base) { return Lang::format(Lang::tr("hell{}", "light {}"), word(base)); }
 }
 
 std::string Colors::name(uint32_t rgb, bool hair)
@@ -103,39 +102,39 @@ std::string Colors::name(uint32_t rgb, bool hair)
     {
         if (l < 0.4) return Lang::tr("oliv", "olive");
         if (hair && l > 0.6) return Lang::tr("hellblond", "light blond");
-        base = {"gelb", "yellow"};
+        base = {L10N("gelb", "yellow")};
     }
     else if (h >= 70 && h < 160)
     {
-        base = s < 0.3 ? Word{"graugrün", "grey green"} : Word{"grün", "green"};
+        base = s < 0.3 ? Word{L10N("graugrün", "grey green")} : Word{L10N("grün", "green")};
     }
     else if (h >= 160 && h < 195)
     {
-        base = {"türkis", "turquoise"};
+        base = {L10N("türkis", "turquoise")};
     }
     else if (h >= 195 && h < 250)
     {
-        base = s < 0.3 ? Word{"graublau", "grey blue"} : Word{"blau", "blue"};
+        base = s < 0.3 ? Word{L10N("graublau", "grey blue")} : Word{L10N("blau", "blue")};
     }
     else if (h >= 250 && h < 290)
     {
-        base = {"violett", "violet"};
+        base = {L10N("violett", "violet")};
     }
     else if (h >= 290 && h < 340)
     {
-        base = l > 0.5 ? Word{"pink", "pink"} : Word{"purpur", "purple"};
+        base = l > 0.5 ? Word{L10N("pink", "pink")} : Word{L10N("purpur", "purple")};
     }
     else
     {
-        base = {"rot", "red"};
+        base = {L10N("rot", "red")};
     }
     if (l < 0.3)
     {
-        return shade("dunkel", "dark ", base);
+        return dark(base);
     }
     if (l > 0.7)
     {
-        return shade("hell", "light ", base);
+        return light(base);
     }
     return word(base);
 }

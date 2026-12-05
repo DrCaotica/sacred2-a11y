@@ -86,6 +86,7 @@ namespace
         float ratio;        // > 0: this frequency ratio instead of the one by height
     };
     std::vector<OneShot> g_oneShots;
+    constexpr size_t kMaxOneShots = 64;
     Cues::Loop g_loopTargets[Cues::kLoopSlots];
 
     IXAudio2* g_xaudio = nullptr;
@@ -278,13 +279,78 @@ namespace
         return s;
     }
 
+    // XAudio2 stops for good when its output device goes away (headset unplugged, another default device chosen):
+    // it calls OnCriticalError, and the audio thread then builds the engine anew on the device that is there now.
+    std::atomic<bool> g_lost{false};
+    struct EngineWatch : IXAudio2EngineCallback
+    {
+        void STDMETHODCALLTYPE OnProcessingPassStart() override {}
+        void STDMETHODCALLTYPE OnProcessingPassEnd() override {}
+        void STDMETHODCALLTYPE OnCriticalError(HRESULT error) override
+        {
+            LOG("Cues: XAudio2 critical error {:x} (output device lost?)", static_cast<uint32_t>(error));
+            g_lost = true;
+        }
+    } g_engineWatch;
+
+    void teardownXAudio()
+    {
+        for (IXAudio2SourceVoice*& v : g_voices)
+        {
+            if (v)
+            {
+                v->DestroyVoice();
+                v = nullptr;
+            }
+        }
+        for (ObjectVoice& o : g_objectVoices)
+        {
+            if (o.voice)
+            {
+                o.voice->DestroyVoice();
+            }
+            o = ObjectVoice{};
+        }
+        if (g_previewVoice)
+        {
+            g_previewVoice->DestroyVoice();
+            g_previewVoice = nullptr;
+        }
+        for (LoopVoice& l : g_loops)
+        {
+            if (l.voice)
+            {
+                l.voice->DestroyVoice();
+            }
+            l.voice = nullptr;
+            l.started = false;
+            l.volume = 0.0f;
+            l.applied = Cues::Loop{0.0f, -1.0f, -1.0f};
+            l.appliedTurn = -1;
+        }
+        if (g_master)
+        {
+            g_master->DestroyVoice();
+            g_master = nullptr;
+        }
+        if (g_xaudio)
+        {
+            g_xaudio->UnregisterForCallbacks(&g_engineWatch);
+            g_xaudio->Release();
+            g_xaudio = nullptr;
+        }
+        ++g_layoutTurn;
+    }
+
     bool initXAudio()
     {
         if (FAILED(XAudio2Create(&g_xaudio, 0, XAUDIO2_DEFAULT_PROCESSOR)))
         {
             LOG("Cues: XAudio2 not available");
+            g_xaudio = nullptr;
             return false;
         }
+        g_xaudio->RegisterForCallbacks(&g_engineWatch);
         if (FAILED(g_xaudio->CreateMasteringVoice(&g_master)))
         {
             LOG("Cues: XAudio2 has no output device");
@@ -757,6 +823,17 @@ namespace
         ULONGLONG lastTick = GetTickCount64();
         for (;;)
         {
+            if (g_lost.exchange(false))
+            {
+                teardownXAudio();
+                // Wait for a device (none while the headset is unplugged and nothing else is there).
+                while (!initXAudio())
+                {
+                    teardownXAudio();
+                    Sleep(2000);
+                }
+                LOG("Cues: audio rebuilt on the device there now ({} channels)", g_masterChannels);
+            }
             std::vector<OneShot> oneShots;
             Cues::Loop loops[Cues::kLoopSlots];
             std::vector<Cues::LoopSource> objectLoops;
@@ -853,12 +930,20 @@ void Cues::setSources(std::vector<Source> sources)
 void Cues::play(Kind kind, float pan, float distance, float height)
 {
     std::scoped_lock lock(g_mutex);
+    if (g_oneShots.size() >= kMaxOneShots)   // no audio thread draining them (no device): do not pile up
+    {
+        return;
+    }
     g_oneShots.push_back({kind, pan, distance, height, 0.0f});
 }
 
 void Cues::playPitched(Kind kind, float pan, float ratio)
 {
     std::scoped_lock lock(g_mutex);
+    if (g_oneShots.size() >= kMaxOneShots)   // no audio thread draining them (no device): do not pile up
+    {
+        return;
+    }
     g_oneShots.push_back({kind, pan, 0.0f, 0.0f, ratio});
 }
 

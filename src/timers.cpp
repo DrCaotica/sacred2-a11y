@@ -214,7 +214,7 @@ namespace
             if (!Hud::quiet() && now - g.movingSince > 1000)
             {
                 Cues::play(Cues::Kind::Ready);
-                Speech::say(std::format("{} {}", s.name, Lang::tr("bereit", "ready")), false, "ready");
+                Speech::say(Lang::format(Lang::tr("{} bereit", "{} ready"), s.name), false, "ready");
             }
             LOG("Timers: {} ready", s.name);
         }
@@ -230,6 +230,13 @@ namespace
         return v < 0 ? -1.0f : std::clamp((v - 0.1f) / 0.8f, 0.0f, 1.0f);
     }
 
+    // "65 Prozent".
+    std::string percentText(double share)
+    {
+        const long long n = std::llround(share * 100);
+        return Lang::format(Lang::plural(n, "{} Prozent", "{} percent", "{} Prozent", "{} percent"), n);
+    }
+
     // "Gesundheit 120 von 186, 65 Prozent", the shield when there is one. Sacred 2 has no mana: combat arts only
     // recharge.
     std::string healthText()
@@ -243,23 +250,22 @@ namespace
             if (share > 0.01f)
             {
                 const double max = std::round(now / share);
-                t = std::format("{} {:.0f} {} {:.0f}, {:.0f} {}", Lang::tr("Gesundheit", "Health"), cur, Lang::tr("von", "of"),
-                    std::max(max, cur), std::round(share * 100), Lang::tr("Prozent", "percent"));
+                t = std::format("{}, {}", Lang::format(Lang::tr("Gesundheit {:.0f} von {:.0f}", "Health {:.0f} of {:.0f}"), cur, std::max(max, cur)),
+                    percentText(share));
             }
             else
             {
-                t = std::format("{} {:.0f}", Lang::tr("Gesundheit", "Health"), cur);
+                t = Lang::format(Lang::tr("Gesundheit {:.0f}", "Health {:.0f}"), cur);
             }
         }
         else if (share >= 0)
         {
-            t = std::format("{} {:.0f} {}", Lang::tr("Gesundheit", "Health"), std::round(share * 100), Lang::tr("Prozent", "percent"));
+            t = Lang::format(Lang::tr("Gesundheit {}", "Health {}"), percentText(share));
         }
         const float shield = portraitShare("shield-gauge");
         if (shield > 0.005f)
         {
-            t += std::format("{}{} {:.0f} {}", t.empty() ? "" : ", ", Lang::tr("Schild", "Shield"), std::round(shield * 100),
-                Lang::tr("Prozent", "percent"));
+            t += std::format("{}{}", t.empty() ? "" : ", ", Lang::format(Lang::tr("Schild {}", "Shield {}"), percentText(shield)));
         }
         return t.empty() ? t : t + ". ";
     }
@@ -282,7 +288,9 @@ namespace
             if (it != g_gauges.end() && it->second.moving)
             {
                 const double left = secondsLeft(it->second);
-                recharging.push_back(left > 0 ? std::format("{} {:.0f} {}", s.name, std::ceil(left), Lang::tr("Sekunden", "seconds"))
+                const long long seconds = static_cast<long long>(std::ceil(left));
+                recharging.push_back(left > 0 ? Lang::format(Lang::plural(seconds, "{} {} Sekunde", "{} {} second", "{} {} Sekunden",
+                                                    "{} {} seconds"), s.name, seconds)
                                               : s.name);
             }
             else
@@ -363,7 +371,7 @@ void Timers::frame()
         if (it != buffs.end() && it->second.first == s.name && it->second.second != s.buff && !Hud::quiet())
         {
             LOG("Timers: buff {} {}", s.name, s.buff ? "on" : "off");
-            Speech::say(std::format("{} {}", s.name, s.buff ? Lang::tr("an", "on") : Lang::tr("aus", "off")), true, "buff");
+            Speech::say(Lang::format(s.buff ? Lang::tr("{} an", "{} on") : Lang::tr("{} aus", "{} off"), s.name), true, "buff");
         }
         buffs[s.key] = {s.name, s.buff};
     }

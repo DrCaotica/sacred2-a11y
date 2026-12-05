@@ -32,12 +32,22 @@ namespace
         return !pad;
     }
 
+    // Buttons the mod pressed and has not let go yet: their release is always sent, even when the player took up
+    // the gamepad between the two (else Windows keeps the button held and the hero walks to the pointer).
+    bool g_leftHeld = false;
+    bool g_rightHeld = false;
+
     void send(DWORD flags, LONG dx = 0, LONG dy = 0)
     {
-        if (!mouseAllowed())
+        const bool release = ((flags & MOUSEEVENTF_LEFTUP) && g_leftHeld) || ((flags & MOUSEEVENTF_RIGHTUP) && g_rightHeld);
+        if (!release && !mouseAllowed())
         {
             return;
         }
+        if (flags & MOUSEEVENTF_LEFTDOWN) g_leftHeld = true;
+        if (flags & MOUSEEVENTF_LEFTUP) g_leftHeld = false;
+        if (flags & MOUSEEVENTF_RIGHTDOWN) g_rightHeld = true;
+        if (flags & MOUSEEVENTF_RIGHTUP) g_rightHeld = false;
         INPUT in{};
         in.type = INPUT_MOUSE;
         in.mi.dx = dx;

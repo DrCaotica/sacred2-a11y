@@ -224,8 +224,8 @@ namespace
             {
                 return false;
             }
-            g_why = its ? std::format("{} {}", name, Lang::tr("ist im Haus, erst hineingehen", "is in the house, go in first"))
-                        : std::format("{} {}", name, Lang::tr("ist draußen, erst aus dem Haus gehen", "is outside, leave the house first"));
+            g_why = Lang::format(its ? Lang::tr("{} ist im Haus, erst hineingehen", "{} is in the house, go in first")
+                                     : Lang::tr("{} ist draußen, erst aus dem Haus gehen", "{} is outside, leave the house first"), name);
             LOG("Clicks: '{}' on the other side of a house wall (hero in {}, it in {})", name, mine, its);
             return true;
         };
@@ -356,7 +356,7 @@ namespace
         if (std::hypot(h.x - g_watchFrom.x, h.y - g_watchFrom.y) < kSetOff && std::hypot(h.x - g_watchTarget.x, h.y - g_watchTarget.y) > kNear)
         {
             LOG("Clicks: the hero did not set off to '{}'", g_watchName);
-            Speech::say(std::format("{}: {}", g_watchName, Lang::tr("zu weit entfernt oder kein Weg dorthin", "too far away, or no way there")),
+            Speech::say(Lang::format(Lang::tr("{}: zu weit entfernt oder kein Weg dorthin", "{}: too far away, or no way there"), g_watchName),
                 false, "target");
         }
     }
@@ -512,8 +512,8 @@ namespace
             if (!b.free && wasFree)
             {
                 LOG("Clicks: {} is bound by the game ({}), the mod leaves it alone", b.key, action);
-                Speech::say(std::format("{} {} {}", b.key, Lang::tr("ist im Spiel belegt:", "is bound in the game:"),
-                    Bindings::spoken(action)), false, "clicks");
+                Speech::say(Lang::format(Lang::tr("{} ist im Spiel belegt: {}", "{} is bound in the game: {}"), b.key, Bindings::spoken(action)),
+                    false, "clicks");
             }
         }
     }
@@ -522,10 +522,14 @@ namespace
 void Clicks::frame()
 {
     const bool inWorld = World::hero() != nullptr;
-    if (inWorld && !g_inWorld)
+    // Also when a window of the game closes: the player may have bound J or N in the options meanwhile.
+    static bool menuBefore = false;
+    const bool menu = Menu::active();
+    if (inWorld && (!g_inWorld || (menuBefore && !menu)))
     {
         checkBindings();
     }
+    menuBefore = menu;
     g_inWorld = inWorld;
     // Not while the gamepad drives the game: the mod's mouse events would switch it to the mouse (see Mouse).
     const bool allowed = inWorld && Keys::gameHasFocus() && !Menu::typing() && !Keys::alt() && World::inputDevice() != 1;

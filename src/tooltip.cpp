@@ -49,21 +49,25 @@ namespace
     {
         struct Name { const char* image; const char* de; const char* en; };
         static const Name names[] = {
-            {"Ps-Ex", "Kreuz", "Cross"}, {"Ps-Circle", "Kreis", "Circle"}, {"Ps-Square", "Quadrat", "Square"},
-            {"Ps-Triangle", "Dreieck", "Triangle"}, {"Ps-L1", "L1", "L1"}, {"Ps-L2", "L2", "L2"}, {"Ps-R1", "R1", "R1"},
-            {"Ps-R2", "R2", "R2"}, {"Ps-LStick-click", "L3", "L3"}, {"Ps-RStick-click", "R3", "R3"},
-            {"Ps-Dpad-d", "Steuerkreuz runter", "D-pad down"}, {"Ps-Dpad-l", "Steuerkreuz links", "D-pad left"},
-            {"Ps-Dpad-r", "Steuerkreuz rechts", "D-pad right"}, {"Ps-Dpad-t", "Steuerkreuz hoch", "D-pad up"},
-            {"Ps5-Options", "Options", "Options"}, {"Ps5-Share", "Create", "Create"}, {"Ps5-touch", "Touchpad", "Touchpad"},
-            {"Xbox-A", "A", "A"}, {"Xbox-B", "B", "B"}, {"Xbox-X", "X", "X"}, {"Xbox-Y", "Y", "Y"}, {"Xbox-LB", "LB", "LB"},
-            {"Xbox-RB", "RB", "RB"}, {"Xbox-LT", "LT", "LT"}, {"Xbox-RT", "RT", "RT"},
-            {"Xbox-LStick-click", "linker Stick, drücken", "left stick click"},
-            {"Xbox-RStick-click", "rechter Stick, drücken", "right stick click"},
-            {"Xbox-Dpad-d", "Steuerkreuz runter", "D-pad down"}, {"Xbox-Dpad-l", "Steuerkreuz links", "D-pad left"},
-            {"Xbox-Dpad-r", "Steuerkreuz rechts", "D-pad right"}, {"Xbox-Dpad-t", "Steuerkreuz hoch", "D-pad up"},
-            {"Xbox-Settings", "Menü-Taste", "Menu button"}, {"Xbox-Status", "Ansicht-Taste", "View button"},
-            {"Controller-LStick", "linker Stick", "left stick"}, {"Controller-RStick-lr", "rechter Stick", "right stick"},
-            {"Controller-RStick-td", "rechter Stick", "right stick"},
+            {"Ps-Ex", L10N("Kreuz", "Cross")}, {"Ps-Circle", L10N("Kreis", "Circle")},
+            {"Ps-Square", L10N("Quadrat", "Square")}, {"Ps-Triangle", L10N("Dreieck", "Triangle")},
+            {"Ps-L1", L10N("L1", "L1")}, {"Ps-L2", L10N("L2", "L2")}, {"Ps-R1", L10N("R1", "R1")},
+            {"Ps-R2", L10N("R2", "R2")}, {"Ps-LStick-click", L10N("L3", "L3")}, {"Ps-RStick-click", L10N("R3", "R3")},
+            {"Ps-Dpad-d", L10N("Steuerkreuz runter", "D-pad down")}, {"Ps-Dpad-l", L10N("Steuerkreuz links", "D-pad left")},
+            {"Ps-Dpad-r", L10N("Steuerkreuz rechts", "D-pad right")}, {"Ps-Dpad-t", L10N("Steuerkreuz hoch", "D-pad up")},
+            {"Ps5-Options", L10N("Options", "Options")}, {"Ps5-Share", L10N("Create", "Create")},
+            {"Ps5-touch", L10N("Touchpad", "Touchpad")},
+            {"Xbox-A", L10N("A", "A")}, {"Xbox-B", L10N("B", "B")}, {"Xbox-X", L10N("X", "X")}, {"Xbox-Y", L10N("Y", "Y")},
+            {"Xbox-LB", L10N("LB", "LB")}, {"Xbox-RB", L10N("RB", "RB")}, {"Xbox-LT", L10N("LT", "LT")},
+            {"Xbox-RT", L10N("RT", "RT")},
+            {"Xbox-LStick-click", L10N("linker Stick, drücken", "left stick click")},
+            {"Xbox-RStick-click", L10N("rechter Stick, drücken", "right stick click")},
+            {"Xbox-Dpad-d", L10N("Steuerkreuz runter", "D-pad down")}, {"Xbox-Dpad-l", L10N("Steuerkreuz links", "D-pad left")},
+            {"Xbox-Dpad-r", L10N("Steuerkreuz rechts", "D-pad right")}, {"Xbox-Dpad-t", L10N("Steuerkreuz hoch", "D-pad up")},
+            {"Xbox-Settings", L10N("Menü-Taste", "Menu button")}, {"Xbox-Status", L10N("Ansicht-Taste", "View button")},
+            {"Controller-LStick", L10N("linker Stick", "left stick")},
+            {"Controller-RStick-lr", L10N("rechter Stick", "right stick")},
+            {"Controller-RStick-td", L10N("rechter Stick", "right stick")},
         };
         const Rml::Property* p = e->GetProperty("decorator");
         const std::string value = p ? p->ToString() : std::string();
@@ -85,6 +89,12 @@ namespace
         return image;   // a picture the mod has no word for: its name
     }
 
+    // The Ctrl key's name, as the prompts say it and as the lines built from them are told apart.
+    const char* ctrlKey()
+    {
+        return Lang::tr("Strg", "Ctrl");
+    }
+
     // The key a prompt's picture shows, in the mod's terms (the mouse buttons are J and N).
     std::string promptKey(Rml::Element* e)
     {
@@ -103,11 +113,11 @@ namespace
         }
         if (c.find("-compare") != std::string::npos)
         {
-            return "Alt";
+            return Lang::tr("Alt", "Alt");
         }
         if (c.find("left-ctrl") != std::string::npos)
         {
-            return Lang::tr("Strg", "Ctrl");
+            return ctrlKey();
         }
         return {};
     }
@@ -118,7 +128,8 @@ namespace
         {
             return true;
         }
-        return l.ends_with(":") && (l.size() <= 5 || ((l.starts_with("Strg+") || l.starts_with("Ctrl+")) && l.size() <= 8));
+        const std::string ctrlPlus = std::string(ctrlKey()) + "+";   // "Strg+J:"
+        return l.ends_with(":") && (l.size() <= 5 || (l.starts_with(ctrlPlus) && l.size() <= ctrlPlus.size() + 3));
     }
 
     // Laid out but not drawn (opacity 0), as the "Setwerte" title of an item that belongs to no set.
@@ -187,9 +198,9 @@ namespace
                     continue;
                 }
                 const std::string cls = c->GetClassNames();
-                const char* kind = cls.find("rune-bronze") != std::string::npos ? "Bronze"
+                const char* kind = cls.find("rune-bronze") != std::string::npos ? Lang::tr("Bronze", "Bronze")
                                  : cls.find("rune-silver") != std::string::npos ? Lang::tr("Silber", "silver")
-                                 : cls.find("rune-gold") != std::string::npos ? "Gold"
+                                 : cls.find("rune-gold") != std::string::npos ? Lang::tr("Gold", "Gold")
                                  : cls.find("rune-damage") != std::string::npos ? Lang::tr("Schadenskanal", "damage channel")
                                  : nullptr;
                 if (!kind)
@@ -197,19 +208,21 @@ namespace
                     continue;
                 }
                 ++n;
-                s += std::format("{}{} {}", s.empty() ? "" : ", ", kind,
-                    c->GetNumChildren(false) > 0 ? Lang::tr("belegt", "filled") : Lang::tr("leer", "empty"));
+                s += std::format("{}{}", s.empty() ? "" : ", ", c->GetNumChildren(false) > 0
+                    ? Lang::format(Lang::tr("{} belegt", "{} filled"), kind)
+                    : Lang::format(Lang::tr("{} leer", "{} empty"), kind));
             }
             if (n > 0)
             {
-                out.push_back(std::format("{}: {}", n == 1 ? Lang::tr("1 Sockel", "1 socket") : std::format("{} {}", n, Lang::tr("Sockel", "sockets")), s));
+                out.push_back(std::format("{}: {}",
+                    Lang::format(Lang::plural(n, "{} Sockel", "{} socket", "{} Sockel", "{} sockets"), n), s));
             }
             return;
         }
         if (e->IsClassSet("nav-button"))
         {
             const std::string k = promptKey(e);
-            if (!k.empty() && !out.empty() && (out.back() == "Strg:" || out.back() == "Ctrl:"))
+            if (!k.empty() && !out.empty() && out.back() == std::string(ctrlKey()) + ":")
             {
                 out.back().pop_back();
                 out.back() += "+" + k + ":";   // Ctrl and the left button: "Strg+J:"
@@ -240,7 +253,7 @@ namespace
                 }
                 if (const std::string skill = words ? skillBeside(words) : std::string(); !skill.empty())
                 {
-                    t += std::format(", {} {}", Lang::tr("braucht die Fertigkeit", "needs the skill"), skill);
+                    t = Lang::format(Lang::tr("{}, braucht die Fertigkeit {}", "{}, needs the skill {}"), t, skill);
                 }
             }
             for (size_t at; (at = t.find(" :")) != std::string::npos;)
@@ -249,7 +262,7 @@ namespace
             }
             if (e->GetId() == "price-panel" && !t.empty())
             {
-                t += " Gold";
+                t = Lang::format(Lang::tr("{} Gold", "{} Gold"), t);
             }
             if (!t.empty())
             {
