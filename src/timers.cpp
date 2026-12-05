@@ -1,4 +1,5 @@
 #include "timers.h"
+#include "gamedata.h"
 #include "potions.h"
 #include "bindings.h"
 #include "combatarts.h"
@@ -145,7 +146,19 @@ namespace
             }
             if (Rml::Element* g = d->GetElementById("god-spell-gauge"))
             {
-                out.push_back({"god", Lang::tr("Göttliche Gabe", "Divine gift"), Bindings::keyOf("binding_godspell"), gaugeValue(g)});
+                // Named as the game's tooltip names the gift of the hero's god ("gott_krieg_kriegsrausch": "Kuans
+                // Atem"); without its picture the game's word for all of them (text 21166262, "Göttliche Gabe").
+                const std::string sprite = spriteIn(d->GetElementById("god-spell"));
+                std::string name = sprite.empty() ? std::string() : CombatArts::nameOfSprite(sprite);
+                if (name.empty() || name == sprite)
+                {
+                    name = GameData::text(21166262u);
+                }
+                if (name.empty())
+                {
+                    name = Lang::tr("Göttliche Gabe", "Divine gift");
+                }
+                out.push_back({"god", name, Bindings::keyOf("binding_godspell"), gaugeValue(g)});
             }
         }
         return out;

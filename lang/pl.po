@@ -1251,12 +1251,12 @@ msgstr "Player Chest"
 msgid "Compare"
 msgstr "Compare"
 
-#: inventory.cpp:235 timers.cpp:374
+#: inventory.cpp:235 timers.cpp:387
 # de: {} an
 msgid "{} on"
 msgstr "{}: włączone"
 
-#: inventory.cpp:235 timers.cpp:374
+#: inventory.cpp:235 timers.cpp:387
 # de: {} aus
 msgid "{} off"
 msgstr "{}: wyłączone"
@@ -1970,7 +1970,7 @@ msgstr "World Map"
 msgid "Skin colour of the Carrier Imp"
 msgstr "Carrier Imp: Skin Color"
 
-#: menu.cpp:466 timers.cpp:263
+#: menu.cpp:466 timers.cpp:276
 # de: Leben {}
 # de: Gesundheit {}
 msgid "Health {}"
@@ -2585,17 +2585,17 @@ msgstr "Blacksmith Arts leżą na lewo od slotu przedmiotu, Sockets na prawo, Fo
 msgid "Tab switches between backpack and blacksmith"
 msgstr "Tab przełącza: plecak, Blacksmith"
 
-#: timers.cpp:148
+#: timers.cpp:159
 # de: Göttliche Gabe
 msgid "Divine gift"
 msgstr "Divine Gift"
 
-#: timers.cpp:217
+#: timers.cpp:230
 # de: {} bereit
 msgid "{} ready"
 msgstr "Gotowe: {}"
 
-#: timers.cpp:237
+#: timers.cpp:250
 # de: {} Prozent | {} Prozent
 msgid "{} percent"
 msgid_plural "{} percent"
@@ -2603,22 +2603,22 @@ msgstr[0] "{} procent"
 msgstr[1] "{} procent"
 msgstr[2] "{} procent"
 
-#: timers.cpp:253
+#: timers.cpp:266
 # de: Gesundheit {:.0f} von {:.0f}
 msgid "Health {:.0f} of {:.0f}"
 msgstr "Zdrowie {:.0f} z {:.0f}"
 
-#: timers.cpp:258
+#: timers.cpp:271
 # de: Gesundheit {:.0f}
 msgid "Health {:.0f}"
 msgstr "Zdrowie {:.0f}"
 
-#: timers.cpp:268
+#: timers.cpp:281
 # de: Schild {}
 msgid "Shield {}"
 msgstr "Shield {}"
 
-#: timers.cpp:292
+#: timers.cpp:305
 # de: {} {} Sekunde | {} {} Sekunden
 msgid "{} {} second"
 msgid_plural "{} {} seconds"
@@ -2626,27 +2626,27 @@ msgstr[0] "{} {} sekunda"
 msgstr[1] "{} {} sekundy"
 msgstr[2] "{} {} sekund"
 
-#: timers.cpp:304
+#: timers.cpp:317
 # de: Buff an: 
 msgid "Buff on: "
 msgstr "Wzmocnienie włączone: "
 
-#: timers.cpp:313
+#: timers.cpp:326
 # de: Buff aus: 
 msgid "Buff off: "
 msgstr "Wzmocnienie wyłączone: "
 
-#: timers.cpp:323
+#: timers.cpp:336
 # de: Keine Kampfkünste auf den Plätzen
 msgid "No combat arts on the slots"
 msgstr "Combat Arts: brak w slotach"
 
-#: timers.cpp:329
+#: timers.cpp:342
 # de: Lädt: 
 msgid "Recharging: "
 msgstr "Ładuje się: "
 
-#: timers.cpp:338
+#: timers.cpp:351
 # de: Bereit: 
 msgid "Ready: "
 msgstr "Gotowe: "

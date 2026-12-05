@@ -1086,13 +1086,28 @@ am Schluss zum Boss, sonst zum Ausgang (bei mehreren zum anderen als dem Eingang
 ## Namen der Kampfkünste
 
 - Die HUD-Plätze und das Kampfkunst-Fenster nennen eine Kunst nur über ihr Bild (`sprite="sk_hc_befreiungsschlag"`,
-  deutsche Wörter). Den Namen in der Sprache der Spieltexte liefert die Rune der Kunst: Blueprint
-  `rune_<sprite>` (blueprint.txt), Text = Blueprint-Namensschlüssel (Präfix 549065396 + Blueprint-ID), z. B. 1485
-  „Rindenhaut“ / „Ancient Bark“. Zweite Quelle: Text mit dem Schlüssel `<SPRITE>_NAME` (Hash h*113+Byte), nur für
-  Seraphim, Schattenkrieger, Inquisitor, Hochelf, Tempelwächter. Wo beide abweichen (`sk_hc_rammstoss`: Rune
-  „Ruinous Onslaught“, `_NAME` „Ram Burst“), zeigt das Fenster des Spiels den Runennamen (im Spiel geprüft am
-  5.12.2026, alle 15 Künste des Schattenkriegers). Das Bildwort ist nicht immer der Name: `sk_ap_unterstuetzung`
-  ist „Knochenturm“ / „Skeletal Fortification“.
-- Ohne Rune und ohne `_NAME`: Reittier-Künste (`mount_*`), Göttergaben (`gott_*`) und einige Formen des
-  Drachenmagiers. Für sie gilt der Name, den die Mod im Kampfkunst-Fenster gesehen hat (gemerkt in
-  Sacred2A11y-skills.txt, Schlüssel `<sprache>|ca|<sprite>`), sonst das Bildwort.
+  deutsche Wörter). Den Namen, den das Spiel selbst zeigt, liefert der Text mit dem Schlüssel
+  `UI_TT_<BILD>_NAME` (Hash h*113+Byte über die Großbuchstaben; sacred2.exe setzt ihn aus `UI_TT_` und `_NAME`
+  zusammen, `UI_TT_MOUNT_SPRUNG_NAME` steht dort ausgeschrieben). Geprüft am 5.12.2026 an allen 183 Bildern von
+  `Remaster/ui/Ingame/spells.rcss` in de/en/fr/es/it: Er nennt jede Kunst aller sieben Klassen, die Formen des
+  Drachenmagiers (`dm_form_*`), die Buffs mit eigenem Schlüssel (`UI_TT_TW_CC_KAMPFAURA_BUFF_NAME` „Battle Aura“,
+  die Kunst selbst „Combat Alert“) und die Reittier-Künste: `mount_sturmangriff` Überreiten / Charge,
+  `mount_aufbaeumen` Aufbäumen / Rear Up, `mount_sprung` Sprung / Leap.
+- Im Spiel geprüft (Kampfkunst-Fenster, Sprache en): alle 15 Künste des Schattenkriegers und alle 15 eines neu
+  angelegten Drachenmagiers. Die übrigen Quellen weichen ab und kommen nur danach: die Rune der Kunst (Blueprint
+  `rune_<bild>`, Text Präfix 549065396 + Blueprint-ID) ist beim Drachenmagier der Name des Gegenstands („Magic Wall“,
+  „Flurry“, „Whirlwind“, „Dragon Berserk Form“; das Fenster sagt „Magic Barrier“, „Gust of Wind“, „Tornado“,
+  „Dragon Berserk“), und `<BILD>_NAME` ist teils veraltet (`sk_hc_rammstoss` „Ram Burst“, Fenster „Ruinous
+  Onslaught“; `sk_hc_willensstaerke` „Willpower“, Fenster „Grim Resilience“). Das Bildwort ist nicht immer der Name:
+  `sk_ap_unterstuetzung` ist „Knochenturm“ / „Skeletal Fortification“.
+- Göttergaben (`#god-spell`, Bild `gott_<bereich>_<wirkung>`): Schlüssel je Gott `UI_TT_<GOTT>_NAME`, ein Titel in
+  RML-Auszeichnung (`<AlignH …/><span …>Kuans Atem</span>`). licht → LUMEN Blenden / Dazzle, chaos → KER Sakkara
+  Dämon, krieg → KUAN Kuans Atem / Kuan's Breath, natur → KYBELE Zuversicht / Infusion, philosophie → FORENS
+  Inspiration, wissen → TESTA Drohnen / Will-o-Wisp. Oberbegriff: Text 21166262 „Göttliche Gabe“ / „Divine Gift“.
+  Im Spiel geprüft: Kuan's Breath (Schattenkrieger), Dazzle (Drachenmagier).
+- Ohne Namen sind nur Bilder, die keine Kunst sind: Aspekte `ea_*`, `spell_normal`, `buff_normal`, gestrichene
+  Künste (`tw_en_gravitation`, `tw_te_dauerfeuer`, `tw_cc_pfaehlung`, `dr_vo_gegneressenz`), alte Bildnamen
+  (`sk_kampfruf`, `sk_kampfrausch`, `sk_hc_unterstuetzung`). Zwei Bilder sind anders geschrieben als ihr Schlüssel:
+  `dr_hu_projektilfocus` (fokus), `dm_form_drng_feuerball` (drgn). `dm_mount_reiseform` steht in spells.txt, hat
+  aber weder Bild noch Text. Als letzte Rückfallebene gilt der im Fenster gesehene Name
+  (Sacred2A11y-skills.txt, `<sprache>|ca|<bild>`), dann das Bildwort.

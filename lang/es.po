@@ -1240,12 +1240,12 @@ msgstr "Cofre del jugador"
 msgid "Compare"
 msgstr "Comparar"
 
-#: inventory.cpp:235 timers.cpp:374
+#: inventory.cpp:235 timers.cpp:387
 # de: {} an
 msgid "{} on"
 msgstr "{} activado"
 
-#: inventory.cpp:235 timers.cpp:374
+#: inventory.cpp:235 timers.cpp:387
 # de: {} aus
 msgid "{} off"
 msgstr "{} desactivado"
@@ -1948,7 +1948,7 @@ msgstr "Mapa mundial"
 msgid "Skin colour of the Carrier Imp"
 msgstr "Color de piel del diablo mensajero"
 
-#: menu.cpp:466 timers.cpp:263
+#: menu.cpp:466 timers.cpp:276
 # de: Leben {}
 # de: Gesundheit {}
 msgid "Health {}"
@@ -2560,66 +2560,66 @@ msgstr "Las artes del herrero están a la izquierda de la ranura de objeto, los 
 msgid "Tab switches between backpack and blacksmith"
 msgstr "Tab cambia entre la mochila y el herrero"
 
-#: timers.cpp:148
+#: timers.cpp:159
 # de: Göttliche Gabe
 msgid "Divine gift"
 msgstr "Don divino"
 
-#: timers.cpp:217
+#: timers.cpp:230
 # de: {} bereit
 msgid "{} ready"
 msgstr "{} listo"
 
-#: timers.cpp:237
+#: timers.cpp:250
 # de: {} Prozent | {} Prozent
 msgid "{} percent"
 msgid_plural "{} percent"
 msgstr[0] "{} por ciento"
 msgstr[1] "{} por ciento"
 
-#: timers.cpp:253
+#: timers.cpp:266
 # de: Gesundheit {:.0f} von {:.0f}
 msgid "Health {:.0f} of {:.0f}"
 msgstr "Vida {:.0f} de {:.0f}"
 
-#: timers.cpp:258
+#: timers.cpp:271
 # de: Gesundheit {:.0f}
 msgid "Health {:.0f}"
 msgstr "Vida {:.0f}"
 
-#: timers.cpp:268
+#: timers.cpp:281
 # de: Schild {}
 msgid "Shield {}"
 msgstr "Escudo {}"
 
-#: timers.cpp:292
+#: timers.cpp:305
 # de: {} {} Sekunde | {} {} Sekunden
 msgid "{} {} second"
 msgid_plural "{} {} seconds"
 msgstr[0] "{} {} segundo"
 msgstr[1] "{} {} segundos"
 
-#: timers.cpp:304
+#: timers.cpp:317
 # de: Buff an: 
 msgid "Buff on: "
 msgstr "Beneficio activado: "
 
-#: timers.cpp:313
+#: timers.cpp:326
 # de: Buff aus: 
 msgid "Buff off: "
 msgstr "Beneficio desactivado: "
 
-#: timers.cpp:323
+#: timers.cpp:336
 # de: Keine Kampfkünste auf den Plätzen
 msgid "No combat arts on the slots"
 msgstr "No hay artes de combate en las ranuras"
 
-#: timers.cpp:329
+#: timers.cpp:342
 # de: Lädt: 
 msgid "Recharging: "
 msgstr "Recargando: "
 
-#: timers.cpp:338
+#: timers.cpp:351
 # de: Bereit: 
 msgid "Ready: "
 msgstr "Listo: "

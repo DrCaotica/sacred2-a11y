@@ -772,14 +772,75 @@ std::string CombatArts::nameOfSprite(const std::string& sprite)
     {
         return it->second;
     }
-    // The game's texts, in the language of its texts. The art's rune ("rune_dr_nm_rindenhaut", blueprint 1485) has the
-    // art's name as item name: all classes but some of the Dragon Mage's forms. Else the text whose key is the hash
-    // (h = h * 113 + byte) of the art's name in capitals and "_NAME" ("SK_HC_BEFREIUNGSSCHLAG_NAME": "Befreiungsschlag",
-    // "Scything Sweep"). The pictures' forms ("_small", "_buff") are one art. The picture's word is not always the
-    // art's name: "sk_ap_unterstuetzung" is "Knochenturm".
+    // The game's texts, in the language of its texts. First the name the game's own tooltip uses: the text whose key
+    // is the hash (h = h * 113 + byte) of "UI_TT_" + the picture's name in capitals + "_NAME" (sacred2.exe builds it
+    // from these pieces; "UI_TT_MOUNT_SPRUNG_NAME" stands there whole). It names every art of all seven classes, the
+    // Dragon Mage's forms, the buffs ("UI_TT_TW_CC_KAMPFAURA_BUFF_NAME" "Battle Aura", not "Combat Alert") and the
+    // horse's arts (checked against all 183 pictures of spells.rcss, 5.12.2026). The divine gifts have it per god:
+    // "gott_krieg_kriegsrausch" is "UI_TT_KUAN_NAME", "Kuans Atem", as a title in markup. Then the art's rune
+    // ("rune_dr_nm_rindenhaut", blueprint 1485): the item's name, for the Dragon Mage at times not the art's ("Magic
+    // Wall" for "Magic Barrier"). Then "<NAME>_NAME" ("SK_HC_RAMMSTOSS_NAME" "Ram Burst"; the window says "Ruinous
+    // Onslaught" like UI_TT). The pictures' forms ("_small", "_buff") are one art; two pictures are spelt otherwise
+    // ("dr_hu_projektilfocus", "dm_form_drng_feuerball").
+    auto key = [](const std::string& s) {
+        uint32_t h = 0;
+        for (char c : s)
+        {
+            h = h * 113u + static_cast<uint8_t>(std::toupper(static_cast<unsigned char>(c)));
+        }
+        return h;
+    };
+    auto plain = [](const std::string& t) {
+        std::string out;
+        bool tag = false;
+        for (char c : t)
+        {
+            if (c == '<')
+            {
+                tag = true;
+            }
+            else if (c == '>')
+            {
+                tag = false;
+            }
+            else if (!tag)
+            {
+                out += c;
+            }
+        }
+        return out;
+    };
+    if (sprite.starts_with("gott_"))
+    {
+        static const std::pair<const char*, const char*> kGods[] = {
+            {"licht", "LUMEN"}, {"chaos", "KER"}, {"krieg", "KUAN"}, {"natur", "KYBELE"}, {"philosophie", "FORENS"}, {"wissen", "TESTA"}};
+        const std::string area = sprite.substr(5, sprite.find('_', 5) - 5);
+        for (const auto& [word, god] : kGods)
+        {
+            if (area == word)
+            {
+                if (std::string t = plain(GameData::text(key(std::string("UI_TT_") + god + "_NAME"))); !t.empty())
+                {
+                    return t;
+                }
+            }
+        }
+    }
     std::string base = sprite;
+    if (base.ends_with("focus"))
+    {
+        base.replace(base.size() - 5, 5, "fokus");
+    }
+    if (const size_t p = base.find("_drng_"); p != std::string::npos)
+    {
+        base.replace(p, 6, "_drgn_");
+    }
     for (int pass = 0; pass < 3 && !base.empty(); ++pass)
     {
+        if (std::string t = plain(GameData::text(key("ui_tt_" + base + "_name"))); !t.empty())
+        {
+            return t;
+        }
         uint32_t rune = GameData::blueprintId("rune_" + base);
         if (!rune && base.ends_with("fokus"))
         {
@@ -792,12 +853,7 @@ std::string CombatArts::nameOfSprite(const std::string& sprite)
                 return t;
             }
         }
-        uint32_t h = 0;
-        for (char c : base + "_name")
-        {
-            h = h * 113u + static_cast<uint8_t>(std::toupper(static_cast<unsigned char>(c)));
-        }
-        if (const std::string& t = GameData::text(h); !t.empty())
+        if (const std::string& t = GameData::text(key(base + "_name")); !t.empty())
         {
             return t;
         }

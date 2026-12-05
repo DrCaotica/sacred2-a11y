@@ -1240,12 +1240,12 @@ msgstr "Baule giocatore"
 msgid "Compare"
 msgstr "Confronta"
 
-#: inventory.cpp:235 timers.cpp:374
+#: inventory.cpp:235 timers.cpp:387
 # de: {} an
 msgid "{} on"
 msgstr "{} attivo"
 
-#: inventory.cpp:235 timers.cpp:374
+#: inventory.cpp:235 timers.cpp:387
 # de: {} aus
 msgid "{} off"
 msgstr "{} disattivato"
@@ -1948,7 +1948,7 @@ msgstr "Mappa del mondo"
 msgid "Skin colour of the Carrier Imp"
 msgstr "Colore della pelle della creatura da soma"
 
-#: menu.cpp:466 timers.cpp:263
+#: menu.cpp:466 timers.cpp:276
 # de: Leben {}
 # de: Gesundheit {}
 msgid "Health {}"
@@ -2560,66 +2560,66 @@ msgstr "Le arti fabbro sono a sinistra dello slot oggetto, gli incavi a destra, 
 msgid "Tab switches between backpack and blacksmith"
 msgstr "Tab passa tra zaino e fabbro"
 
-#: timers.cpp:148
+#: timers.cpp:159
 # de: Göttliche Gabe
 msgid "Divine gift"
 msgstr "Incantesimo divino"
 
-#: timers.cpp:217
+#: timers.cpp:230
 # de: {} bereit
 msgid "{} ready"
 msgstr "Pronto: {}"
 
-#: timers.cpp:237
+#: timers.cpp:250
 # de: {} Prozent | {} Prozent
 msgid "{} percent"
 msgid_plural "{} percent"
 msgstr[0] "{} per cento"
 msgstr[1] "{} per cento"
 
-#: timers.cpp:253
+#: timers.cpp:266
 # de: Gesundheit {:.0f} von {:.0f}
 msgid "Health {:.0f} of {:.0f}"
 msgstr "Vita {:.0f} di {:.0f}"
 
-#: timers.cpp:258
+#: timers.cpp:271
 # de: Gesundheit {:.0f}
 msgid "Health {:.0f}"
 msgstr "Vita {:.0f}"
 
-#: timers.cpp:268
+#: timers.cpp:281
 # de: Schild {}
 msgid "Shield {}"
 msgstr "Scudo {}"
 
-#: timers.cpp:292
+#: timers.cpp:305
 # de: {} {} Sekunde | {} {} Sekunden
 msgid "{} {} second"
 msgid_plural "{} {} seconds"
 msgstr[0] "{} {} secondo"
 msgstr[1] "{} {} secondi"
 
-#: timers.cpp:304
+#: timers.cpp:317
 # de: Buff an: 
 msgid "Buff on: "
 msgstr "Aure attive: "
 
-#: timers.cpp:313
+#: timers.cpp:326
 # de: Buff aus: 
 msgid "Buff off: "
 msgstr "Aure disattivate: "
 
-#: timers.cpp:323
+#: timers.cpp:336
 # de: Keine Kampfkünste auf den Plätzen
 msgid "No combat arts on the slots"
 msgstr "Nessuna arte di combattimento negli slot"
 
-#: timers.cpp:329
+#: timers.cpp:342
 # de: Lädt: 
 msgid "Recharging: "
 msgstr "In ricarica: "
 
-#: timers.cpp:338
+#: timers.cpp:351
 # de: Bereit: 
 msgid "Ready: "
 msgstr "Pronti: "

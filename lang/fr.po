@@ -1240,12 +1240,12 @@ msgstr "Coffre du joueur"
 msgid "Compare"
 msgstr "Comparer"
 
-#: inventory.cpp:235 timers.cpp:374
+#: inventory.cpp:235 timers.cpp:387
 # de: {} an
 msgid "{} on"
 msgstr "{} activé"
 
-#: inventory.cpp:235 timers.cpp:374
+#: inventory.cpp:235 timers.cpp:387
 # de: {} aus
 msgid "{} off"
 msgstr "{} désactivé"
@@ -1948,7 +1948,7 @@ msgstr "Carte du monde"
 msgid "Skin colour of the Carrier Imp"
 msgstr "Couleur de peau du démon porteur"
 
-#: menu.cpp:466 timers.cpp:263
+#: menu.cpp:466 timers.cpp:276
 # de: Leben {}
 # de: Gesundheit {}
 msgid "Health {}"
@@ -2560,66 +2560,66 @@ msgstr "Les arts du forgeron sont à gauche de l'emplacement d'objet, les emplac
 msgid "Tab switches between backpack and blacksmith"
 msgstr "Tab passe du sac au forgeron"
 
-#: timers.cpp:148
+#: timers.cpp:159
 # de: Göttliche Gabe
 msgid "Divine gift"
 msgstr "Sort divin"
 
-#: timers.cpp:217
+#: timers.cpp:230
 # de: {} bereit
 msgid "{} ready"
 msgstr "{} disponible"
 
-#: timers.cpp:237
+#: timers.cpp:250
 # de: {} Prozent | {} Prozent
 msgid "{} percent"
 msgid_plural "{} percent"
 msgstr[0] "{} pour cent"
 msgstr[1] "{} pour cent"
 
-#: timers.cpp:253
+#: timers.cpp:266
 # de: Gesundheit {:.0f} von {:.0f}
 msgid "Health {:.0f} of {:.0f}"
 msgstr "Vie {:.0f} sur {:.0f}"
 
-#: timers.cpp:258
+#: timers.cpp:271
 # de: Gesundheit {:.0f}
 msgid "Health {:.0f}"
 msgstr "Vie {:.0f}"
 
-#: timers.cpp:268
+#: timers.cpp:281
 # de: Schild {}
 msgid "Shield {}"
 msgstr "Bouclier {}"
 
-#: timers.cpp:292
+#: timers.cpp:305
 # de: {} {} Sekunde | {} {} Sekunden
 msgid "{} {} second"
 msgid_plural "{} {} seconds"
 msgstr[0] "{} {} seconde"
 msgstr[1] "{} {} secondes"
 
-#: timers.cpp:304
+#: timers.cpp:317
 # de: Buff an: 
 msgid "Buff on: "
 msgstr "Buff activé : "
 
-#: timers.cpp:313
+#: timers.cpp:326
 # de: Buff aus: 
 msgid "Buff off: "
 msgstr "Buff désactivé : "
 
-#: timers.cpp:323
+#: timers.cpp:336
 # de: Keine Kampfkünste auf den Plätzen
 msgid "No combat arts on the slots"
 msgstr "Aucun art du combat sur les emplacements"
 
-#: timers.cpp:329
+#: timers.cpp:342
 # de: Lädt: 
 msgid "Recharging: "
 msgstr "En recharge : "
 
-#: timers.cpp:338
+#: timers.cpp:351
 # de: Bereit: 
 msgid "Ready: "
 msgstr "Disponibles : "
