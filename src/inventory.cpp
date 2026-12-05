@@ -679,13 +679,13 @@ namespace
         struct Name { const char* id; const char* de; const char* en; };
         static const Name names[] = {
             {"Wings", L10N("Flügel", "Wings")},
-            {"Helmet", L10N("Helm", "Helmet")},
-            {"Shoulder", L10N("Schultern", "Shoulders")},
-            {"Arm", L10N("Arme", "Arms")},
+            {"Helmet", L10N("Helm", "Head")},
+            {"Shoulder", L10N("Schulterrüstung", "Shoulders")},
+            {"Arm", L10N("Armpanzer", "Arms")},
             {"Hand", L10N("Handschuhe", "Gloves")},
-            {"Chest", L10N("Brust", "Chest")},
+            {"Chest", L10N("Brustrüstung", "Chest")},
             {"Belt", L10N("Gürtel", "Belt")},
-            {"Leg", L10N("Beine", "Legs")},
+            {"Leg", L10N("Beinrüstung", "Legs")},
             {"Boot", L10N("Stiefel", "Boots")},
             {"Ring1", L10N("Ring 1", "Ring 1")},
             {"Ring2", L10N("Ring 2", "Ring 2")},

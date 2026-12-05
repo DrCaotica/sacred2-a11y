@@ -1307,67 +1307,67 @@ msgstr "Край"
 #: inventory.cpp:681
 # de: Flügel
 msgid "Wings"
-msgstr "Крылья"
+msgstr "Wings"
 
 #: inventory.cpp:682
 # de: Helm
-msgid "Helmet"
-msgstr "Шлем"
+msgid "Head"
+msgstr "Head"
 
 #: inventory.cpp:683
-# de: Schultern
+# de: Schulterrüstung
 msgid "Shoulders"
-msgstr "Плечи"
+msgstr "Shoulders"
 
 #: inventory.cpp:684
-# de: Arme
+# de: Armpanzer
 msgid "Arms"
-msgstr "Руки"
+msgstr "Arms"
 
 #: inventory.cpp:685
 # de: Handschuhe
 msgid "Gloves"
-msgstr "Перчатки"
+msgstr "Gloves"
 
 #: inventory.cpp:686
-# de: Brust
+# de: Brustrüstung
 msgid "Chest"
-msgstr "Грудь"
+msgstr "Chest"
 
 #: inventory.cpp:687
 # de: Gürtel
 msgid "Belt"
-msgstr "Пояс"
+msgstr "Belt"
 
 #: inventory.cpp:688
-# de: Beine
+# de: Beinrüstung
 msgid "Legs"
-msgstr "Ноги"
+msgstr "Legs"
 
 #: inventory.cpp:689
 # de: Stiefel
 msgid "Boots"
-msgstr "Сапоги"
+msgstr "Boots"
 
 #: inventory.cpp:690
 # de: Ring 1
 msgid "Ring 1"
-msgstr "Кольцо 1"
+msgstr "Ring 1"
 
 #: inventory.cpp:691
 # de: Ring 2
 msgid "Ring 2"
-msgstr "Кольцо 2"
+msgstr "Ring 2"
 
 #: inventory.cpp:692
 # de: Amulett
 msgid "Amulet"
-msgstr "Амулет"
+msgstr "Amulet"
 
 #: inventory.cpp:693
 # de: Amulett 2
 msgid "Amulet 2"
-msgstr "Амулет 2"
+msgstr "Amulet 2"
 
 #: inventory.cpp:708
 # de: Reliquien-Satz {}, Platz {}

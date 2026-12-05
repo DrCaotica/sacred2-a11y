@@ -1299,18 +1299,18 @@ msgstr "Wings"
 
 #: inventory.cpp:682
 # de: Helm
-msgid "Helmet"
+msgid "Head"
 msgstr "Head"
 
 #: inventory.cpp:683
-# de: Schultern
+# de: Schulterrüstung
 msgid "Shoulders"
-msgstr "Vállak"
+msgstr "Shoulders"
 
 #: inventory.cpp:684
-# de: Arme
+# de: Armpanzer
 msgid "Arms"
-msgstr "Karok"
+msgstr "Arms"
 
 #: inventory.cpp:685
 # de: Handschuhe
@@ -1318,9 +1318,9 @@ msgid "Gloves"
 msgstr "Gloves"
 
 #: inventory.cpp:686
-# de: Brust
+# de: Brustrüstung
 msgid "Chest"
-msgstr "Mellkas"
+msgstr "Chest"
 
 #: inventory.cpp:687
 # de: Gürtel
@@ -1328,9 +1328,9 @@ msgid "Belt"
 msgstr "Belt"
 
 #: inventory.cpp:688
-# de: Beine
+# de: Beinrüstung
 msgid "Legs"
-msgstr "Lábak"
+msgstr "Legs"
 
 #: inventory.cpp:689
 # de: Stiefel

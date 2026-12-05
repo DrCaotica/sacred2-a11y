@@ -808,7 +808,7 @@ area, the mod names it ("Equipment", "Weapon slots", "Potion slots", "Backpack")
   chest.
 - Everywhere in the inventory (also between equipment, weapon and potion slots, where the game decides the steps),
   the opposite direction right after a step leads back to where the step began.
-- Equipment slots are announced by name: "Helmet, empty" or "Chest, Tunic, ...". Likewise "Weapon slot 1, active,
+- Equipment slots are announced by name: "Head, empty" or "Chest, Tunic, ...". Likewise "Weapon slot 1, active,
   Tower Shield and Steel-reinforced Hatchet, ..." (with weapon and shield, first both names, then the values,
   separated by "and") and "Potion slot 4, empty".
 - Weapon and shield in one weapon slot: as with the keyboard (see "Weapon and shield in one weapon slot" above), but

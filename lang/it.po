@@ -1299,16 +1299,16 @@ msgstr "Ali"
 
 #: inventory.cpp:682
 # de: Helm
-msgid "Helmet"
-msgstr "Elmo"
+msgid "Head"
+msgstr "Testa"
 
 #: inventory.cpp:683
-# de: Schultern
+# de: Schulterrüstung
 msgid "Shoulders"
 msgstr "Spalle"
 
 #: inventory.cpp:684
-# de: Arme
+# de: Armpanzer
 msgid "Arms"
 msgstr "Braccia"
 
@@ -1318,7 +1318,7 @@ msgid "Gloves"
 msgstr "Guanti"
 
 #: inventory.cpp:686
-# de: Brust
+# de: Brustrüstung
 msgid "Chest"
 msgstr "Petto"
 
@@ -1328,7 +1328,7 @@ msgid "Belt"
 msgstr "Cintura"
 
 #: inventory.cpp:688
-# de: Beine
+# de: Beinrüstung
 msgid "Legs"
 msgstr "Gambe"
 

@@ -1299,18 +1299,18 @@ msgstr "Alas"
 
 #: inventory.cpp:682
 # de: Helm
-msgid "Helmet"
-msgstr "Casco"
+msgid "Head"
+msgstr "Cabeza"
 
 #: inventory.cpp:683
-# de: Schultern
+# de: Schulterrüstung
 msgid "Shoulders"
 msgstr "Hombros"
 
 #: inventory.cpp:684
-# de: Arme
+# de: Armpanzer
 msgid "Arms"
-msgstr "Brazos"
+msgstr "Brazo"
 
 #: inventory.cpp:685
 # de: Handschuhe
@@ -1318,9 +1318,9 @@ msgid "Gloves"
 msgstr "Guantes"
 
 #: inventory.cpp:686
-# de: Brust
+# de: Brustrüstung
 msgid "Chest"
-msgstr "Pecho"
+msgstr "Pectoral"
 
 #: inventory.cpp:687
 # de: Gürtel
@@ -1328,7 +1328,7 @@ msgid "Belt"
 msgstr "Cinturón"
 
 #: inventory.cpp:688
-# de: Beine
+# de: Beinrüstung
 msgid "Legs"
 msgstr "Piernas"
 
