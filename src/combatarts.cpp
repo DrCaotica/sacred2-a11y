@@ -1,4 +1,6 @@
 #include "combatarts.h"
+#include "gamedata.h"
+#include "skillnames.h"
 #include "keys.h"
 #include "lang.h"
 #include "log.h"
@@ -14,6 +16,7 @@
 
 #include "bindings.h"
 
+#include <cctype>
 #include <format>
 #include <map>
 #include <string>
@@ -126,7 +129,18 @@ namespace
             }
             if (a.icon && !a.name.empty())
             {
-                g_spriteNames[Rmlx::attr(a.icon, "sprite")] = a.name;
+                const std::string sprite = Rmlx::attr(a.icon, "sprite");
+                if (!g_spriteNames.contains(sprite))
+                {
+                    if (const std::string tables = CombatArts::nameOfSprite(sprite); tables != a.name)
+                    {
+                        LOG("CombatArts: '{}' is '{}' in the window, '{}' from the tables", sprite, a.name, tables);
+                    }
+                }
+                g_spriteNames[sprite] = a.name;
+                // Kept over a new start, per language: the Dryad's and the Dragon Mage's arts have no text key
+                // the mod knows.
+                SkillNames::learn("ca|" + sprite, a.name);
             }
             out.push_back(std::move(a));
         }
@@ -247,8 +261,7 @@ namespace
 
     std::string artName(const std::string& sprite)
     {
-        const auto it = g_spriteNames.find(sprite);
-        return it != g_spriteNames.end() ? it->second : sprite;
+        return CombatArts::nameOfSprite(sprite);
     }
 
     Rml::Element* firstWithClass(Rml::Element* e, const char* cls)
@@ -758,6 +771,53 @@ std::string CombatArts::nameOfSprite(const std::string& sprite)
     if (const auto it = g_spriteNames.find(sprite); it != g_spriteNames.end())
     {
         return it->second;
+    }
+    // The game's texts, in the language of its texts. The art's rune ("rune_dr_nm_rindenhaut", blueprint 1485) has the
+    // art's name as item name: all classes but some of the Dragon Mage's forms. Else the text whose key is the hash
+    // (h = h * 113 + byte) of the art's name in capitals and "_NAME" ("SK_HC_BEFREIUNGSSCHLAG_NAME": "Befreiungsschlag",
+    // "Scything Sweep"). The pictures' forms ("_small", "_buff") are one art. The picture's word is not always the
+    // art's name: "sk_ap_unterstuetzung" is "Knochenturm".
+    std::string base = sprite;
+    for (int pass = 0; pass < 3 && !base.empty(); ++pass)
+    {
+        uint32_t rune = GameData::blueprintId("rune_" + base);
+        if (!rune && base.ends_with("fokus"))
+        {
+            rune = GameData::blueprintId("rune_" + base.substr(0, base.size() - 5) + "focus");   // the Dryad's "Projektilfokus"
+        }
+        if (rune)
+        {
+            if (const std::string& t = GameData::blueprintText(rune); !t.empty())
+            {
+                return t;
+            }
+        }
+        uint32_t h = 0;
+        for (char c : base + "_name")
+        {
+            h = h * 113u + static_cast<uint8_t>(std::toupper(static_cast<unsigned char>(c)));
+        }
+        if (const std::string& t = GameData::text(h); !t.empty())
+        {
+            return t;
+        }
+        if (base.ends_with("_small"))
+        {
+            base.erase(base.size() - 6);
+        }
+        else if (base.ends_with("_buff"))
+        {
+            base.erase(base.size() - 5);
+        }
+        else
+        {
+            break;
+        }
+    }
+    // Seen in the combat arts' window before (also in an earlier game).
+    if (std::string seen = SkillNames::name("ca|" + sprite); !seen.empty())
+    {
+        return seen;
     }
     // "se_co_schlaghagel": after class and aspect, capitalised (the sprites carry the German names).
     const size_t first = sprite.find('_');

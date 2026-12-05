@@ -56,6 +56,16 @@ namespace
     uint32_t g_answeredLead = 0;        // ... and the one the last answer was for
     bool g_forcePlan = false;           // a new way at once (a new stop of the exploration)
     std::vector<NavGraph::Avoid> g_avoid;   // (own) places the way must not pass
+    // Gaps of the game's way net the hero does not fit through, found on the way to this target: the net's edge
+    // passes between a fence's end and a rock (camp of the robbers in "Das beste Omelette", 5.12.2026), the
+    // obstacle outlines close it. Avoided by the next ways to the same target.
+    std::vector<NavGraph::Avoid> g_narrow;
+    constexpr size_t kMaxNarrow = 12;
+    constexpr double kNarrowRadius = 45;
+    constexpr ULONGLONG kNarrowWait = 3000;   // so long without getting on before a gap counts (a corner at a bridge's end
+                                              // is passed in a moment)
+    ULONGLONG g_narrowSince = 0;              // since then the hero stands before such a corner (0: not)
+    World::Vec3 g_narrowHero{};               // ... here
     bool g_aimKnown = false;            // where the tone comes from in this frame, along the camera (Guide::aim)
     double g_aimForward = 0;
     double g_aimRight = 0;
@@ -110,7 +120,9 @@ namespace
         g_lastPlan = GetTickCount64();
         g_plannedTo = g_goal;
         g_plannedLead = g_lead;
-        NavGraph::request(hero, g_goal, layer, g_waitingFor, g_target.own ? g_avoid : std::vector<NavGraph::Avoid>{});
+        std::vector<NavGraph::Avoid> avoid = g_target.own ? g_avoid : std::vector<NavGraph::Avoid>{};
+        avoid.insert(avoid.end(), g_narrow.begin(), g_narrow.end());
+        NavGraph::request(hero, g_goal, layer, g_waitingFor, std::move(avoid));
     }
 
     // The target lies on another layer: the first passage of the shortest chain of passages to it (measured in
@@ -380,6 +392,8 @@ void Guide::setPlace(const World::Vec3& at, const std::string& name, int layer)
     g_noPassage = false;
     g_resolvedFor = kHeroLayer;   // worked out in the next frame
     g_deadEnds.clear();
+    g_narrow.clear();
+    g_narrowSince = 0;
     ++g_serial;
     g_way.clear();
     g_noWay = false;
@@ -478,6 +492,8 @@ void Guide::lead(const Lead& l)
         g_noPassage = false;
         g_resolvedFor = kHeroLayer;   // worked out in the next frame
         g_deadEnds.clear();
+        g_narrow.clear();
+        g_narrowSince = 0;
         g_way.clear();
         g_segment = 0;
         g_floors = false;
@@ -620,6 +636,8 @@ void Guide::frame()
     if (layer != g_resolvedFor || g_target.layer != g_resolvedTo)
     {
         g_deadEnds.clear();
+        g_narrow.clear();
+        g_narrowSince = 0;
         resolve(hero, layer);
     }
     if (!g_via)
@@ -739,6 +757,7 @@ void Guide::frame()
         // An obstacle between the hero and the point ahead (a corner of a wall): aim at the farthest corner of the
         // way still seen in a straight line, so the tone leads round it instead of through it.
         bool lost = false;
+        bool before = false;   // before a corner out of sight, the seen ones at his feet
         if (Walls::blocked(hero, aim, layer))
         {
             World::Vec3 seen = g_segment + 1 < g_way.size() ? g_way[g_segment + 1] : aim;
@@ -750,6 +769,34 @@ void Guide::frame()
                     // a fence (the tone would lead him into it, round and round): a new way from where he is. Not at
                     // the way's last point: a chest's own outline lies before it.
                     lost = i == g_segment + 1 && i + 1 < g_way.size();
+                    // The corners in sight are all at his feet and the next one lies behind an outline: the way
+                    // goes through a gap he does not fit through (the tone pointed at the hero himself, and he stood
+                    // there). A new way that keeps away from that corner.
+                    if (!lost && i + 1 < g_way.size() && flat(hero, seen) < 60 && g_narrow.size() < kMaxNarrow)
+                    {
+                        before = true;
+                        if (!g_narrowSince || flat(hero, g_narrowHero) > 40)
+                        {
+                            g_narrowSince = now;
+                            g_narrowHero = hero;
+                        }
+                        const World::Vec3& c = g_way[i];
+                        const bool known = std::any_of(g_narrow.begin(), g_narrow.end(),
+                            [&](const NavGraph::Avoid& a) { return flat(a.at, c) < kNarrowRadius; });
+                        if (!known && now - g_narrowSince >= kNarrowWait)
+                        {
+                            g_narrowSince = 0;
+                            // The circle must not hold the hero (the search drops one round its start): moved on
+                            // from him through the corner, 30 wide, its edge 10 before him.
+                            const double d = std::max(1.0, flat(hero, c));
+                            const double radius = std::min(kNarrowRadius, std::max(30.0, d - 10));
+                            const double k = std::max(d, radius + 10) / d;
+                            g_narrow.push_back({{hero.x + (c.x - hero.x) * k, hero.y + (c.y - hero.y) * k, c.z}, radius, 120});
+                            LOG("Guide: hero ({:.0f},{:.0f}) does not see the way's corner ({:.0f},{:.0f}) past the one at his feet: a narrow "
+                                "gap, avoided ({} now)", hero.x, hero.y, c.x, c.y, g_narrow.size());
+                            lost = true;
+                        }
+                    }
                     break;
                 }
                 seen = g_way[i];
@@ -759,6 +806,10 @@ void Guide::frame()
                 }
             }
             aim = seen;
+        }
+        if (!before)
+        {
+            g_narrowSince = 0;
         }
         const bool moved = flat(g_plannedTo, g_goal) > kTargetMoved;
         if ((off > kOffWay || moved || lost) && !g_waitingFor && now - g_lastPlan > (off > kOffWay || moved ? kMinReplan : kLostReplan))

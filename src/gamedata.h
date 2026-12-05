@@ -36,6 +36,8 @@ namespace GameData
     const std::string& blueprintName(uint32_t id);
     // The blueprint's own item name, for named items (sets, uniques, potions); empty for generated names.
     const std::string& blueprintText(uint32_t id);
+    // The id of the blueprint of that name ("rune_dr_nm_rindenhaut"); 0 when there is none. Game thread only.
+    uint32_t blueprintId(const std::string& name);
 
     bool questGiver(uint32_t taskId);
     // What a person does for the hero, by the creature's id (creatures.txt, the creature's name there:
@@ -82,7 +84,8 @@ namespace GameData
     std::vector<uint32_t> questsNaming(uint32_t taskId);
     // The quests that come after this one: those that name it as a precondition (precond_quest: quest_dbid).
     const std::vector<uint32_t>& followers(uint32_t id);
-    // Where a task creature / task item is placed by the tables (createTaskCreature / createTaskItem).
+    // Where a task creature / task item is placed by the tables (createTaskCreature / createTaskItem). False for a
+    // task item that enemies drop (questCollect droppers): its position in the tables is only a placeholder.
     bool taskCreaturePlace(uint32_t id, Place& out);
     bool taskItemPlace(uint32_t id, Place& out);
     // The task creature the tables place nearest to a point of the surface, within `radius` (a quest symbol of the

@@ -194,6 +194,7 @@ namespace
     std::unordered_map<uint32_t, GameData::Quest> g_quests;
     std::unordered_map<uint32_t, GameData::Place> g_taskCreatures;
     std::unordered_map<uint32_t, GameData::Place> g_taskItems;
+    std::unordered_set<uint32_t> g_droppedItems;   // task items that enemies drop (no place of their own)
     std::vector<GameData::Passage> g_passages;
     std::unordered_map<uint32_t, GameData::CreatureQuests> g_byCreature;
 
@@ -476,8 +477,48 @@ namespace
             }
             if (subBlock(t, b, e, "questCollect = {", sb, se))
             {
-                numbersAfter(t, sb, se, "taskcreature", q.creatures);
-                numbersAfter(t, sb, se, "taskitem", q.items);
+                // drop0 = { taskitem = 167, dropper0 = { taskcreature = 1174, dropchance = 100 }, dropper1 = ... }:
+                // the item comes from those who drop it - only droppers with a chance count (in "Das beste
+                // Omelette" one robber of six drops the herb pouch, the others 0). Such an item lies nowhere: its
+                // createTaskItem position is only a placeholder (86750, 84850 there, where nothing is).
+                bool anyDrop = false;
+                for (int d = 0; d < 16; ++d)
+                {
+                    size_t db, de;
+                    if (!subBlock(t, sb, se, std::format("drop{} = {{", d).c_str(), db, de))
+                    {
+                        continue;
+                    }
+                    anyDrop = true;
+                    std::vector<uint32_t> item;
+                    numbersAfter(t, db, de, "taskitem", item);
+                    bool dropped = false;
+                    for (int k = 0; k < 16; ++k)
+                    {
+                        size_t kb, ke;
+                        if (!subBlock(t, db, de, std::format("dropper{} = {{", k).c_str(), kb, ke))
+                        {
+                            continue;
+                        }
+                        std::vector<uint32_t> who;
+                        numbersAfter(t, kb, ke, "taskcreature", who);
+                        if (!who.empty() && numberAfter(t, kb, ke, "dropchance") > 0)
+                        {
+                            q.creatures.push_back(who.front());
+                            dropped = true;
+                        }
+                    }
+                    q.items.insert(q.items.end(), item.begin(), item.end());
+                    if (dropped)
+                    {
+                        g_droppedItems.insert(item.begin(), item.end());
+                    }
+                }
+                if (!anyDrop)
+                {
+                    numbersAfter(t, sb, se, "taskcreature", q.creatures);
+                    numbersAfter(t, sb, se, "taskitem", q.items);
+                }
             }
             if (subBlock(t, b, e, "questReach = {", sb, se))
             {
@@ -723,6 +764,24 @@ const std::string& GameData::blueprintText(uint32_t id)
     return text(textKey(kBlueprintNamePrefix, id));
 }
 
+uint32_t GameData::blueprintId(const std::string& name)
+{
+    if (!g_ready)
+    {
+        return 0;
+    }
+    static std::unordered_map<std::string, uint32_t> byName;   // filled once (g_blueprints is not changed after loading)
+    if (byName.empty())
+    {
+        for (const auto& [id, n] : g_blueprints)
+        {
+            byName.emplace(n, id);
+        }
+    }
+    const auto it = byName.find(name);
+    return it == byName.end() ? 0 : it->second;
+}
+
 const std::vector<uint32_t>& GameData::followers(uint32_t id)
 {
     static const std::vector<uint32_t> none;
@@ -928,6 +987,10 @@ bool GameData::taskCreatureAt(double x, double y, double radius, uint32_t& id, P
 
 bool GameData::taskItemPlace(uint32_t id, Place& out)
 {
+    if (g_ready && g_droppedItems.contains(id))
+    {
+        return false;   // dropped by an enemy: the tables' position is a placeholder
+    }
     const auto it = g_ready ? g_taskItems.find(id) : g_taskItems.end();
     if (it == g_taskItems.end())
     {

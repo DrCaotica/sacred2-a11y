@@ -454,7 +454,24 @@ namespace
             const std::string head = m.icon.starts_with("off_map_") ? Lang::tr("Questziel außerhalb der Karte", "quest target off the map")
                                    : m.icon.starts_with("active_") || m.icon.starts_with("inactive_") ? Lang::tr("Questziel", "quest target")
                                    : kind;   // "Questziel: besiegen", "Questgebiet", "Questgegenstand", "Questort"
-            return !name.empty() ? std::format("{}, {}", head, name) : sort.empty() ? head : std::format("{}, {}", head, sort);
+            // The game keeps a target symbol under the quest of its log book entry: "Erhobene Steuern" is solved in
+            // the log book, its symbol is where the next part of the main quest starts (quest 298, same entry,
+            // begins when the hero enters that area; seen in the game on 5.12.2026). A quest done and not reported
+            // yet keeps its target symbol as well.
+            std::string state;
+            if (Record r; !name.empty() && readRecord(clickIndex(m.el), r) && r.hasQuest)
+            {
+                const QuestState::State st = QuestState::of(r.step ? r.step : r.quest);
+                if (st == QuestState::Won || st == QuestState::Lost)
+                {
+                    state = Lang::tr(", nächster Teil", ", next part");
+                }
+                else if (st == QuestState::TaskFulfilled)
+                {
+                    state = Lang::tr(", erfüllt, zur Abgabe", ", done, to be reported");
+                }
+            }
+            return !name.empty() ? std::format("{}, {}{}", head, name, state) : sort.empty() ? head : std::format("{}, {}", head, sort);
         }
         // A soul stone's name in the game's record ("Aktiver Seelenstein") says what the symbol's words say already.
         return name.empty() || m.icon.starts_with("respawnstone_") ? kind : std::format("{}, {}", kind, name);
@@ -836,6 +853,11 @@ namespace
                 {
                     ++unknown;
                     LOG("WorldMap: unknown symbol '{}' at {:.0f},{:.0f}", m.icon, m.mx, m.my);
+                }
+                else if (Record r; roleOf(m.icon) == QuestRole::Target && readRecord(clickIndex(m.el), r))
+                {
+                    LOG("WorldMap: quest symbol {} at {:.0f},{:.0f}: '{}' quest {} (state {}) step {} (state {})", m.icon, m.mx, m.my,
+                        r.name, r.quest, static_cast<int>(QuestState::of(r.quest)), r.step, static_cast<int>(QuestState::of(r.step)));
                 }
             }
             LOG("WorldMap: {} markers ({} unknown), self {}", raw.size(), unknown, haveSelf ? "found" : "MISSING");

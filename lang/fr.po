@@ -941,27 +941,27 @@ msgstr "Boss : {}"
 msgid "Exploration goes on"
 msgstr "L'exploration continue"
 
-#: gamedata.cpp:762 worldmap.cpp:74
+#: gamedata.cpp:803 worldmap.cpp:74
 # de: Kombomeister
 msgid "combo master"
 msgstr "maître du combo"
 
-#: gamedata.cpp:763 worldmap.cpp:72
+#: gamedata.cpp:804 worldmap.cpp:72
 # de: Schmied
 msgid "blacksmith"
 msgstr "forgeron"
 
-#: gamedata.cpp:764
+#: gamedata.cpp:805
 # de: Goldschmied
 msgid "goldsmith"
 msgstr "orfèvre"
 
-#: gamedata.cpp:765 worldmap.cpp:75
+#: gamedata.cpp:806 worldmap.cpp:75
 # de: Pferdehändler
 msgid "horse trader"
 msgstr "marchand de chevaux"
 
-#: gamedata.cpp:766 worldmap.cpp:71
+#: gamedata.cpp:807 worldmap.cpp:71
 # de: Händler
 msgid "merchant"
 msgstr "marchand"
@@ -3216,44 +3216,54 @@ msgstr "quête de classe"
 msgid "quest target off the map"
 msgstr "cible de quête hors de la carte"
 
+#: worldmap.cpp:467
+# de: , nächster Teil
+msgid ", next part"
+msgstr ", partie suivante"
+
 #: worldmap.cpp:471
+# de: , erfüllt, zur Abgabe
+msgid ", done, to be reported"
+msgstr ", accomplie, à rendre"
+
+#: worldmap.cpp:488
 # de: , Kreuz: teleportieren
 msgid ", Cross: teleport"
 msgstr ", Croix : se téléporter"
 
-#: worldmap.cpp:472
+#: worldmap.cpp:489
 # de: , Umschalt+Enter: teleportieren
 msgid ", Shift+Enter: teleport"
 msgstr ", Maj+Entrée : se téléporter"
 
-#: worldmap.cpp:479
+#: worldmap.cpp:496
 # de: Keine Markierungen
 msgid "No markers"
 msgstr "Aucun marqueur"
 
-#: worldmap.cpp:480
+#: worldmap.cpp:497
 # de: Nichts in der Gruppe
 msgid "Nothing in this group"
 msgstr "Rien dans ce groupe"
 
-#: worldmap.cpp:844
+#: worldmap.cpp:867
 # de: {} Markierung | {} Markierungen
 msgid "{} marker"
 msgid_plural "{} markers"
 msgstr[0] "{} marqueur"
 msgstr[1] "{} marqueurs"
 
-#: worldmap.cpp:916
+#: worldmap.cpp:939
 # de: Erst eine Markierung wählen
 msgid "First choose a marker"
 msgstr "Choisissez d'abord un marqueur"
 
-#: worldmap.cpp:985
+#: worldmap.cpp:1008
 # de: Erst mit den Pfeilen eine Markierung wählen
 msgid "First choose a marker with the arrows"
 msgstr "Choisissez d'abord un marqueur avec les flèches"
 
-#: worldmap.cpp:997
+#: worldmap.cpp:1020
 # de: Nicht anklickbar
 msgid "Not clickable"
 msgstr "Non cliquable"

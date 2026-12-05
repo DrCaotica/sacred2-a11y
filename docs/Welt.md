@@ -32,6 +32,13 @@ Kloster des Lichts). Werkzeuge: `tools/s2mem.py` (liest den Speicher des laufend
   Luftlinie × 4 + 300 m (eine Suche ohne Ergebnis las vorher die ganze Welt, 98 Sekunden). Prüfprogramm außerhalb des
   Spiels: `tools/navtest` (build.bat; `navtest x y z x y z` zeigt einen Weg, `navtest rand 400 1000` prüft Zufallspaare).
 - Geprüft: A* vom Start im Kloster zum Tor, 17 Knoten, 43 m, durch den Hof; im Spiel geführt bis „Angekommen“.
+- Engstellen (5.12.2026, Räuberlager von „Das beste Omelette“, (87796, 85283)): eine Kante des Wegenetzes geht
+  zwischen dem Ende einer Palisade und einem Felsen durch, wo der Held nicht hindurchpasst. Der Ton zeigte auf den
+  Wegpunkt unter seinen Füßen, der nächste lag hinter einem Umriss. Steht der Held so 3 s, ohne voranzukommen, merkt
+  sich `src/guide.cpp` dort einen Meidekreis (vom Helden aus hinter die Ecke gelegt, weil die Suche Kreise um den
+  Start verwirft) und sucht neu: der Weg geht dann um die Palisade herum, im Spiel bis „Angekommen“ geprüft.
+- Sammelquests (`questCollect`): ein Gegenstand, den Gegner fallen lassen (`dropper` mit `dropchance` > 0), hat in
+  `createTaskItem` nur eine Platzhalter-Stelle. Die Führung geht zu den Trägern (beim Omelette Räuber 1174).
 
 ## Kamera
 
@@ -1075,3 +1082,17 @@ am Schluss zum Boss, sonst zum Ausgang (bei mehreren zum anderen als dem Eingang
 - Nebenbefunde: Die Ebenen-Ansage in `nearby.cpp` nahm -1 als „unbekannt“; nach Ebene -1 wurde „Oberfläche“ nie
   gesagt und die Ebene als „minus 1“ gesprochen (behoben). Das Spiel speichert bei jedem Ebenenwechsel. Der Eingang
   bei (85218, 81086) liegt hinter etwas, an dem der Held 50 Einheiten davor stehen bleibt (nicht untersucht).
+
+## Namen der Kampfkünste
+
+- Die HUD-Plätze und das Kampfkunst-Fenster nennen eine Kunst nur über ihr Bild (`sprite="sk_hc_befreiungsschlag"`,
+  deutsche Wörter). Den Namen in der Sprache der Spieltexte liefert die Rune der Kunst: Blueprint
+  `rune_<sprite>` (blueprint.txt), Text = Blueprint-Namensschlüssel (Präfix 549065396 + Blueprint-ID), z. B. 1485
+  „Rindenhaut“ / „Ancient Bark“. Zweite Quelle: Text mit dem Schlüssel `<SPRITE>_NAME` (Hash h*113+Byte), nur für
+  Seraphim, Schattenkrieger, Inquisitor, Hochelf, Tempelwächter. Wo beide abweichen (`sk_hc_rammstoss`: Rune
+  „Ruinous Onslaught“, `_NAME` „Ram Burst“), zeigt das Fenster des Spiels den Runennamen (im Spiel geprüft am
+  5.12.2026, alle 15 Künste des Schattenkriegers). Das Bildwort ist nicht immer der Name: `sk_ap_unterstuetzung`
+  ist „Knochenturm“ / „Skeletal Fortification“.
+- Ohne Rune und ohne `_NAME`: Reittier-Künste (`mount_*`), Göttergaben (`gott_*`) und einige Formen des
+  Drachenmagiers. Für sie gilt der Name, den die Mod im Kampfkunst-Fenster gesehen hat (gemerkt in
+  Sacred2A11y-skills.txt, Schlüssel `<sprache>|ca|<sprite>`), sonst das Bildwort.
