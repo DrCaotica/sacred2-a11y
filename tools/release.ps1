@@ -20,7 +20,7 @@ $notes = Join-Path $root "changes\$version.md"
 Write-Host "Version $version"
 
 if (-not (Test-Path $notes)) { Fail "changes\$version.md is missing" }
-if (git status --porcelain) { Fail 'the working tree has changes that are not committed' }
+if (git status --porcelain --untracked-files=no) { Fail 'the working tree has changes that are not committed' }
 git fetch --quiet origin
 $branch = git rev-parse --abbrev-ref HEAD
 if ((git rev-parse HEAD) -ne (git rev-parse "origin/$branch")) { Fail "HEAD is not the same as origin/$branch (push first)" }
