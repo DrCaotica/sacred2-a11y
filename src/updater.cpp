@@ -512,7 +512,7 @@ namespace
         return m;
     }
 
-    // Common controls 6 (TaskDialog) through the DLL's own manifest (S2A11Y_UPDATER_MANIFEST in version.rc).
+    // Common controls 6 (the look of the buttons) through the DLL's own manifest (S2A11Y_UPDATER_MANIFEST in version.rc).
     struct ActCtx
     {
         HANDLE ctx = INVALID_HANDLE_VALUE;
@@ -541,101 +541,7 @@ namespace
         }
     };
 
-    using TaskDialogFn = HRESULT(WINAPI*)(const TASKDIALOGCONFIG*, int*, int*, BOOL*);
-
-    TaskDialogFn taskDialog()
-    {
-        static TaskDialogFn fn = [] {
-            HMODULE cc = LoadLibraryW(L"comctl32.dll");   // within the activation context: version 6
-            return cc ? reinterpret_cast<TaskDialogFn>(GetProcAddress(cc, "TaskDialogIndirect")) : nullptr;
-        }();
-        return fn;
-    }
-
     std::wstring title() { return Util::wide(Lang::tr("Sacred 2 Barrierefreiheit", "Sacred 2 accessibility")); }
-
-    HRESULT CALLBACK toFront(HWND hwnd, UINT msg, WPARAM, LPARAM, LONG_PTR)
-    {
-        if (msg == TDN_CREATED)
-        {
-            // Before the game's window, or above it: the dialog must have the keyboard (and the screen reader).
-            SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
-            SetForegroundWindow(hwnd);
-        }
-        return S_OK;
-    }
-
-    // A message with one button (OK). Falls back to MessageBox without TaskDialog.
-    void message(HWND owner, const std::string& main, const std::string& content, bool error)
-    {
-        ActCtx act;
-        const std::wstring t = title();
-        const std::wstring m = Util::wide(main);
-        const std::wstring c = Util::wide(content);
-        if (TaskDialogFn td = taskDialog())
-        {
-            TASKDIALOGCONFIG cfg{};
-            cfg.cbSize = sizeof(cfg);
-            cfg.hwndParent = owner;
-            cfg.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION;
-            cfg.dwCommonButtons = TDCBF_OK_BUTTON;
-            cfg.pszWindowTitle = t.c_str();
-            cfg.pszMainIcon = error ? TD_ERROR_ICON : TD_INFORMATION_ICON;
-            cfg.pszMainInstruction = m.c_str();
-            cfg.pszContent = c.c_str();
-            cfg.pfCallback = toFront;
-            td(&cfg, nullptr, nullptr, nullptr);
-            return;
-        }
-        MessageBoxW(owner, (m + L"\n\n" + c).c_str(), t.c_str(), MB_OK | MB_TOPMOST | MB_SETFOREGROUND | (error ? MB_ICONERROR : MB_ICONINFORMATION));
-    }
-
-    enum Choice { Install = 101, ShowNews = 102, Later = 103 };
-
-    Choice offer(HWND owner, const Release& newest, bool& skip)
-    {
-        ActCtx act;
-        skip = false;
-        const std::wstring t = title();
-        const std::wstring main = Util::wide(Lang::format(Lang::tr("Neue Version der Mod: {}", "New version of the mod: {}"), text(newest.version)));
-        const std::wstring content = Util::wide(Lang::format(
-            Lang::tr("Installiert ist Version {}. Das Update kommt von GitHub; deine Einstellungen bleiben erhalten.",
-                "Version {} is installed. The update comes from GitHub; your settings are kept."),
-            S2A11Y_VERSION));
-        const std::wstring install = Util::wide(Lang::tr("Installieren", "Install"));
-        const std::wstring news = Util::wide(Lang::tr("Neuerungen anzeigen", "Show what is new"));
-        const std::wstring later = Util::wide(Lang::tr("Später", "Later"));
-        const std::wstring never = Util::wide(Lang::tr("Diese Version nicht mehr anbieten", "Do not offer this version again"));
-        TaskDialogFn td = taskDialog();
-        if (!td)
-        {
-            const int r = MessageBoxW(owner, (main + L"\n\n" + content + L"\n\n" + install + L"?").c_str(), t.c_str(),
-                MB_YESNO | MB_TOPMOST | MB_SETFOREGROUND | MB_ICONQUESTION);
-            return r == IDYES ? Install : Later;
-        }
-        const TASKDIALOG_BUTTON buttons[] = {{Install, install.c_str()}, {ShowNews, news.c_str()}, {Later, later.c_str()}};
-        TASKDIALOGCONFIG cfg{};
-        cfg.cbSize = sizeof(cfg);
-        cfg.hwndParent = owner;
-        cfg.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION;
-        cfg.pszWindowTitle = t.c_str();
-        cfg.pszMainIcon = TD_INFORMATION_ICON;
-        cfg.pszMainInstruction = main.c_str();
-        cfg.pszContent = content.c_str();
-        cfg.cButtons = 3;
-        cfg.pButtons = buttons;
-        cfg.nDefaultButton = Install;
-        cfg.pszVerificationText = never.c_str();
-        cfg.pfCallback = toFront;
-        int button = Later;
-        BOOL checked = FALSE;
-        if (FAILED(td(&cfg, &button, nullptr, &checked)))
-        {
-            return Later;
-        }
-        skip = checked != FALSE;
-        return button == Install ? Install : button == ShowNews ? ShowNews : Later;
-    }
 
     // The notes in a read-only text field with two buttons; returns true for "Install".
     struct NewsData
@@ -750,6 +656,157 @@ namespace
         t.align();
         return DialogBoxIndirectParamW(self(), reinterpret_cast<LPCDLGTEMPLATEW>(t.w.data()), owner, newsProc,
                    reinterpret_cast<LPARAM>(&d)) == 1;
+    }
+
+    // A dialog whose text stands in a read-only text field that has the focus when it opens: NVDA reads it at once
+    // and line by line with the arrows. (The TaskDialog of Windows showed NVDA its buttons only, not its text, not
+    // even with the object navigation: tried in the game on 5.12.2026.) Buttons in a row, an optional check box;
+    // with `done` set (a job at work), no button closes it and it ends by itself once *done is true.
+    struct TextDialog
+    {
+        std::wstring caption;
+        std::wstring text;
+        std::vector<std::pair<WORD, std::wstring>> buttons;   // id, label; the first is the default
+        std::wstring check;                                   // empty: no check box
+        bool checked = false;
+        const std::atomic<bool>* done = nullptr;
+    };
+    constexpr WORD kTextId = 101;
+    constexpr WORD kCheckId = 104;
+
+    INT_PTR CALLBACK textProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
+    {
+        TextDialog* d = reinterpret_cast<TextDialog*>(GetWindowLongPtrW(dlg, DWLP_USER));
+        switch (msg)
+        {
+        case WM_INITDIALOG:
+        {
+            d = reinterpret_cast<TextDialog*>(lp);
+            SetWindowLongPtrW(dlg, DWLP_USER, lp);
+            SetWindowTextW(dlg, d->caption.c_str());
+            SendDlgItemMessageW(dlg, kTextId, EM_SETLIMITTEXT, 0, 0);
+            SetDlgItemTextW(dlg, kTextId, d->text.c_str());
+            for (const auto& [id, label] : d->buttons)
+            {
+                SetDlgItemTextW(dlg, id, label.c_str());
+            }
+            if (!d->check.empty())
+            {
+                SetDlgItemTextW(dlg, kCheckId, d->check.c_str());
+            }
+            if (d->done)
+            {
+                SetTimer(dlg, 1, 200, nullptr);
+            }
+            SetWindowPos(dlg, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+            SetForegroundWindow(dlg);
+            HWND edit = GetDlgItem(dlg, kTextId);
+            SetFocus(edit);
+            SendMessageW(edit, EM_SETSEL, 0, 0);
+            return FALSE;   // the focus was set here
+        }
+        case WM_TIMER:
+            if (d && d->done && d->done->load())
+            {
+                KillTimer(dlg, 1);
+                EndDialog(dlg, 0);
+            }
+            return TRUE;
+        case WM_COMMAND:
+        {
+            const WORD id = LOWORD(wp);
+            if (!d || id == kTextId || id == kCheckId)
+            {
+                break;
+            }
+            if (d->done)
+            {
+                return TRUE;   // not closed while files are being replaced (Escape, Alt+F4)
+            }
+            const bool known = id == IDCANCEL || std::any_of(d->buttons.begin(), d->buttons.end(), [&](const auto& b) { return b.first == id; });
+            if (known)
+            {
+                d->checked = !d->check.empty() && IsDlgButtonChecked(dlg, kCheckId) == BST_CHECKED;
+                EndDialog(dlg, id);
+                return TRUE;
+            }
+            break;
+        }
+        default:
+            break;
+        }
+        return FALSE;
+    }
+
+    INT_PTR showText(HWND owner, TextDialog& d)
+    {
+        ActCtx act;
+        const short width = 300;
+        const short textHeight = d.done ? 40 : 70;
+        short y = 7 + textHeight + 6;
+        Template t;
+        const WORD items = static_cast<WORD>(1 + d.buttons.size() + (d.check.empty() ? 0 : 1));
+        t.dword(DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | (d.done ? 0 : WS_SYSMENU));
+        t.dword(0);
+        t.w.push_back(items);
+        t.w.push_back(0);
+        t.w.push_back(0);
+        t.w.push_back(width);
+        t.w.push_back(0);   // the height, below
+        const size_t heightAt = t.w.size() - 1;
+        t.w.push_back(0);   // no menu
+        t.w.push_back(0);   // the standard class
+        t.w.push_back(0);   // no caption (set later)
+        t.w.push_back(9);   // font size
+        t.str(L"Segoe UI");
+        t.item(ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | WS_TABSTOP | WS_BORDER, 7, 7, width - 14, textHeight, kTextId, 0x0081);
+        if (!d.check.empty())
+        {
+            t.item(BS_AUTOCHECKBOX | WS_TABSTOP, 7, y, width - 14, 12, kCheckId, 0x0080);
+            y += 18;
+        }
+        const short bw = 80;
+        short x = static_cast<short>(width - 7 - static_cast<short>(d.buttons.size()) * (bw + 5) + 5);
+        for (size_t i = 0; i < d.buttons.size(); ++i, x += bw + 5)
+        {
+            t.item((i == 0 ? BS_DEFPUSHBUTTON : BS_PUSHBUTTON) | WS_TABSTOP, x, y, bw, 14, d.buttons[i].first, 0x0080);
+        }
+        if (!d.buttons.empty())
+        {
+            y += 14 + 7;
+        }
+        t.w[heightAt] = static_cast<WORD>(y);
+        t.align();
+        return DialogBoxIndirectParamW(self(), reinterpret_cast<LPCDLGTEMPLATEW>(t.w.data()), owner, textProc, reinterpret_cast<LPARAM>(&d));
+    }
+
+    // A message with one button (OK).
+    void message(HWND owner, const std::string& main, const std::string& content, bool)
+    {
+        TextDialog d;
+        d.caption = title();
+        d.text = Util::wide(main + ".\r\n" + content);
+        d.buttons = {{IDOK, Util::wide(Lang::tr("OK", "OK"))}};
+        showText(owner, d);
+    }
+
+    enum Choice { Install = IDOK, ShowNews = 102, Later = IDCANCEL };
+
+    Choice offer(HWND owner, const Release& newest, bool& skip)
+    {
+        TextDialog d;
+        d.caption = title();
+        d.text = Util::wide(Lang::format(Lang::tr("Neue Version der Mod: {}", "New version of the mod: {}"), text(newest.version)) + ".\r\n" +
+                            Lang::format(Lang::tr("Installiert ist Version {}. Das Update kommt von GitHub; deine Einstellungen bleiben erhalten.",
+                                             "Version {} is installed. The update comes from GitHub; your settings are kept."),
+                                S2A11Y_VERSION));
+        d.buttons = {{IDOK, Util::wide(Lang::tr("Installieren", "Install"))},
+            {ShowNews, Util::wide(Lang::tr("Neuerungen anzeigen", "Show what is new"))},
+            {IDCANCEL, Util::wide(Lang::tr("Später", "Later"))}};
+        d.check = Util::wide(Lang::tr("Diese Version nicht mehr anbieten", "Do not offer this version again"));
+        const INT_PTR r = showText(owner, d);
+        skip = d.checked;
+        return r == IDOK ? Install : r == ShowNews ? ShowNews : Later;
     }
 
     // ---- Installing -------------------------------------------------------------------------------------------
@@ -987,29 +1044,6 @@ namespace
         return 0;
     }
 
-    HRESULT CALLBACK progressCallback(HWND hwnd, UINT msg, WPARAM, LPARAM, LONG_PTR data)
-    {
-        const Job& job = *reinterpret_cast<const Job*>(data);
-        if (msg == TDN_CREATED)
-        {
-            SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
-            SetForegroundWindow(hwnd);
-            SendMessageW(hwnd, TDM_SET_PROGRESS_BAR_MARQUEE, TRUE, 0);
-            SendMessageW(hwnd, TDM_ENABLE_BUTTON, IDCANCEL, FALSE);
-        }
-        else if (msg == TDN_TIMER && job.finished)
-        {
-            // The button was disabled while working: a disabled button can't be clicked.
-            SendMessageW(hwnd, TDM_ENABLE_BUTTON, IDCANCEL, TRUE);
-            PostMessageW(hwnd, TDM_CLICK_BUTTON, IDCANCEL, 0);
-        }
-        else if (msg == TDN_BUTTON_CLICKED && !job.finished)
-        {
-            return S_FALSE;   // not closed while files are being replaced
-        }
-        return S_OK;
-    }
-
     // Downloads and installs with a waiting dialog; true when installed.
     bool runInstall(HWND owner, const Release& r)
     {
@@ -1021,26 +1055,12 @@ namespace
             return false;
         }
         {
-            ActCtx act;
-            const std::wstring ti = title();
-            const std::wstring main = Util::wide(Lang::format(Lang::tr("Update auf Version {}", "Updating to version {}"), text(r.version)));
-            const std::wstring content = Util::wide(Lang::tr("Das Update wird geladen und installiert. Bitte warten.",
-                "Downloading and installing the update. Please wait."));
-            TaskDialogFn td = taskDialog();
-            if (td)
-            {
-                TASKDIALOGCONFIG cfg{};
-                cfg.cbSize = sizeof(cfg);
-                cfg.hwndParent = owner;
-                cfg.dwFlags = TDF_SHOW_MARQUEE_PROGRESS_BAR | TDF_CALLBACK_TIMER;
-                cfg.dwCommonButtons = TDCBF_CANCEL_BUTTON;
-                cfg.pszWindowTitle = ti.c_str();
-                cfg.pszMainInstruction = main.c_str();
-                cfg.pszContent = content.c_str();
-                cfg.pfCallback = progressCallback;
-                cfg.lpCallbackData = reinterpret_cast<LONG_PTR>(&job);
-                td(&cfg, nullptr, nullptr, nullptr);
-            }
+            TextDialog d;
+            d.caption = title();
+            d.text = Util::wide(Lang::format(Lang::tr("Update auf Version {}", "Updating to version {}"), text(r.version)) + ".\r\n" +
+                                Lang::tr("Das Update wird geladen und installiert. Bitte warten.", "Downloading and installing the update. Please wait."));
+            d.done = &job.finished;
+            showText(owner, d);
         }
         WaitForSingleObject(t, INFINITE);
         CloseHandle(t);

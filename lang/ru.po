@@ -248,7 +248,7 @@ msgstr "Враг"
 msgid "{}: too far away, or no way there"
 msgstr "{}: слишком далеко или нет пути"
 
-#: clicks.cpp:481 guide.cpp:325
+#: clicks.cpp:481 guide.cpp:337
 # de: Kein Ziel
 msgid "No target"
 msgstr "Нет цели"
@@ -408,17 +408,17 @@ msgstr "пурпурный"
 msgid "red"
 msgstr "красный"
 
-#: combatarts.cpp:146
+#: combatarts.cpp:160
 # de: Aspekt {}
 msgid "Aspect {}"
 msgstr "Aspect {}"
 
-#: combatarts.cpp:154 combatarts.cpp:212 combatarts.cpp:394 combomaster.cpp:251
+#: combatarts.cpp:168 combatarts.cpp:226 combatarts.cpp:407 combomaster.cpp:251
 # de: {} von {}
 msgid "{} of {}"
 msgstr "{} из {}"
 
-#: combatarts.cpp:164
+#: combatarts.cpp:178
 # de: {} Kampfkunst | {} Kampfkünste
 msgid "{} combat art"
 msgid_plural "{} combat arts"
@@ -426,22 +426,22 @@ msgstr[0] "{} Combat Art"
 msgstr[1] "{} Combat Arts"
 msgstr[2] "{} Combat Arts"
 
-#: combatarts.cpp:192
+#: combatarts.cpp:206
 # de: Keine Kampfkünste
 msgid "No combat arts"
 msgstr "Combat Arts: нет"
 
-#: combatarts.cpp:201
+#: combatarts.cpp:215
 # de: , Stufe {}
 msgid ", level {}"
 msgstr ", уровень {}"
 
-#: combatarts.cpp:205
+#: combatarts.cpp:219
 # de: , nicht erlernt
 msgid ", not learned"
 msgstr ", не изучено"
 
-#: combatarts.cpp:209
+#: combatarts.cpp:223
 # de: , {} Modifikation | , {} Modifikationen
 msgid ", {} modification"
 msgid_plural ", {} modifications"
@@ -449,87 +449,87 @@ msgstr[0] ", {} Modification"
 msgstr[1] ", {} Modifications"
 msgstr[2] ", {} Modifications"
 
-#: combatarts.cpp:238
+#: combatarts.cpp:252
 # de: Modifikation, zweite Stufe, {}
 msgid "Modification, second tier, {}"
 msgstr "Modification, вторая ступень, {}"
 
-#: combatarts.cpp:239
+#: combatarts.cpp:253
 # de: Modifikation, dritte Stufe, {}
 msgid "Modification, third tier, {}"
 msgstr "Modification, третья ступень, {}"
 
-#: combatarts.cpp:240
+#: combatarts.cpp:254
 # de: Modifikation, erste Stufe, {}
 msgid "Modification, first tier, {}"
 msgstr "Modification, первая ступень, {}"
 
-#: combatarts.cpp:242
+#: combatarts.cpp:256
 # de: oberer Pfad
 msgid "upper path"
 msgstr "верхний путь"
 
-#: combatarts.cpp:242
+#: combatarts.cpp:256
 # de: unterer Pfad
 msgid "lower path"
 msgstr "нижний путь"
 
-#: combatarts.cpp:288
+#: combatarts.cpp:301
 # de: {}, Platz {}
 msgid "{}, slot {}"
 msgstr "{}, ячейка {}"
 
-#: combatarts.cpp:292 combatarts.cpp:325 inventory.cpp:796
+#: combatarts.cpp:305 combatarts.cpp:338 inventory.cpp:796
 # de: , gesperrt
 msgid ", locked"
 msgstr ", заблокировано"
 
-#: combatarts.cpp:297 combatarts.cpp:339 inventory.cpp:871
+#: combatarts.cpp:310 combatarts.cpp:352 inventory.cpp:871
 # de: , leer
 msgid ", empty"
 msgstr ", пусто"
 
-#: combatarts.cpp:307
+#: combatarts.cpp:320
 # de: Kombo {}
 msgid "Combo {}"
 msgstr "Комбо {}"
 
-#: combatarts.cpp:316
+#: combatarts.cpp:329
 # de: , Taste {}
 msgid ", key {}"
 msgstr ", клавиша {}"
 
-#: combatarts.cpp:342 inventory.cpp:859 inventory.cpp:1667 smith.cpp:169
+#: combatarts.cpp:355 inventory.cpp:859 inventory.cpp:1667 smith.cpp:169
 # de: , passt
 msgid ", fits"
 msgstr ", подходит"
 
-#: combatarts.cpp:361
+#: combatarts.cpp:374
 # de: Schnellplatz {}
 msgid "Quick slot {}"
 msgstr "Быстрая ячейка {}"
 
-#: combatarts.cpp:371
+#: combatarts.cpp:384
 # de: Buff-Platz {}
 msgid "Buff slot {}"
 msgstr "Ячейка баффа {}"
 
-#: combatarts.cpp:388
+#: combatarts.cpp:401
 # de: Nichts da
 msgid "Nothing there"
 msgstr "Здесь ничего нет"
 
-#: combatarts.cpp:417
+#: combatarts.cpp:430
 # de: Kombos, Bearbeitung offen
 msgid "Combos, editing"
 msgstr "Комбо, редактирование"
 
-#: combatarts.cpp:417
+#: combatarts.cpp:430
 # de: Kombos
 msgid "Combos"
 msgstr "Комбо"
 
-#: combatarts.cpp:422
+#: combatarts.cpp:435
 # de: Schnellplätze, {} Platz | Schnellplätze, {} Plätze
 msgid "Quick slots, {} slot"
 msgid_plural "Quick slots, {} slots"
@@ -537,22 +537,22 @@ msgstr[0] "Быстрые ячейки, {} ячейка"
 msgstr[1] "Быстрые ячейки, {} ячейки"
 msgstr[2] "Быстрые ячейки, {} ячеек"
 
-#: combatarts.cpp:443 inventory.cpp:1756
+#: combatarts.cpp:456 inventory.cpp:1756
 # de: Aufgenommen: {}
 msgid "Taken: {}"
 msgstr "Взято: {}"
 
-#: combatarts.cpp:447 inventory.cpp:1765 inventory.cpp:1817
+#: combatarts.cpp:460 inventory.cpp:1765 inventory.cpp:1817
 # de: Abgelegt: {}
 msgid "Put down: {}"
 msgstr "Положено: {}"
 
-#: combatarts.cpp:508
+#: combatarts.cpp:521
 # de: {}: Plätze offen, links von den Kombos
 msgid "{}: slots open, left of the combos"
 msgstr "{}: ячейки открыты, слева от комбо"
 
-#: combatarts.cpp:509
+#: combatarts.cpp:522
 # de: Plätze der Kombo geschlossen
 msgid "the combo's slots closed"
 msgstr "ячейки комбо закрыты"
@@ -950,47 +950,47 @@ msgstr "Босс: {}"
 msgid "Exploration goes on"
 msgstr "Разведка продолжается"
 
-#: gamedata.cpp:803 worldmap.cpp:74
+#: gamedata.cpp:821 worldmap.cpp:74
 # de: Kombomeister
 msgid "combo master"
 msgstr "Combo Master"
 
-#: gamedata.cpp:804 worldmap.cpp:72
+#: gamedata.cpp:822 worldmap.cpp:72
 # de: Schmied
 msgid "blacksmith"
 msgstr "Blacksmith"
 
-#: gamedata.cpp:805
+#: gamedata.cpp:823
 # de: Goldschmied
 msgid "goldsmith"
 msgstr "ювелир"
 
-#: gamedata.cpp:806 worldmap.cpp:75
+#: gamedata.cpp:824 worldmap.cpp:75
 # de: Pferdehändler
 msgid "horse trader"
 msgstr "Horse Trader"
 
-#: gamedata.cpp:807 worldmap.cpp:71
+#: gamedata.cpp:825 worldmap.cpp:71
 # de: Händler
 msgid "merchant"
 msgstr "Merchant"
 
-#: guide.cpp:212
+#: guide.cpp:224
 # de: Das Ziel liegt auf einer anderen Ebene, die Mod kennt keinen Durchgang dorthin
 msgid "The target is on another level, the mod knows no passage to it"
 msgstr "Цель на другом ярусе, мод не знает прохода туда"
 
-#: guide.cpp:221
+#: guide.cpp:233
 # de: Das Ziel liegt unter der Erde. Zuerst zum Eingang: {}, dort hineingehen
 msgid "The target is underground. First to the way in: {}, walk into it"
 msgstr "Цель под землёй. Сначала ко входу: {}, войти в него"
 
-#: guide.cpp:223
+#: guide.cpp:235
 # de: Das Ziel liegt auf einer anderen Ebene. Zuerst zum Ausgang: {}, dort hinausgehen
 msgid "The target is on another level. First to the way out: {}, walk out there"
 msgstr "Цель на другом ярусе. Сначала к выходу: {}, выйти там"
 
-#: guide.cpp:312 nearby.cpp:219
+#: guide.cpp:324 nearby.cpp:219
 # de: {} Meter höher | {} Meter höher
 msgid "{} metre higher"
 msgid_plural "{} metres higher"
@@ -998,7 +998,7 @@ msgstr[0] "на {} метр выше"
 msgstr[1] "на {} метра выше"
 msgstr[2] "на {} метров выше"
 
-#: guide.cpp:313 nearby.cpp:220
+#: guide.cpp:325 nearby.cpp:220
 # de: {} Meter tiefer | {} Meter tiefer
 msgid "{} metre lower"
 msgid_plural "{} metres lower"
@@ -1006,77 +1006,77 @@ msgstr[0] "на {} метр ниже"
 msgstr[1] "на {} метра ниже"
 msgstr[2] "на {} метров ниже"
 
-#: guide.cpp:333
+#: guide.cpp:345
 # de: Ziel: {}, {}
 msgid "Target: {}, {}"
 msgstr "Цель: {}, {}"
 
-#: guide.cpp:338
+#: guide.cpp:350
 # de: unter der Erde. Eingang: {}
 msgid "underground. Way in: {}"
 msgstr "под землёй. Вход: {}"
 
-#: guide.cpp:339
+#: guide.cpp:351
 # de: auf einer anderen Ebene. Ausgang: {}
 msgid "on another level. Way out: {}"
 msgstr "на другом ярусе. Выход: {}"
 
-#: guide.cpp:344
+#: guide.cpp:356
 # de: , auf einer anderen Ebene, kein Durchgang bekannt
 msgid ", on another level, no passage known"
 msgstr ", на другом ярусе, проход неизвестен"
 
-#: guide.cpp:354
+#: guide.cpp:366
 # de: Weg {}, zuerst {}
 msgid "way {}, first {}"
 msgstr "путь {}, сначала {}"
 
-#: guide.cpp:359
+#: guide.cpp:371
 # de: , nicht ganz erreichbar
 msgid ", cannot be reached quite"
 msgstr ", не совсем достижимо"
 
-#: guide.cpp:364
+#: guide.cpp:376
 # de: , kein Weg bekannt
 msgid ", no known way"
 msgstr ", путь неизвестен"
 
-#: guide.cpp:394
+#: guide.cpp:408
 # de: Ziel gesetzt: {}
 msgid "Target set: {}"
 msgstr "Цель задана: {}"
 
-#: guide.cpp:432
+#: guide.cpp:446
 # de: Ziel gelöscht
 msgid "Target cleared"
 msgstr "Цель сброшена"
 
-#: guide.cpp:655
+#: guide.cpp:673
 # de: Das Ziel liegt weiter oben, der Weg führt hinauf: {}, zuerst {}
 msgid "The target is higher up, the way leads up: {}, first {}"
 msgstr "Цель выше, путь ведёт наверх: {}, сначала {}"
 
-#: guide.cpp:657
+#: guide.cpp:675
 # de: Das Ziel liegt weiter unten, der Weg führt hinunter: {}, zuerst {}
 msgid "The target is lower down, the way leads down: {}, first {}"
 msgstr "Цель ниже, путь ведёт вниз: {}, сначала {}"
 
-#: guide.cpp:679
+#: guide.cpp:697
 # de: Das Ziel liegt weiter oben, die Mod kennt keinen Weg hinauf
 msgid "The target is higher up, the mod knows no way up"
 msgstr "Цель выше, мод не знает пути наверх"
 
-#: guide.cpp:680
+#: guide.cpp:698
 # de: Das Ziel liegt weiter unten, die Mod kennt keinen Weg hinunter
 msgid "The target is lower down, the mod knows no way down"
 msgstr "Цель ниже, мод не знает пути вниз"
 
-#: guide.cpp:712
+#: guide.cpp:730
 # de: Angekommen: {}
 msgid "Arrived: {}"
 msgstr "На месте: {}"
 
-#: guide.cpp:723
+#: guide.cpp:741
 # de: Näher geht es nicht: {}, {}
 msgid "As near as it gets: {}, {}"
 msgstr "Ближе не подойти: {}, {}"
@@ -2874,117 +2874,122 @@ msgstr "Версия {} от {}"
 msgid "No description."
 msgstr "Нет описания."
 
-#: updater.cpp:555
+#: updater.cpp:544
 # de: Sacred 2 Barrierefreiheit
 msgid "Sacred 2 accessibility"
 msgstr "Sacred 2: специальные возможности"
 
-#: updater.cpp:600
-# de: Neue Version der Mod: {}
-msgid "New version of the mod: {}"
-msgstr "Новая версия мода: {}"
-
-#: updater.cpp:602
-# de: Installiert ist Version {}. Das Update kommt von GitHub; deine Einstellungen bleiben erhalten.
-msgid "Version {} is installed. The update comes from GitHub; your settings are kept."
-msgstr "Установлена версия {}. Обновление загружается с GitHub; ваши настройки сохранятся."
-
-#: updater.cpp:605 updater.cpp:731
-# de: Installieren
-msgid "Install"
-msgstr "Установить"
-
-#: updater.cpp:606
-# de: Neuerungen anzeigen
-msgid "Show what is new"
-msgstr "Показать, что нового"
-
-#: updater.cpp:607
-# de: Später
-msgid "Later"
-msgstr "Позже"
-
-#: updater.cpp:608
-# de: Diese Version nicht mehr anbieten
-msgid "Do not offer this version again"
-msgstr "Больше не предлагать эту версию"
-
-#: updater.cpp:728
+#: updater.cpp:634
 # de: Neuerungen
 msgid "What is new"
 msgstr "Что нового"
 
-#: updater.cpp:729
+#: updater.cpp:635
 # de: Neuerungen bis Version {}:
 msgid "What is new up to version {}:"
 msgstr "Что нового до версии {}:"
 
-#: updater.cpp:732
+#: updater.cpp:637 updater.cpp:803
+# de: Installieren
+msgid "Install"
+msgstr "Установить"
+
+#: updater.cpp:638
 # de: Zurück
 msgid "Back"
 msgstr "Назад"
 
-#: updater.cpp:826
+#: updater.cpp:789
+# de: OK
+msgid "OK"
+msgstr "ОК"
+
+#: updater.cpp:799
+# de: Neue Version der Mod: {}
+msgid "New version of the mod: {}"
+msgstr "Новая версия мода: {}"
+
+#: updater.cpp:800
+# de: Installiert ist Version {}. Das Update kommt von GitHub; deine Einstellungen bleiben erhalten.
+msgid "Version {} is installed. The update comes from GitHub; your settings are kept."
+msgstr "Установлена версия {}. Обновление загружается с GitHub; ваши настройки сохранятся."
+
+#: updater.cpp:804
+# de: Neuerungen anzeigen
+msgid "Show what is new"
+msgstr "Показать, что нового"
+
+#: updater.cpp:805
+# de: Später
+msgid "Later"
+msgstr "Позже"
+
+#: updater.cpp:806
+# de: Diese Version nicht mehr anbieten
+msgid "Do not offer this version again"
+msgstr "Больше не предлагать эту версию"
+
+#: updater.cpp:883
 # de: Das Paket konnte nicht geladen werden
 msgid "the package could not be downloaded"
 msgstr "не удалось скачать пакет"
 
-#: updater.cpp:832
+#: updater.cpp:889
 # de: Das Paket kam unvollständig an
 msgid "the package arrived incomplete"
 msgstr "пакет загружен не полностью"
 
-#: updater.cpp:847
+#: updater.cpp:904
 # de: GitHub nennt keine Prüfsumme für das Paket
 msgid "GitHub gives no checksum for the package"
 msgstr "GitHub не сообщает контрольную сумму пакета"
 
-#: updater.cpp:854
+#: updater.cpp:911
 # de: Die Prüfsumme des Pakets stimmt nicht
 msgid "the package's checksum does not match"
 msgstr "контрольная сумма пакета не совпадает"
 
-#: updater.cpp:865 updater.cpp:910
+#: updater.cpp:922 updater.cpp:967
 # de: Das Paket ist beschädigt
 msgid "the package is damaged"
 msgstr "пакет повреждён"
 
-#: updater.cpp:973
+#: updater.cpp:1030
 # de: Die Dateien konnten nicht ersetzt werden
 msgid "the files could not be replaced"
 msgstr "не удалось заменить файлы"
 
-#: updater.cpp:1026
+#: updater.cpp:1060
 # de: Update auf Version {}
 msgid "Updating to version {}"
 msgstr "Обновление до версии {}"
 
-#: updater.cpp:1027
+#: updater.cpp:1061
 # de: Das Update wird geladen und installiert. Bitte warten.
 msgid "Downloading and installing the update. Please wait."
 msgstr "Обновление загружается и устанавливается. Пожалуйста, подождите."
 
-#: updater.cpp:1049
+#: updater.cpp:1069
 # de: Das Update ist fehlgeschlagen
 msgid "The update failed"
 msgstr "Обновление не удалось"
 
-#: updater.cpp:1050
+#: updater.cpp:1070
 # de: Grund: {}. Das Spiel startet mit der bisherigen Version.
 msgid "Reason: {}. The game starts with the version it had."
 msgstr "Причина: {}. Игра запустится с прежней версией."
 
-#: updater.cpp:1125
+#: updater.cpp:1145
 # de: Update auf Version {} installiert
 msgid "Updated to version {}"
 msgstr "Обновлено до версии {}"
 
-#: updater.cpp:1126
+#: updater.cpp:1146
 # de: Das Spiel startet jetzt neu.
 msgid "The game restarts now."
 msgstr "Игра сейчас перезапустится."
 
-#: updater.cpp:1251
+#: updater.cpp:1271
 # de: Mod aktualisiert auf Version {}
 msgid "Mod updated to version {}"
 msgstr "Мод обновлён до версии {}"
@@ -3274,7 +3279,7 @@ msgstr "Нет меток"
 msgid "Nothing in this group"
 msgstr "В этой группе ничего нет"
 
-#: worldmap.cpp:867
+#: worldmap.cpp:866
 # de: {} Markierung | {} Markierungen
 msgid "{} marker"
 msgid_plural "{} markers"
@@ -3282,17 +3287,17 @@ msgstr[0] "{} метка"
 msgstr[1] "{} метки"
 msgstr[2] "{} меток"
 
-#: worldmap.cpp:939
+#: worldmap.cpp:938
 # de: Erst eine Markierung wählen
 msgid "First choose a marker"
 msgstr "Сначала выбрать метку"
 
-#: worldmap.cpp:1008
+#: worldmap.cpp:1007
 # de: Erst mit den Pfeilen eine Markierung wählen
 msgid "First choose a marker with the arrows"
 msgstr "Сначала выбрать метку стрелками"
 
-#: worldmap.cpp:1020
+#: worldmap.cpp:1019
 # de: Nicht anklickbar
 msgid "Not clickable"
 msgstr "Нельзя нажать"

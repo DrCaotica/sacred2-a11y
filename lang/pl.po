@@ -248,7 +248,7 @@ msgstr "Wróg"
 msgid "{}: too far away, or no way there"
 msgstr "{}: za daleko albo brak drogi"
 
-#: clicks.cpp:481 guide.cpp:325
+#: clicks.cpp:481 guide.cpp:337
 # de: Kein Ziel
 msgid "No target"
 msgstr "Brak celu"
@@ -408,17 +408,17 @@ msgstr "purpurowy"
 msgid "red"
 msgstr "czerwony"
 
-#: combatarts.cpp:146
+#: combatarts.cpp:160
 # de: Aspekt {}
 msgid "Aspect {}"
 msgstr "Aspect {}"
 
-#: combatarts.cpp:154 combatarts.cpp:212 combatarts.cpp:394 combomaster.cpp:251
+#: combatarts.cpp:168 combatarts.cpp:226 combatarts.cpp:407 combomaster.cpp:251
 # de: {} von {}
 msgid "{} of {}"
 msgstr "{} z {}"
 
-#: combatarts.cpp:164
+#: combatarts.cpp:178
 # de: {} Kampfkunst | {} Kampfkünste
 msgid "{} combat art"
 msgid_plural "{} combat arts"
@@ -426,22 +426,22 @@ msgstr[0] "Combat Arts: {}"
 msgstr[1] "Combat Arts: {}"
 msgstr[2] "Combat Arts: {}"
 
-#: combatarts.cpp:192
+#: combatarts.cpp:206
 # de: Keine Kampfkünste
 msgid "No combat arts"
 msgstr "Combat Arts: brak"
 
-#: combatarts.cpp:201
+#: combatarts.cpp:215
 # de: , Stufe {}
 msgid ", level {}"
 msgstr ", poziom {}"
 
-#: combatarts.cpp:205
+#: combatarts.cpp:219
 # de: , nicht erlernt
 msgid ", not learned"
 msgstr ", niewyuczona"
 
-#: combatarts.cpp:209
+#: combatarts.cpp:223
 # de: , {} Modifikation | , {} Modifikationen
 msgid ", {} modification"
 msgid_plural ", {} modifications"
@@ -449,87 +449,87 @@ msgstr[0] ", Modification: {}"
 msgstr[1] ", Modification: {}"
 msgstr[2] ", Modification: {}"
 
-#: combatarts.cpp:238
+#: combatarts.cpp:252
 # de: Modifikation, zweite Stufe, {}
 msgid "Modification, second tier, {}"
 msgstr "Modification, drugi stopień, {}"
 
-#: combatarts.cpp:239
+#: combatarts.cpp:253
 # de: Modifikation, dritte Stufe, {}
 msgid "Modification, third tier, {}"
 msgstr "Modification, trzeci stopień, {}"
 
-#: combatarts.cpp:240
+#: combatarts.cpp:254
 # de: Modifikation, erste Stufe, {}
 msgid "Modification, first tier, {}"
 msgstr "Modification, pierwszy stopień, {}"
 
-#: combatarts.cpp:242
+#: combatarts.cpp:256
 # de: oberer Pfad
 msgid "upper path"
 msgstr "górna ścieżka"
 
-#: combatarts.cpp:242
+#: combatarts.cpp:256
 # de: unterer Pfad
 msgid "lower path"
 msgstr "dolna ścieżka"
 
-#: combatarts.cpp:288
+#: combatarts.cpp:301
 # de: {}, Platz {}
 msgid "{}, slot {}"
 msgstr "{}, slot {}"
 
-#: combatarts.cpp:292 combatarts.cpp:325 inventory.cpp:796
+#: combatarts.cpp:305 combatarts.cpp:338 inventory.cpp:796
 # de: , gesperrt
 msgid ", locked"
 msgstr ", zablokowany"
 
-#: combatarts.cpp:297 combatarts.cpp:339 inventory.cpp:871
+#: combatarts.cpp:310 combatarts.cpp:352 inventory.cpp:871
 # de: , leer
 msgid ", empty"
 msgstr ", pusty"
 
-#: combatarts.cpp:307
+#: combatarts.cpp:320
 # de: Kombo {}
 msgid "Combo {}"
 msgstr "Kombinacja {}"
 
-#: combatarts.cpp:316
+#: combatarts.cpp:329
 # de: , Taste {}
 msgid ", key {}"
 msgstr ", klawisz {}"
 
-#: combatarts.cpp:342 inventory.cpp:859 inventory.cpp:1667 smith.cpp:169
+#: combatarts.cpp:355 inventory.cpp:859 inventory.cpp:1667 smith.cpp:169
 # de: , passt
 msgid ", fits"
 msgstr ", pasuje"
 
-#: combatarts.cpp:361
+#: combatarts.cpp:374
 # de: Schnellplatz {}
 msgid "Quick slot {}"
 msgstr "Szybki slot {}"
 
-#: combatarts.cpp:371
+#: combatarts.cpp:384
 # de: Buff-Platz {}
 msgid "Buff slot {}"
 msgstr "Slot wzmocnienia {}"
 
-#: combatarts.cpp:388
+#: combatarts.cpp:401
 # de: Nichts da
 msgid "Nothing there"
 msgstr "Nic tu nie ma"
 
-#: combatarts.cpp:417
+#: combatarts.cpp:430
 # de: Kombos, Bearbeitung offen
 msgid "Combos, editing"
 msgstr "Kombinacje, edycja otwarta"
 
-#: combatarts.cpp:417
+#: combatarts.cpp:430
 # de: Kombos
 msgid "Combos"
 msgstr "Kombinacje"
 
-#: combatarts.cpp:422
+#: combatarts.cpp:435
 # de: Schnellplätze, {} Platz | Schnellplätze, {} Plätze
 msgid "Quick slots, {} slot"
 msgid_plural "Quick slots, {} slots"
@@ -537,22 +537,22 @@ msgstr[0] "Szybkie sloty, {} slot"
 msgstr[1] "Szybkie sloty, {} sloty"
 msgstr[2] "Szybkie sloty, {} slotów"
 
-#: combatarts.cpp:443 inventory.cpp:1756
+#: combatarts.cpp:456 inventory.cpp:1756
 # de: Aufgenommen: {}
 msgid "Taken: {}"
 msgstr "Wzięto: {}"
 
-#: combatarts.cpp:447 inventory.cpp:1765 inventory.cpp:1817
+#: combatarts.cpp:460 inventory.cpp:1765 inventory.cpp:1817
 # de: Abgelegt: {}
 msgid "Put down: {}"
 msgstr "Odłożono: {}"
 
-#: combatarts.cpp:508
+#: combatarts.cpp:521
 # de: {}: Plätze offen, links von den Kombos
 msgid "{}: slots open, left of the combos"
 msgstr "{}: sloty otwarte, na lewo od kombinacji"
 
-#: combatarts.cpp:509
+#: combatarts.cpp:522
 # de: Plätze der Kombo geschlossen
 msgid "the combo's slots closed"
 msgstr "sloty kombinacji zamknięte"
@@ -950,47 +950,47 @@ msgstr "Boss: {}"
 msgid "Exploration goes on"
 msgstr "Eksploracja trwa dalej"
 
-#: gamedata.cpp:803 worldmap.cpp:74
+#: gamedata.cpp:821 worldmap.cpp:74
 # de: Kombomeister
 msgid "combo master"
 msgstr "Combo Master"
 
-#: gamedata.cpp:804 worldmap.cpp:72
+#: gamedata.cpp:822 worldmap.cpp:72
 # de: Schmied
 msgid "blacksmith"
 msgstr "Blacksmith"
 
-#: gamedata.cpp:805
+#: gamedata.cpp:823
 # de: Goldschmied
 msgid "goldsmith"
 msgstr "złotnik"
 
-#: gamedata.cpp:806 worldmap.cpp:75
+#: gamedata.cpp:824 worldmap.cpp:75
 # de: Pferdehändler
 msgid "horse trader"
 msgstr "Horse Trader"
 
-#: gamedata.cpp:807 worldmap.cpp:71
+#: gamedata.cpp:825 worldmap.cpp:71
 # de: Händler
 msgid "merchant"
 msgstr "Merchant"
 
-#: guide.cpp:212
+#: guide.cpp:224
 # de: Das Ziel liegt auf einer anderen Ebene, die Mod kennt keinen Durchgang dorthin
 msgid "The target is on another level, the mod knows no passage to it"
 msgstr "Cel jest na innym poziomie, mod nie zna przejścia do niego"
 
-#: guide.cpp:221
+#: guide.cpp:233
 # de: Das Ziel liegt unter der Erde. Zuerst zum Eingang: {}, dort hineingehen
 msgid "The target is underground. First to the way in: {}, walk into it"
 msgstr "Cel jest pod ziemią. Najpierw do wejścia: {}, wejdź do środka"
 
-#: guide.cpp:223
+#: guide.cpp:235
 # de: Das Ziel liegt auf einer anderen Ebene. Zuerst zum Ausgang: {}, dort hinausgehen
 msgid "The target is on another level. First to the way out: {}, walk out there"
 msgstr "Cel jest na innym poziomie. Najpierw do wyjścia: {}, wyjdź tamtędy"
 
-#: guide.cpp:312 nearby.cpp:219
+#: guide.cpp:324 nearby.cpp:219
 # de: {} Meter höher | {} Meter höher
 msgid "{} metre higher"
 msgid_plural "{} metres higher"
@@ -998,7 +998,7 @@ msgstr[0] "{} metr wyżej"
 msgstr[1] "{} metry wyżej"
 msgstr[2] "{} metrów wyżej"
 
-#: guide.cpp:313 nearby.cpp:220
+#: guide.cpp:325 nearby.cpp:220
 # de: {} Meter tiefer | {} Meter tiefer
 msgid "{} metre lower"
 msgid_plural "{} metres lower"
@@ -1006,77 +1006,77 @@ msgstr[0] "{} metr niżej"
 msgstr[1] "{} metry niżej"
 msgstr[2] "{} metrów niżej"
 
-#: guide.cpp:333
+#: guide.cpp:345
 # de: Ziel: {}, {}
 msgid "Target: {}, {}"
 msgstr "Cel: {}, {}"
 
-#: guide.cpp:338
+#: guide.cpp:350
 # de: unter der Erde. Eingang: {}
 msgid "underground. Way in: {}"
 msgstr "pod ziemią. Wejście: {}"
 
-#: guide.cpp:339
+#: guide.cpp:351
 # de: auf einer anderen Ebene. Ausgang: {}
 msgid "on another level. Way out: {}"
 msgstr "na innym poziomie. Wyjście: {}"
 
-#: guide.cpp:344
+#: guide.cpp:356
 # de: , auf einer anderen Ebene, kein Durchgang bekannt
 msgid ", on another level, no passage known"
 msgstr ", na innym poziomie, brak znanego przejścia"
 
-#: guide.cpp:354
+#: guide.cpp:366
 # de: Weg {}, zuerst {}
 msgid "way {}, first {}"
 msgstr "droga {}, najpierw {}"
 
-#: guide.cpp:359
+#: guide.cpp:371
 # de: , nicht ganz erreichbar
 msgid ", cannot be reached quite"
 msgstr ", nie całkiem osiągalny"
 
-#: guide.cpp:364
+#: guide.cpp:376
 # de: , kein Weg bekannt
 msgid ", no known way"
 msgstr ", brak znanej drogi"
 
-#: guide.cpp:394
+#: guide.cpp:408
 # de: Ziel gesetzt: {}
 msgid "Target set: {}"
 msgstr "Ustawiono cel: {}"
 
-#: guide.cpp:432
+#: guide.cpp:446
 # de: Ziel gelöscht
 msgid "Target cleared"
 msgstr "Cel usunięty"
 
-#: guide.cpp:655
+#: guide.cpp:673
 # de: Das Ziel liegt weiter oben, der Weg führt hinauf: {}, zuerst {}
 msgid "The target is higher up, the way leads up: {}, first {}"
 msgstr "Cel jest wyżej, droga prowadzi w górę: {}, najpierw {}"
 
-#: guide.cpp:657
+#: guide.cpp:675
 # de: Das Ziel liegt weiter unten, der Weg führt hinunter: {}, zuerst {}
 msgid "The target is lower down, the way leads down: {}, first {}"
 msgstr "Cel jest niżej, droga prowadzi w dół: {}, najpierw {}"
 
-#: guide.cpp:679
+#: guide.cpp:697
 # de: Das Ziel liegt weiter oben, die Mod kennt keinen Weg hinauf
 msgid "The target is higher up, the mod knows no way up"
 msgstr "Cel jest wyżej, mod nie zna drogi w górę"
 
-#: guide.cpp:680
+#: guide.cpp:698
 # de: Das Ziel liegt weiter unten, die Mod kennt keinen Weg hinunter
 msgid "The target is lower down, the mod knows no way down"
 msgstr "Cel jest niżej, mod nie zna drogi w dół"
 
-#: guide.cpp:712
+#: guide.cpp:730
 # de: Angekommen: {}
 msgid "Arrived: {}"
 msgstr "Na miejscu: {}"
 
-#: guide.cpp:723
+#: guide.cpp:741
 # de: Näher geht es nicht: {}, {}
 msgid "As near as it gets: {}, {}"
 msgstr "Bliżej się nie da: {}, {}"
@@ -2874,117 +2874,122 @@ msgstr "Wersja {} z dnia {}"
 msgid "No description."
 msgstr "Brak opisu."
 
-#: updater.cpp:555
+#: updater.cpp:544
 # de: Sacred 2 Barrierefreiheit
 msgid "Sacred 2 accessibility"
 msgstr "Dostępność Sacred 2"
 
-#: updater.cpp:600
-# de: Neue Version der Mod: {}
-msgid "New version of the mod: {}"
-msgstr "Nowa wersja moda: {}"
-
-#: updater.cpp:602
-# de: Installiert ist Version {}. Das Update kommt von GitHub; deine Einstellungen bleiben erhalten.
-msgid "Version {} is installed. The update comes from GitHub; your settings are kept."
-msgstr "Zainstalowana jest wersja {}. Aktualizacja pochodzi z GitHuba; twoje ustawienia zostaną zachowane."
-
-#: updater.cpp:605 updater.cpp:731
-# de: Installieren
-msgid "Install"
-msgstr "Zainstaluj"
-
-#: updater.cpp:606
-# de: Neuerungen anzeigen
-msgid "Show what is new"
-msgstr "Pokaż nowości"
-
-#: updater.cpp:607
-# de: Später
-msgid "Later"
-msgstr "Później"
-
-#: updater.cpp:608
-# de: Diese Version nicht mehr anbieten
-msgid "Do not offer this version again"
-msgstr "Nie proponuj więcej tej wersji"
-
-#: updater.cpp:728
+#: updater.cpp:634
 # de: Neuerungen
 msgid "What is new"
 msgstr "Nowości"
 
-#: updater.cpp:729
+#: updater.cpp:635
 # de: Neuerungen bis Version {}:
 msgid "What is new up to version {}:"
 msgstr "Nowości do wersji {}:"
 
-#: updater.cpp:732
+#: updater.cpp:637 updater.cpp:803
+# de: Installieren
+msgid "Install"
+msgstr "Zainstaluj"
+
+#: updater.cpp:638
 # de: Zurück
 msgid "Back"
 msgstr "Wstecz"
 
-#: updater.cpp:826
+#: updater.cpp:789
+# de: OK
+msgid "OK"
+msgstr "OK"
+
+#: updater.cpp:799
+# de: Neue Version der Mod: {}
+msgid "New version of the mod: {}"
+msgstr "Nowa wersja moda: {}"
+
+#: updater.cpp:800
+# de: Installiert ist Version {}. Das Update kommt von GitHub; deine Einstellungen bleiben erhalten.
+msgid "Version {} is installed. The update comes from GitHub; your settings are kept."
+msgstr "Zainstalowana jest wersja {}. Aktualizacja pochodzi z GitHuba; twoje ustawienia zostaną zachowane."
+
+#: updater.cpp:804
+# de: Neuerungen anzeigen
+msgid "Show what is new"
+msgstr "Pokaż nowości"
+
+#: updater.cpp:805
+# de: Später
+msgid "Later"
+msgstr "Później"
+
+#: updater.cpp:806
+# de: Diese Version nicht mehr anbieten
+msgid "Do not offer this version again"
+msgstr "Nie proponuj więcej tej wersji"
+
+#: updater.cpp:883
 # de: Das Paket konnte nicht geladen werden
 msgid "the package could not be downloaded"
 msgstr "nie udało się pobrać pakietu"
 
-#: updater.cpp:832
+#: updater.cpp:889
 # de: Das Paket kam unvollständig an
 msgid "the package arrived incomplete"
 msgstr "pakiet dotarł niekompletny"
 
-#: updater.cpp:847
+#: updater.cpp:904
 # de: GitHub nennt keine Prüfsumme für das Paket
 msgid "GitHub gives no checksum for the package"
 msgstr "GitHub nie podaje sumy kontrolnej pakietu"
 
-#: updater.cpp:854
+#: updater.cpp:911
 # de: Die Prüfsumme des Pakets stimmt nicht
 msgid "the package's checksum does not match"
 msgstr "suma kontrolna pakietu się nie zgadza"
 
-#: updater.cpp:865 updater.cpp:910
+#: updater.cpp:922 updater.cpp:967
 # de: Das Paket ist beschädigt
 msgid "the package is damaged"
 msgstr "pakiet jest uszkodzony"
 
-#: updater.cpp:973
+#: updater.cpp:1030
 # de: Die Dateien konnten nicht ersetzt werden
 msgid "the files could not be replaced"
 msgstr "nie udało się zastąpić plików"
 
-#: updater.cpp:1026
+#: updater.cpp:1060
 # de: Update auf Version {}
 msgid "Updating to version {}"
 msgstr "Aktualizacja do wersji {}"
 
-#: updater.cpp:1027
+#: updater.cpp:1061
 # de: Das Update wird geladen und installiert. Bitte warten.
 msgid "Downloading and installing the update. Please wait."
 msgstr "Pobieranie i instalowanie aktualizacji. Proszę czekać."
 
-#: updater.cpp:1049
+#: updater.cpp:1069
 # de: Das Update ist fehlgeschlagen
 msgid "The update failed"
 msgstr "Aktualizacja nie powiodła się"
 
-#: updater.cpp:1050
+#: updater.cpp:1070
 # de: Grund: {}. Das Spiel startet mit der bisherigen Version.
 msgid "Reason: {}. The game starts with the version it had."
 msgstr "Powód: {}. Gra uruchomi się z dotychczasową wersją."
 
-#: updater.cpp:1125
+#: updater.cpp:1145
 # de: Update auf Version {} installiert
 msgid "Updated to version {}"
 msgstr "Zaktualizowano do wersji {}"
 
-#: updater.cpp:1126
+#: updater.cpp:1146
 # de: Das Spiel startet jetzt neu.
 msgid "The game restarts now."
 msgstr "Gra uruchomi się teraz ponownie."
 
-#: updater.cpp:1251
+#: updater.cpp:1271
 # de: Mod aktualisiert auf Version {}
 msgid "Mod updated to version {}"
 msgstr "Mod zaktualizowany do wersji {}"
@@ -3274,7 +3279,7 @@ msgstr "Brak znaczników"
 msgid "Nothing in this group"
 msgstr "Nic w tej grupie"
 
-#: worldmap.cpp:867
+#: worldmap.cpp:866
 # de: {} Markierung | {} Markierungen
 msgid "{} marker"
 msgid_plural "{} markers"
@@ -3282,17 +3287,17 @@ msgstr[0] "{} znacznik"
 msgstr[1] "{} znaczniki"
 msgstr[2] "{} znaczników"
 
-#: worldmap.cpp:939
+#: worldmap.cpp:938
 # de: Erst eine Markierung wählen
 msgid "First choose a marker"
 msgstr "Najpierw wybierz znacznik"
 
-#: worldmap.cpp:1008
+#: worldmap.cpp:1007
 # de: Erst mit den Pfeilen eine Markierung wählen
 msgid "First choose a marker with the arrows"
 msgstr "Najpierw wybierz znacznik strzałkami"
 
-#: worldmap.cpp:1020
+#: worldmap.cpp:1019
 # de: Nicht anklickbar
 msgid "Not clickable"
 msgstr "Nie da się kliknąć"
