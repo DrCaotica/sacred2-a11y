@@ -25,7 +25,8 @@ git fetch --quiet origin
 $branch = git rev-parse --abbrev-ref HEAD
 if ((git rev-parse HEAD) -ne (git rev-parse "origin/$branch")) { Fail "HEAD is not the same as origin/$branch (push first)" }
 if (git tag --list $tag) { Fail "the tag $tag exists already" }
-$existing = gh release view $tag 2>$null
+# gh writes "release not found" to stderr, which PowerShell 5.1 would turn into an error here.
+cmd /c "gh release view $tag >nul 2>nul"
 if ($LASTEXITCODE -eq 0) { Fail "the release $tag exists already" }
 if (Get-Process sacred2 -ErrorAction SilentlyContinue) { Fail 'the game is running' }
 
