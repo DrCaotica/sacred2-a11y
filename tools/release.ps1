@@ -20,6 +20,8 @@ $notes = Join-Path $root "changes\$version.md"
 Write-Host "Version $version"
 
 if (-not (Test-Path $notes)) { Fail "changes\$version.md is missing" }
+# The player's instruction files never go into the repo (GitHub adds the sources to every release).
+if (git ls-files 'Anweisungen*') { Fail 'an instruction file (Anweisungen*) is in the repo' }
 if (git status --porcelain --untracked-files=no) { Fail 'the working tree has changes that are not committed' }
 git fetch --quiet origin
 $branch = git rev-parse --abbrev-ref HEAD

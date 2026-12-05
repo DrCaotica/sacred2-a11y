@@ -428,13 +428,13 @@ namespace
             {
                 Nearby::select(carrierRef);
                 const std::string where = Directions::place(carrierAt.x - v.hero.x, carrierAt.y - v.hero.y);
-                Speech::say(Lang::format(Lang::tr("Trägersklave da, {}. J öffnet die Spielertruhe", "Carrier slave here, {}. J opens the player chest"),
+                Speech::say(Lang::format(Lang::tr("Trägersklave da, {}. J öffnet die Spielertruhe", "Carrier Imp here, {}. J opens the player chest"),
                                 where),
                     false, "carrier");
             }
             else
             {
-                Speech::say(Lang::tr("Trägersklave fort", "Carrier slave gone"), false, "carrier");
+                Speech::say(Lang::tr("Trägersklave fort", "Carrier Imp gone"), false, "carrier");
             }
         }
     }

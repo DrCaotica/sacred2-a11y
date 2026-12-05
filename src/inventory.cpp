@@ -113,7 +113,7 @@ namespace
         Rml::ElementDocument* d = visibleDocument("trader_items");
         Rml::Element* n = d ? d->GetElementById("trader-name") : nullptr;
         const std::string t = n ? Rmlx::text(n) : std::string();
-        return t.empty() ? std::string(Lang::tr("Händler", "Trader")) : t;
+        return t.empty() ? std::string(Lang::tr("Händler", "Merchant")) : t;
     }
 
     std::string gridName(Area a)

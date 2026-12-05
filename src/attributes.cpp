@@ -568,8 +568,8 @@ namespace
         else if (const std::string id = el->GetId(); id.starts_with("enemy-"))
         {
             // The buttons of the enemy panel: the enemies met last, one after the other.
-            text = el->IsClassSet("arrow-right") ? Lang::tr("Nächster Gegner, Schaltfläche", "Next enemy, button")
-                                                 : Lang::tr("Voriger Gegner, Schaltfläche", "Previous enemy, button");
+            text = el->IsClassSet("arrow-right") ? Lang::tr("Nächster Gegner, Schaltfläche", "Next Opponent, button")
+                                                 : Lang::tr("Voriger Gegner, Schaltfläche", "Previous Opponent, button");
             if (const std::string name = textOf(doc(), "enemy-name"); !name.empty())
             {
                 text += Lang::format(Lang::tr(". Gezeigt: {}, Stufe {}", ". Shown: {}, level {}"), name, textOf(doc(), "enemy-level"));

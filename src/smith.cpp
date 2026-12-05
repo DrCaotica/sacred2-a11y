@@ -98,10 +98,10 @@ namespace
     std::string socketKind(Rml::Element* e)
     {
         const std::string cls = e->GetClassNames();
-        if (cls.find("rune-bronze") != std::string::npos) return Lang::tr("Bronze, für Runen und Schmiedekünste", "Bronze, for runes and forge arts");
-        if (cls.find("rune-silver") != std::string::npos) return Lang::tr("Silber, für Runen, Schmiedekünste und Ringe", "Silver, for runes, forge arts and rings");
-        if (cls.find("rune-gold") != std::string::npos) return Lang::tr("Gold, für Runen, Schmiedekünste, Ringe und Amulette", "Gold, for runes, forge arts, rings and amulets");
-        if (cls.find("rune-damage") != std::string::npos) return Lang::tr("Schadenskanal, nur für Trophäen, keine Schmiedekunst", "Damage channel, for trophies only, no forge art");
+        if (cls.find("rune-bronze") != std::string::npos) return Lang::tr("Bronze, für Runen und Schmiedekünste", "Bronze, for runes and blacksmith arts");
+        if (cls.find("rune-silver") != std::string::npos) return Lang::tr("Silber, für Runen, Schmiedekünste und Ringe", "Silver, for runes, blacksmith arts and rings");
+        if (cls.find("rune-gold") != std::string::npos) return Lang::tr("Gold, für Runen, Schmiedekünste, Ringe und Amulette", "Gold, for runes, blacksmith arts, rings and amulets");
+        if (cls.find("rune-damage") != std::string::npos) return Lang::tr("Schadenskanal, nur für Trophäen, keine Schmiedekunst", "Damage channel, for trophies only, no blacksmith art");
         return Lang::tr("unbekannte Art", "unknown kind");
     }
 
@@ -190,7 +190,7 @@ namespace
             }
             else if (!any)
             {
-                out.front().text += Lang::tr(". Kein Sockel dieses Gegenstands nimmt eine Schmiedekunst", ". None of this item's sockets takes a forge art");
+                out.front().text += Lang::tr(". Kein Sockel dieses Gegenstands nimmt eine Schmiedekunst", ". None of this item's sockets takes a blacksmith art");
             }
         }
         // The forge arts: the game writes name and values into their (hidden) tooltips when the window opens.
@@ -205,7 +205,7 @@ namespace
                     t.erase(at, 2);   // the text as the file has it, before the game put the values in
                 }
                 Rml::Element* icon = firstWithClass(b, "blacksmith-art-icon");
-                std::string text = Lang::format(Lang::tr("Schmiedekunst {}", "Forge art {}"), t);
+                std::string text = Lang::format(Lang::tr("Schmiedekunst {}", "Blacksmith art {}"), t);
                 if (!carried)
                 {
                     text += World::inputDevice() == 1 ? Lang::tr(", Kreuz nimmt sie auf, dann auf einen passenden Sockel legen", ", Cross takes it up, then put it on a socket that fits")
@@ -558,7 +558,7 @@ std::string Smith::carriedArtName()
                 }
             });
             const std::string n = name ? Util::squeeze(Rmlx::text(name, false)) : std::string();
-            return Lang::format(Lang::tr("Schmiedekunst {}", "Forge art {}"), n);
+            return Lang::format(Lang::tr("Schmiedekunst {}", "Blacksmith art {}"), n);
         }
     }
     return {};

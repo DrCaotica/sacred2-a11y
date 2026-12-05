@@ -763,7 +763,7 @@ std::string GameData::job(uint32_t creatureId)
     if (has("blacksmith")) return Lang::tr("Schmied", "blacksmith");
     if (has("goldsmith")) return Lang::tr("Goldschmied", "goldsmith");
     if (has("horsetrader") || has("unicorntrader")) return Lang::tr("Pferdehändler", "horse trader");
-    if (has("merchant") || has("_trader_")) return Lang::tr("Händler", "trader");
+    if (has("merchant") || has("_trader_")) return Lang::tr("Händler", "merchant");
     return {};
 }
 

@@ -17,3 +17,5 @@ __pycache__/
 Sacred2A11y-dump-*.txt
 tools/cam.txt
 research/
+# Instruction files of the player: never in the repo or a release
+Anweisungen*.txt

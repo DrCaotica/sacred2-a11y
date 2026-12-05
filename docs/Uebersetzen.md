@@ -26,8 +26,10 @@ Die Mod spricht Deutsch, Englisch, Französisch, Spanisch, Italienisch, Russisch
    `Lang::tr(row.de, row.en)`.
 6. **Kein `Lang::german()`** für Wörter und keine Paare `de[]`/`en[]`: alles über `tr`. Zahlen mit Nachkommastellen
    über `Lang::number(wert, stellen)` (Komma außer im Englischen).
-7. **Wörter des Spiels** (Gold, Kampfkunst, Seelenstein …): in `tr` so, wie das Spiel sie in der Sprache nennt;
-   die Übersetzer richten sich nach `locale\*\global.res`.
+7. **Namen immer wie im Spiel**, in jeder Sprache (Wunsch des Spielers): Gegenstände, Figuren, Fenster, Knöpfe,
+   Tränke, Klassen (Trägersklave = Carrier Imp, Logbuch = Logbook, Händler = Merchant …). Der englische Text in `tr`
+   und alle Übersetzungen nehmen das Wort aus `locale\*\global.res` (gleicher Schlüssel in allen Sprachen;
+   `tools/s2texts.py`), nie eine eigene Übersetzung.
 8. **Nie Spieltext mit eigenen Wörtern vergleichen** (z. B. `text == "Zurück"`): in Französisch heißt es anders.
    Stattdessen Element-IDs/Klassen oder den Text des Spiels über seinen global.res-Schlüssel (`GameData::text`).
 9. Nach Änderungen: `python -I tools/i18n.py update`, Kataloge übersetzen, `check` muss sauber sein.

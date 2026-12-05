@@ -85,7 +85,7 @@ std::string Bindings::spoken(const std::string& action)
     static const Name names[] = {
         {"binding_combatarts", L10N("Kampfkünste", "combat arts")},
         {"binding_inventory", L10N("Inventar", "inventory")},
-        {"binding_logbook", L10N("Logbuch", "log book")},
+        {"binding_logbook", L10N("Logbuch", "logbook")},
         {"binding_worldmap", L10N("Weltkarte", "world map")},
         {"binding_attributes", L10N("Charakterwerte", "attributes")},
         {"binding_minimap0", L10N("Minikarte", "minimap")},

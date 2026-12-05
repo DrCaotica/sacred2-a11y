@@ -245,7 +245,7 @@ namespace
             {"jewels-tab", L10N("Edelsteine und Runen", "Gems and runes")},
             {"mounts-button", L10N("Reittiere", "Mounts")},
             {"statistics-button", L10N("Statistik", "Statistics")},
-            {"smithy-button", L10N("Schmieden", "Smithing")},
+            {"smithy-button", L10N("Schmieden", "Forging")},
             {"scrap-button", L10N("Zerlegen", "Scrap")},
             {"normal-mount-icon", L10N("Reittier", "Mount")},
             // Combat arts
@@ -292,11 +292,11 @@ namespace
             {"ingame_Inventory", L10N("Inventar", "Inventory")},
             {"ingame_Attributes", L10N("Charakterwerte", "Attributes")},
             {"ingame_CombatArts", L10N("Kampfkünste", "Combat arts")},
-            {"ingame_Logbook", L10N("Logbuch", "Log book")},
+            {"ingame_Logbook", L10N("Logbuch", "Logbook")},
             {"ingame_WorldMap", L10N("Weltkarte", "World map")},
             {"ingame_PlayerChest", L10N("Spielertruhe", "Player chest")},
-            {"trader_items", L10N("Händler", "Trader")},
-            {"trader_Topbar", L10N("Händler", "Trader")},
+            {"trader_items", L10N("Händler", "Merchant")},
+            {"trader_Topbar", L10N("Händler", "Merchant")},
             {"trader_blacksmith", L10N("Schmied", "Blacksmith")},
             {"trader_combomaster", L10N("Runentausch", "Rune exchange")},
             {"trader_horsetrader", L10N("Pferdehändler", "Horse trader")},
@@ -428,7 +428,7 @@ namespace
             if (e->GetId() == "imp-skin-tone-section")
             {
                 // The game writes only "Kistenträger" here; in the world it is the "Trägersklave" (he carries the player chest).
-                return Lang::tr("Hautfarbe des Trägersklaven", "Skin colour of the carrier slave");
+                return Lang::tr("Hautfarbe des Trägersklaven", "Skin colour of the Carrier Imp");
             }
             if (item.value)
             {

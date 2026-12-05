@@ -68,7 +68,7 @@ namespace
         {"area", Quests, L10N("Questgebiet", "quest area")},
         {"item", Quests, L10N("Questgegenstand", "quest item")},
         {"beacon", Quests, L10N("Markierung", "beacon")},
-        {"trader", People, L10N("Händler", "trader")},
+        {"trader", People, L10N("Händler", "merchant")},
         {"blacksmith", People, L10N("Schmied", "blacksmith")},
         {"priest", People, L10N("Priester", "priest")},
         {"combomaster", People, L10N("Kombomeister", "combo master")},
@@ -100,7 +100,7 @@ namespace
         {
         case All: return Lang::tr("Alles", "Everything");
         case Quests: return Lang::tr("Quests", "Quests");
-        case People: return Lang::tr("Händler und Lehrer", "Traders and teachers");
+        case People: return Lang::tr("Händler und Lehrer", "Merchants and teachers");
         case Travel: return Lang::tr("Reisen", "Travel");
         case Enemies: return Lang::tr("Gegner", "Enemies");
         case Party: return Lang::tr("Gruppe", "Party");

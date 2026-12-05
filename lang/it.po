@@ -130,12 +130,12 @@ msgstr "Abilità"
 
 #: attributes.cpp:571
 # de: Nächster Gegner, Schaltfläche
-msgid "Next enemy, button"
+msgid "Next Opponent, button"
 msgstr "Nemico successivo, pulsante"
 
 #: attributes.cpp:572
 # de: Voriger Gegner, Schaltfläche
-msgid "Previous enemy, button"
+msgid "Previous Opponent, button"
 msgstr "Nemico precedente, pulsante"
 
 #: attributes.cpp:575
@@ -180,7 +180,7 @@ msgstr "inventario"
 
 #: bindings.cpp:88
 # de: Logbuch
-msgid "log book"
+msgid "logbook"
 msgstr "registro missioni"
 
 #: bindings.cpp:89
@@ -963,7 +963,7 @@ msgstr "commerciante di cavalli"
 
 #: gamedata.cpp:766 worldmap.cpp:71
 # de: Händler
-msgid "trader"
+msgid "merchant"
 msgstr "mercante"
 
 #: guide.cpp:212
@@ -1217,7 +1217,7 @@ msgstr "{}: uscito"
 
 #: inventory.cpp:116 menu.cpp:298 menu.cpp:299
 # de: Händler
-msgid "Trader"
+msgid "Merchant"
 msgstr "Mercante"
 
 #: inventory.cpp:124 inventory.cpp:1202
@@ -1824,7 +1824,7 @@ msgstr "Cavalcature"
 
 #: menu.cpp:248
 # de: Schmieden
-msgid "Smithing"
+msgid "Forging"
 msgstr "Forgiatura"
 
 #: menu.cpp:249
@@ -1935,7 +1935,7 @@ msgstr "Arti di combattimento"
 
 #: menu.cpp:295
 # de: Logbuch
-msgid "Log book"
+msgid "Logbook"
 msgstr "Registro missioni"
 
 #: menu.cpp:296
@@ -1945,7 +1945,7 @@ msgstr "Mappa del mondo"
 
 #: menu.cpp:431
 # de: Hautfarbe des Trägersklaven
-msgid "Skin colour of the carrier slave"
+msgid "Skin colour of the Carrier Imp"
 msgstr "Colore della pelle della creatura da soma"
 
 #: menu.cpp:466 timers.cpp:263
@@ -2323,17 +2323,17 @@ msgstr "Pozione guaritrice"
 
 #: potions.cpp:44 potions.cpp:45 potions.cpp:46
 # de: Trank des Mentors
-msgid "Mentor potion"
+msgid "Potion of the Mentor"
 msgstr "Pozione del mentore"
 
 #: potions.cpp:47 potions.cpp:48 potions.cpp:49
 # de: Sog der Hölle
-msgid "Potion of undead death"
+msgid "Potion of Undead Death"
 msgstr "Pozione della morte non-morta"
 
 #: potions.cpp:50 potions.cpp:51 potions.cpp:52
 # de: Elixier der Genesung
-msgid "Potion of recovery"
+msgid "Recovery Elixir"
 msgstr "Elisir di recupero"
 
 #: potions.cpp:53 potions.cpp:54 potions.cpp:55
@@ -2412,22 +2412,22 @@ msgstr "Regione: {}"
 
 #: smith.cpp:101
 # de: Bronze, für Runen und Schmiedekünste
-msgid "Bronze, for runes and forge arts"
+msgid "Bronze, for runes and blacksmith arts"
 msgstr "Bronzo, per rune e arti fabbro"
 
 #: smith.cpp:102
 # de: Silber, für Runen, Schmiedekünste und Ringe
-msgid "Silver, for runes, forge arts and rings"
+msgid "Silver, for runes, blacksmith arts and rings"
 msgstr "Argento, per rune, arti fabbro e anelli"
 
 #: smith.cpp:103
 # de: Gold, für Runen, Schmiedekünste, Ringe und Amulette
-msgid "Gold, for runes, forge arts, rings and amulets"
+msgid "Gold, for runes, blacksmith arts, rings and amulets"
 msgstr "Oro, per rune, arti fabbro, anelli e amuleti"
 
 #: smith.cpp:104
 # de: Schadenskanal, nur für Trophäen, keine Schmiedekunst
-msgid "Damage channel, for trophies only, no forge art"
+msgid "Damage channel, for trophies only, no blacksmith art"
 msgstr "Tipo di danno, solo per trofei, nessuna arte fabbro"
 
 #: smith.cpp:105
@@ -2492,12 +2492,12 @@ msgstr ". Questo oggetto non ha incavi"
 
 #: smith.cpp:193
 # de: . Kein Sockel dieses Gegenstands nimmt eine Schmiedekunst
-msgid ". None of this item's sockets takes a forge art"
+msgid ". None of this item's sockets takes a blacksmith art"
 msgstr ". Nessun incavo di questo oggetto accetta un'arte fabbro"
 
 #: smith.cpp:208 smith.cpp:561
 # de: Schmiedekunst {}
-msgid "Forge art {}"
+msgid "Blacksmith art {}"
 msgstr "Arte fabbro {}"
 
 #: smith.cpp:211
@@ -2956,7 +2956,7 @@ msgstr "Aggiornamento alla versione {} installato"
 msgid "The game restarts now."
 msgstr "Il gioco ora si riavvia."
 
-#: updater.cpp:1235
+#: updater.cpp:1251
 # de: Mod aktualisiert auf Version {}
 msgid "Mod updated to version {}"
 msgstr "Mod aggiornata alla versione {}"
@@ -3178,7 +3178,7 @@ msgstr "cadavere"
 
 #: worldmap.cpp:103
 # de: Händler und Lehrer
-msgid "Traders and teachers"
+msgid "Merchants and teachers"
 msgstr "Mercanti e insegnanti"
 
 #: worldmap.cpp:104
@@ -3270,12 +3270,12 @@ msgstr "Raccolto: {}"
 
 #: worldsounds.cpp:431
 # de: Trägersklave da, {}. J öffnet die Spielertruhe
-msgid "Carrier slave here, {}. J opens the player chest"
+msgid "Carrier Imp here, {}. J opens the player chest"
 msgstr "Creatura da soma qui, {}. J apre il baule giocatore"
 
 #: worldsounds.cpp:437
 # de: Trägersklave fort
-msgid "Carrier slave gone"
+msgid "Carrier Imp gone"
 msgstr "Creatura da soma andata via"
 
 #: worldsounds.cpp:454
