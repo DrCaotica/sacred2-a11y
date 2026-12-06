@@ -73,6 +73,25 @@ Charaktererstellung: Bei den Göttern wählt der Cursor den Gott gleich aus, dan
 Anpassung sagt die Mod zu den Zahlen des Spiels einen Farbnamen (Haar, Haut, Trägersklave = der Kobold, der die Spielertruhe
 trägt) und beschreibt die Frisuren (Seraphim, Dryadin, Hochelfe; die anderen Klassen haben keine).
 
+## Menü Barrierefreiheit (Klänge der Mod)
+
+In den Optionen des Spiels (Hauptmenü → Optionen und im Spiel Escape → Optionen) steht unter Grafik, Gameplay, Sound
+und Steuerung ein fünfter Punkt **„Barrierefreiheit“**. Mit Tab zu den Kategorien wechseln, „Barrierefreiheit“
+wählen und Enter drücken; die Mod springt dann gleich auf die erste Zeile. Dort stellt man alle Klänge der Mod ein:
+
+- **Alle Klänge der Mod:** an / aus (alle zusammen; die Einzelschalter bleiben dabei erhalten).
+- **Gesamtlautstärke der Mod:** 0 bis 100 % in Zehnerschritten; zur Probe klingt der Ankunfts-Akkord.
+- Für **jeden Klang** zwei Zeilen: „Truhen und Behälter: an“ und „Truhen und Behälter, Lautstärke: 100 %“
+  (0 bis 200 %). Die Klänge sind in Gruppen geordnet: Gegner, Figuren und Orte, Gegenstände am Boden, Führung, Kampf.
+
+Pfeil links / rechts ändert den Wert, beim Lautstärke-Ändern und Einschalten ist der Klang gleich zu hören. Das
+**Glossar** steckt in den Zeilen: Auf der An/Aus-Zeile eines Klangs sagt die Mod, was er bedeutet, und **Enter**
+(auf beiden Zeilen) spielt ihn einmal vor, auch wenn er ausgeschaltet ist. Die Einstellungen gelten sofort und
+stehen in der ini (`[A11y.Volumes]`); „Änderungen übernehmen“ ist dafür nicht nötig. Der Leitton und der
+Ankunfts-Akkord folgen jetzt ebenfalls der Gesamtlautstärke (bei 80 % klingen sie wie bisher). **V** schaltet die
+Wände wie bisher und ist derselbe Schalter wie „Wände“ im Menü. **Umschalt+V** schaltet weiterhin alle Klänge der
+Umgebung vorübergehend ab (bis zum Neustart).
+
 ## In der Spielwelt: Umgebung
 
 Das Spiel: W/S laufen vor/zurück in Blickrichtung, U/O seitwärts, A/D drehen die Kamera. Die Mod nennt Richtungen
@@ -283,8 +302,8 @@ Neustart des Spiels. Mit einer echten Raumklang-Anlage konnte das noch nicht ang
 Die Klang-Dateien der Objekte (Figuren, Türen, Gegenstände, Gold, Tränke, Seelensteine) sind unterschiedlich
 laut aufgenommen; die Mod hebt sie beim Laden auf einen gemeinsamen Pegel an (Einzelklänge so laut wie `Enemy.wav`,
 Dauerklänge etwas darunter). Ausgenommen sind auf Wunsch `Chest.wav` und `NPC-Quest.wav`: Sie klingen in ihrer
-ursprünglichen Lautstärke. Mit `[Sound] ObjectVolume` (0 bis 200, Standard 100) stellt man alle Objekt-Klänge
-zusammen lauter oder leiser; Gegner-, Wegführungs- und Wandklänge bleiben davon unberührt.
+ursprünglichen Lautstärke. Lauter oder leiser stellt man jeden Klang einzeln im Menü „Barrierefreiheit“ (siehe
+oben).
 
 Beim Aufheben sagt die Mod, was es war („Aufgehoben: Wurfsterne“). **Umschalt+V** schaltet alle diese Klänge ein und
 aus (`[Sound] WorldSounds`).
@@ -894,11 +913,14 @@ nur durch die, die es für anwählbar hält.
 - `[Speech] Language` = auto | de | en | fr | es | it | ru | pl | hu
 - `[Menu] SpeakHover` = 1: auch sagen, worauf die Maus zeigt
 - `[World] Directions` = compass (Himmelsrichtungen, Standard) | camera (vorn, links, hinten …)
-- `[World] WallSounds` = 1 | 0: Wände hörbar (V schaltet um); `[World] WallVolume` = 0–100 (Standard 60)
+- `[World] WallSounds` = 1 | 0, `[World] WallVolume` = 0–100 (Standard 60): Startwerte der Wände, bis das Menü
+  „Barrierefreiheit“ eigene hat
 - `[World] ExploreGuide` = 1 | 0: Erkundung von Höhlen beim Start an (Umschalt+G bzw. R3 + Steuerkreuz links schaltet um)
-- `[Sound] Volume` = 0–100: alle Klänge der Mod (Standard 80)
+- `[A11y.Volumes]`: schreibt das Menü „Barrierefreiheit“ (`Master`, `All`, je Klang z. B. `Container=100` und
+  `Container.On=1`)
+- `[Sound] Volume` = 0–100 (Standard 80): Startwert der Gesamtlautstärke, bis das Menü eine eigene hat
 - `[Sound] WorldSounds` = 1 | 0: Figuren, Gegner, Truhen, Gegenstände hörbar (Umschalt+V schaltet um)
-- `[Sound] ObjectVolume` = 0 bis 200 (Standard 100): Lautstärke aller Objekt-Klänge zusammen
+- `[Sound] ObjectVolume` = 0 bis 200 (Standard 100): Startwert für die Lautstärke der Objekt-Klänge
 - `[Update] Check` = 1 | 0: beim Start nach einer neuen Version der Mod fragen
 - `[Debug] Log` = 0 | 1 | 2 (2 = ausführlich)
 

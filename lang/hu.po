@@ -1,12 +1,12 @@
 # Sacred2A11y: the mod's texts in "hu". Key: the English text (msgid); "# de:" is the German.
 # Placeholders like {} or {0} must stay. Made by tools/i18n.py update; translations are kept.
 
-#: a11y.cpp:70
+#: a11y.cpp:71
 # de: Dump geschrieben
 msgid "Dump written"
 msgstr "Kiírás elkészült"
 
-#: a11y.cpp:175
+#: a11y.cpp:177
 # de: Sacred 2 Barrierefreiheit geladen
 msgid "Sacred 2 accessibility loaded"
 msgstr "Sacred 2 akadálymentesítés betöltve"
@@ -36,7 +36,7 @@ msgstr "Magic"
 msgid "Poison"
 msgstr "Poison"
 
-#: attributes.cpp:118 attributes.cpp:477 menu.cpp:293
+#: attributes.cpp:118 attributes.cpp:477 menu.cpp:294
 # de: Attribute
 # de: Charakterwerte
 msgid "Attributes"
@@ -57,7 +57,7 @@ msgstr "Damage és Armor"
 msgid "Damage"
 msgstr "Damage"
 
-#: attributes.cpp:148 menu.cpp:243
+#: attributes.cpp:148 menu.cpp:244
 # de: Rüstung
 msgid "Armour"
 msgstr "Armor"
@@ -73,7 +73,7 @@ msgstr "Character Statistics"
 msgid "level {}"
 msgstr "szint {}"
 
-#: attributes.cpp:196 menu.cpp:470
+#: attributes.cpp:196 menu.cpp:471
 # de: Schaden {}
 msgid "Damage {}"
 msgstr "Damage {}"
@@ -143,7 +143,7 @@ msgstr "Previous Opponent, gomb"
 msgid ". Shown: {}, level {}"
 msgstr ". Látható: {}, szint {}"
 
-#: attributes.cpp:680 menu.cpp:893
+#: attributes.cpp:680 menu.cpp:899
 # de: Stufe {}
 msgid "Level {}"
 msgstr "Level {}"
@@ -238,7 +238,7 @@ msgstr "{}: a házban van, előbb menj be"
 msgid "{} is outside, leave the house first"
 msgstr "{}: kint van, előbb menj ki a házból"
 
-#: clicks.cpp:294 clicks.cpp:420 nearby.cpp:117 prompt.cpp:68
+#: clicks.cpp:294 clicks.cpp:420 modmenu.cpp:50 nearby.cpp:117
 # de: Gegner
 msgid "Enemy"
 msgstr "Ellenfél"
@@ -248,7 +248,7 @@ msgstr "Ellenfél"
 msgid "{}: too far away, or no way there"
 msgstr "{}: túl messze van, vagy nincs oda út"
 
-#: clicks.cpp:481 guide.cpp:337
+#: clicks.cpp:481 guide.cpp:338
 # de: Kein Ziel
 msgid "No target"
 msgstr "Nincs cél"
@@ -666,7 +666,7 @@ msgstr "nyíl vissza, Kereszt az előzőt választja"
 msgid "arrow on, Cross chooses the next one"
 msgstr "nyíl tovább, Kereszt a következőt választja"
 
-#: combomaster.cpp:462 combomaster.cpp:519 inventory.cpp:1414 menu.cpp:301
+#: combomaster.cpp:462 combomaster.cpp:519 inventory.cpp:1414 menu.cpp:302
 # de: Runentausch
 msgid "Rune exchange"
 msgstr "Rune Exchange"
@@ -966,106 +966,106 @@ msgstr "Horse Trader"
 msgid "merchant"
 msgstr "Merchant"
 
-#: guide.cpp:224
+#: guide.cpp:225
 # de: Das Ziel liegt auf einer anderen Ebene, die Mod kennt keinen Durchgang dorthin
 msgid "The target is on another level, the mod knows no passage to it"
 msgstr "A cél egy másik szinten van, a mod nem ismer oda vezető átjárót"
 
-#: guide.cpp:233
+#: guide.cpp:234
 # de: Das Ziel liegt unter der Erde. Zuerst zum Eingang: {}, dort hineingehen
 msgid "The target is underground. First to the way in: {}, walk into it"
 msgstr "A cél a föld alatt van. Előbb a bejárathoz: {}, ott menj be"
 
-#: guide.cpp:235
+#: guide.cpp:236
 # de: Das Ziel liegt auf einer anderen Ebene. Zuerst zum Ausgang: {}, dort hinausgehen
 msgid "The target is on another level. First to the way out: {}, walk out there"
 msgstr "A cél egy másik szinten van. Előbb a kijárathoz: {}, ott menj ki"
 
-#: guide.cpp:324 nearby.cpp:219
+#: guide.cpp:325 nearby.cpp:219
 # de: {} Meter höher | {} Meter höher
 msgid "{} metre higher"
 msgid_plural "{} metres higher"
 msgstr[0] "{} méterrel feljebb"
 msgstr[1] "{} méterrel feljebb"
 
-#: guide.cpp:325 nearby.cpp:220
+#: guide.cpp:326 nearby.cpp:220
 # de: {} Meter tiefer | {} Meter tiefer
 msgid "{} metre lower"
 msgid_plural "{} metres lower"
 msgstr[0] "{} méterrel lejjebb"
 msgstr[1] "{} méterrel lejjebb"
 
-#: guide.cpp:345
+#: guide.cpp:346
 # de: Ziel: {}, {}
 msgid "Target: {}, {}"
 msgstr "Cél: {}, {}"
 
-#: guide.cpp:350
+#: guide.cpp:351
 # de: unter der Erde. Eingang: {}
 msgid "underground. Way in: {}"
 msgstr "a föld alatt. Bejárat: {}"
 
-#: guide.cpp:351
+#: guide.cpp:352
 # de: auf einer anderen Ebene. Ausgang: {}
 msgid "on another level. Way out: {}"
 msgstr "egy másik szinten. Kijárat: {}"
 
-#: guide.cpp:356
+#: guide.cpp:357
 # de: , auf einer anderen Ebene, kein Durchgang bekannt
 msgid ", on another level, no passage known"
 msgstr ", egy másik szinten, nincs ismert átjáró"
 
-#: guide.cpp:366
+#: guide.cpp:367
 # de: Weg {}, zuerst {}
 msgid "way {}, first {}"
 msgstr "út {}, először {}"
 
-#: guide.cpp:371
+#: guide.cpp:372
 # de: , nicht ganz erreichbar
 msgid ", cannot be reached quite"
 msgstr ", nem egészen érhető el"
 
-#: guide.cpp:376
+#: guide.cpp:377
 # de: , kein Weg bekannt
 msgid ", no known way"
 msgstr ", nincs ismert út"
 
-#: guide.cpp:408
+#: guide.cpp:409
 # de: Ziel gesetzt: {}
 msgid "Target set: {}"
 msgstr "Cél beállítva: {}"
 
-#: guide.cpp:446
+#: guide.cpp:447
 # de: Ziel gelöscht
 msgid "Target cleared"
 msgstr "Cél törölve"
 
-#: guide.cpp:673
+#: guide.cpp:674
 # de: Das Ziel liegt weiter oben, der Weg führt hinauf: {}, zuerst {}
 msgid "The target is higher up, the way leads up: {}, first {}"
 msgstr "A cél feljebb van, az út felfelé vezet: {}, először {}"
 
-#: guide.cpp:675
+#: guide.cpp:676
 # de: Das Ziel liegt weiter unten, der Weg führt hinunter: {}, zuerst {}
 msgid "The target is lower down, the way leads down: {}, first {}"
 msgstr "A cél lejjebb van, az út lefelé vezet: {}, először {}"
 
-#: guide.cpp:697
+#: guide.cpp:698
 # de: Das Ziel liegt weiter oben, die Mod kennt keinen Weg hinauf
 msgid "The target is higher up, the mod knows no way up"
 msgstr "A cél feljebb van, a mod nem ismer felfelé vezető utat"
 
-#: guide.cpp:698
+#: guide.cpp:699
 # de: Das Ziel liegt weiter unten, die Mod kennt keinen Weg hinunter
 msgid "The target is lower down, the mod knows no way down"
 msgstr "A cél lejjebb van, a mod nem ismer lefelé vezető utat"
 
-#: guide.cpp:730
+#: guide.cpp:731
 # de: Angekommen: {}
 msgid "Arrived: {}"
 msgstr "Megérkeztél: {}"
 
-#: guide.cpp:741
+#: guide.cpp:742
 # de: Näher geht es nicht: {}, {}
 msgid "As near as it gets: {}, {}"
 msgstr "Ennél közelebb nem lehet: {}, {}"
@@ -1170,7 +1170,7 @@ msgstr "Horse Trader. Az iránygombok a nyilakhoz, a Buy gombhoz és a bezárás
 msgid "Horse trader. Left and Right change the mount, Down: buy and close, Tab to the backpack"
 msgstr "Horse Trader. Mount váltása: bal és jobb nyíl; le nyíl: Buy és bezárás, Tab a hátizsákhoz"
 
-#: horsetrader.cpp:403 inventory.cpp:1404 menu.cpp:302
+#: horsetrader.cpp:403 inventory.cpp:1404 menu.cpp:303
 # de: Pferdehändler
 msgid "Horse trader"
 msgstr "Horse Trader"
@@ -1215,7 +1215,7 @@ msgstr "Belépés: {}"
 msgid "{} left"
 msgstr "Kilépés: {}"
 
-#: inventory.cpp:116 menu.cpp:298 menu.cpp:299
+#: inventory.cpp:116 menu.cpp:299 menu.cpp:300
 # de: Händler
 msgid "Merchant"
 msgstr "Merchant"
@@ -1230,7 +1230,7 @@ msgstr "Hátizsák"
 msgid "{}, goods"
 msgstr "{}, áru"
 
-#: inventory.cpp:130 inventory.cpp:1208 menu.cpp:297 worldsounds.cpp:561
+#: inventory.cpp:130 inventory.cpp:1208 menu.cpp:298 worldsounds.cpp:561
 # de: Spielertruhe
 msgid "Player chest"
 msgstr "Player Chest"
@@ -1377,7 +1377,7 @@ msgstr ", aktív"
 msgid "Relic set {}"
 msgstr "Ereklyekészlet {}"
 
-#: inventory.cpp:741 inventory.cpp:1624 menu.cpp:697
+#: inventory.cpp:741 inventory.cpp:1624 menu.cpp:698
 # de: Schaltfläche
 msgid "button"
 msgstr "gomb"
@@ -1454,7 +1454,7 @@ msgstr "Felszerelve: {}, {}"
 msgid "now {}"
 msgstr "most: {}"
 
-#: inventory.cpp:1414 menu.cpp:300 smith.cpp:584 smith.cpp:639
+#: inventory.cpp:1414 menu.cpp:301 smith.cpp:584 smith.cpp:639
 # de: Schmied
 msgid "Blacksmith"
 msgstr "Blacksmith"
@@ -1551,17 +1551,17 @@ msgstr "Innen nem lehet visszatenni, tedd le magad"
 msgid ", no comparison for equipped items"
 msgstr ", a felszerelt tárgyakhoz nincs összehasonlítás"
 
-#: logbook.cpp:83 menu.cpp:257 worldmap.cpp:102
+#: logbook.cpp:83 menu.cpp:258 worldmap.cpp:102
 # de: Quests
 msgid "Quests"
 msgstr "Quests"
 
-#: logbook.cpp:84 menu.cpp:258
+#: logbook.cpp:84 menu.cpp:259
 # de: Bücher
 msgid "Books"
 msgstr "Books"
 
-#: logbook.cpp:85 menu.cpp:247 menu.cpp:259
+#: logbook.cpp:85 menu.cpp:248 menu.cpp:260
 # de: Statistik
 msgid "Statistics"
 msgstr "Statisztika"
@@ -1727,434 +1727,434 @@ msgstr[1] "{} Quests"
 msgid ". D-pad right: to the quests"
 msgstr ". Jobb iránygomb: Quests"
 
-#: menu.cpp:226
+#: menu.cpp:227
 # de: Seraphim
 msgid "Seraphim"
 msgstr "Seraphim"
 
-#: menu.cpp:227
+#: menu.cpp:228
 # de: Dryadin
 msgid "Dryad"
 msgstr "Drüád"
 
-#: menu.cpp:228
+#: menu.cpp:229
 # de: Schattenkrieger
 msgid "Shadow Warrior"
 msgstr "Shadow Warrior"
 
-#: menu.cpp:229
+#: menu.cpp:230
 # de: Inquisitor
 msgid "Inquisitor"
 msgstr "Inquisitor"
 
-#: menu.cpp:230
+#: menu.cpp:231
 # de: Hochelfe
 msgid "High Elf"
 msgstr "High Elf"
 
-#: menu.cpp:231
+#: menu.cpp:232
 # de: Tempelwächter
 msgid "Temple Guardian"
 msgstr "Temple Guardian"
 
-#: menu.cpp:232
+#: menu.cpp:233
 # de: Drachenmagier
 msgid "Dragon Mage"
 msgstr "Dragon Mage"
 
-#: menu.cpp:233
+#: menu.cpp:234
 # de: Lumen
 msgid "Lumen"
 msgstr "Lumen"
 
-#: menu.cpp:234
+#: menu.cpp:235
 # de: Kybele
 msgid "Kybele"
 msgstr "Kybele"
 
-#: menu.cpp:235
+#: menu.cpp:236
 # de: Forens
 msgid "Forens"
 msgstr "Forens"
 
-#: menu.cpp:236
+#: menu.cpp:237
 # de: Testa
 msgid "Testa"
 msgstr "Testa"
 
-#: menu.cpp:237
+#: menu.cpp:238
 # de: Kuan
 msgid "Kuan"
 msgstr "Kuan"
 
-#: menu.cpp:238
+#: menu.cpp:239
 # de: Ker
 msgid "Ker"
 msgstr "Ker"
 
-#: menu.cpp:239
+#: menu.cpp:240
 # de: Name
 msgid "Name"
 msgstr "Name"
 
-#: menu.cpp:241
+#: menu.cpp:242
 # de: Alle Gegenstände
 msgid "All items"
 msgstr "Minden tárgy"
 
-#: menu.cpp:242
+#: menu.cpp:243
 # de: Waffen
 msgid "Weapons"
 msgstr "Weapons"
 
-#: menu.cpp:244
+#: menu.cpp:245
 # de: Verbrauchsgüter
 msgid "Consumables"
 msgstr "Fogyóeszközök"
 
-#: menu.cpp:245
+#: menu.cpp:246
 # de: Edelsteine und Runen
 msgid "Gems and runes"
 msgstr "Drágakövek és rúnák"
 
-#: menu.cpp:246
+#: menu.cpp:247
 # de: Reittiere
 msgid "Mounts"
 msgstr "Mounts"
 
-#: menu.cpp:248
+#: menu.cpp:249
 # de: Schmieden
 msgid "Forging"
 msgstr "Forging"
 
-#: menu.cpp:249
+#: menu.cpp:250
 # de: Zerlegen
 msgid "Scrap"
 msgstr "Szétszedés"
 
-#: menu.cpp:250 menu.cpp:410
+#: menu.cpp:251 menu.cpp:411
 # de: Reittier
 msgid "Mount"
 msgstr "Mount"
 
-#: menu.cpp:252
+#: menu.cpp:253
 # de: Kombo 1
 msgid "Combo 1"
 msgstr "Kombó 1"
 
-#: menu.cpp:253
+#: menu.cpp:254
 # de: Kombo 2
 msgid "Combo 2"
 msgstr "Kombó 2"
 
-#: menu.cpp:254
+#: menu.cpp:255
 # de: Kombo 3
 msgid "Combo 3"
 msgstr "Kombó 3"
 
-#: menu.cpp:255
+#: menu.cpp:256
 # de: Kombo 4
 msgid "Combo 4"
 msgstr "Kombó 4"
 
-#: menu.cpp:260
+#: menu.cpp:261
 # de: Besonderes Reittier
 msgid "Special mount"
 msgstr "Különleges Mount"
 
-#: menu.cpp:262
+#: menu.cpp:263
 # de: Voriges Reittier
 msgid "Previous mount"
 msgstr "Előző Mount"
 
-#: menu.cpp:263
+#: menu.cpp:264
 # de: Nächstes Reittier
 msgid "Next mount"
 msgstr "Következő Mount"
 
-#: menu.cpp:279
+#: menu.cpp:280
 # de: Hauptmenü
 msgid "Main menu"
 msgstr "Főmenü"
 
-#: menu.cpp:280
+#: menu.cpp:281
 # de: Charakterauswahl
 msgid "Character selection"
 msgstr "Karakterválasztás"
 
-#: menu.cpp:281
+#: menu.cpp:282
 # de: Neuer Charakter
 msgid "New character"
 msgstr "New Character"
 
-#: menu.cpp:282 menu.cpp:283 menu.cpp:291 tooltip.cpp:58
+#: menu.cpp:283 menu.cpp:284 menu.cpp:292 tooltip.cpp:58
 # de: Optionen
 # de: Options
 msgid "Options"
 msgstr "Options"
 
-#: menu.cpp:284
+#: menu.cpp:285
 # de: Mitwirkende
 msgid "Credits"
 msgstr "Credits"
 
-#: menu.cpp:285
+#: menu.cpp:286
 # de: Videos
 msgid "Videos"
 msgstr "Videos"
 
-#: menu.cpp:286
+#: menu.cpp:287
 # de: Profil
 msgid "Profile"
 msgstr "Profile"
 
-#: menu.cpp:287 menu.cpp:288
+#: menu.cpp:288 menu.cpp:289
 # de: Spielmenü
 msgid "Game menu"
 msgstr "Játékmenü"
 
-#: menu.cpp:289
+#: menu.cpp:290
 # de: Meldung
 msgid "Message"
 msgstr "Üzenet"
 
-#: menu.cpp:290 nearby.cpp:192 prompt.cpp:248 prompt.cpp:297
+#: menu.cpp:291 nearby.cpp:192 prompt.cpp:248 prompt.cpp:297
 # de: Quest
 msgid "Quest"
 msgstr "Quest"
 
-#: menu.cpp:292
+#: menu.cpp:293
 # de: Inventar
 msgid "Inventory"
 msgstr "Inventory"
 
-#: menu.cpp:294
+#: menu.cpp:295
 # de: Kampfkünste
 msgid "Combat arts"
 msgstr "Combat Arts"
 
-#: menu.cpp:295
+#: menu.cpp:296
 # de: Logbuch
 msgid "Logbook"
 msgstr "Logbook"
 
-#: menu.cpp:296
+#: menu.cpp:297
 # de: Weltkarte
 msgid "World map"
 msgstr "World Map"
 
-#: menu.cpp:431
+#: menu.cpp:432
 # de: Hautfarbe des Trägersklaven
 msgid "Skin colour of the Carrier Imp"
 msgstr "Skin Color, Carrier Imp"
 
-#: menu.cpp:466 timers.cpp:276
+#: menu.cpp:467 timers.cpp:276
 # de: Leben {}
 # de: Gesundheit {}
 msgid "Health {}"
 msgstr "Életerő {}"
 
-#: menu.cpp:474
+#: menu.cpp:475
 # de: Rüstung {}
 msgid "Armor {}"
 msgstr "Armor {}"
 
-#: menu.cpp:537
+#: menu.cpp:538
 # de: kurz und zerzaust, Strähnen fallen ins Gesicht
 msgid "short and tousled, strands falling into the face"
 msgstr "rövid és kócos, a tincsek az arcba hullanak"
 
-#: menu.cpp:538
+#: menu.cpp:539
 # de: zwei hohe Zöpfe
 msgid "two high pigtails"
 msgstr "két magas copf"
 
-#: menu.cpp:539
+#: menu.cpp:540
 # de: lang und offen, glatt bis auf die Schultern
 msgid "long and loose, straight to the shoulders"
 msgstr "hosszú és kiengedett, egyenesen a vállig"
 
-#: menu.cpp:540
+#: menu.cpp:541
 # de: kurz, eng nach hinten gekämmt
 msgid "short, combed back tightly"
 msgstr "rövid, szorosan hátrafésülve"
 
-#: menu.cpp:541
+#: menu.cpp:542
 # de: nach hinten gekämmt, lange Strähnen seitlich bis zum Hals
 msgid "combed back, long strands at the sides down to the neck"
 msgstr "hátrafésülve, oldalt hosszú tincsek a nyakig"
 
-#: menu.cpp:542
+#: menu.cpp:543
 # de: Mittelscheitel, kinnlange Strähnen an beiden Seiten
 msgid "centre parting, chin-length strands on both sides"
 msgstr "középen elválasztva, mindkét oldalon állig érő tincsek"
 
-#: menu.cpp:545
+#: menu.cpp:546
 # de: kurze, eng am Kopf geflochtene Zöpfe
 msgid "short braids woven close to the head"
 msgstr "rövid, a fejhez közel font fonatok"
 
-#: menu.cpp:546
+#: menu.cpp:547
 # de: kurz und glatt am Kopf anliegend, Seitenscheitel
 msgid "short and sleek against the head, side parting"
 msgstr "rövid és simán a fejhez simul, oldalt elválasztva"
 
-#: menu.cpp:547
+#: menu.cpp:548
 # de: kurz, mit rotem Stirnband
 msgid "short, with a red headband"
 msgstr "rövid, piros fejpánttal"
 
-#: menu.cpp:548
+#: menu.cpp:549
 # de: rotes Stirnband, lange geflochtene Strähnen an den Seiten
 msgid "red headband, long braided strands at the sides"
 msgstr "piros fejpánt, oldalt hosszú font tincsek"
 
-#: menu.cpp:549
+#: menu.cpp:550
 # de: kurze krause Locken, die Haarfarbe wirkt hier kaum
 msgid "short frizzy curls, the hair colour hardly shows"
 msgstr "rövid, göndör fürtök, a hajszín alig látszik"
 
-#: menu.cpp:550
+#: menu.cpp:551
 # de: kurz, nach hinten gekämmt, oben etwas hochstehend
 msgid "short, combed back, a little raised on top"
 msgstr "rövid, hátrafésülve, felül kissé felálló"
 
-#: menu.cpp:553
+#: menu.cpp:554
 # de: hoher, langer Pferdeschwanz
 msgid "high, long ponytail"
 msgstr "magas, hosszú lófarok"
 
-#: menu.cpp:554
+#: menu.cpp:555
 # de: kurz und fransig
 msgid "short and choppy"
 msgstr "rövid és tépett"
 
-#: menu.cpp:555
+#: menu.cpp:556
 # de: zwei Haarknoten oben auf dem Kopf
 msgid "two buns on top of the head"
 msgstr "két konty a fejtetőn"
 
-#: menu.cpp:556
+#: menu.cpp:557
 # de: zwei seitliche Zöpfe
 msgid "two pigtails at the sides"
 msgstr "két oldalsó copf"
 
-#: menu.cpp:557
+#: menu.cpp:558
 # de: kurz, langer Pony schräg über einem Auge
 msgid "short, a long fringe slanting over one eye"
 msgstr "rövid, hosszú frufru ferdén az egyik szem fölött"
 
-#: menu.cpp:558
+#: menu.cpp:559
 # de: schulterlang mit Pony
 msgid "shoulder length with a fringe"
 msgstr "vállig érő, frufruval"
 
-#: menu.cpp:594
+#: menu.cpp:595
 # de: Haar {}
 msgid "hair {}"
 msgstr "Hair: {}"
 
-#: menu.cpp:616
+#: menu.cpp:617 modmenu.cpp:223
 # de: an
 msgid "on"
 msgstr "be"
 
-#: menu.cpp:616
+#: menu.cpp:617 modmenu.cpp:223
 # de: aus
 msgid "off"
 msgstr "ki"
 
-#: menu.cpp:667
+#: menu.cpp:668
 # de: nicht belegt
 msgid "not bound"
 msgstr "nincs hozzárendelve"
 
-#: menu.cpp:698
+#: menu.cpp:699
 # de: Registerkarte
 msgid "tab"
 msgstr "fül"
 
-#: menu.cpp:699
+#: menu.cpp:700
 # de: Auswahl
 msgid "choice"
 msgstr "választás"
 
-#: menu.cpp:700
+#: menu.cpp:701
 # de: Eingabefeld
 msgid "edit"
 msgstr "szerkesztőmező"
 
-#: menu.cpp:701
+#: menu.cpp:702
 # de: Kontrollkästchen
 msgid "check box"
 msgstr "jelölőnégyzet"
 
-#: menu.cpp:702
+#: menu.cpp:703
 # de: Schieberegler
 msgid "slider"
 msgstr "csúszka"
 
-#: menu.cpp:703
+#: menu.cpp:704
 # de: Auswahlliste
 msgid "combo box"
 msgstr "legördülő lista"
 
-#: menu.cpp:704
+#: menu.cpp:705
 # de: Tastenbelegung
 msgid "key binding"
 msgstr "billentyűhozzárendelés"
 
-#: menu.cpp:798 menu.cpp:1506
+#: menu.cpp:799 menu.cpp:1512
 # de: leer
 msgid "blank"
 msgstr "üres"
 
-#: menu.cpp:802 menu.cpp:1749
+#: menu.cpp:803 menu.cpp:1759
 # de: aktiviert
 msgid "checked"
 msgstr "bejelölve"
 
-#: menu.cpp:802 menu.cpp:1749
+#: menu.cpp:803 menu.cpp:1759
 # de: nicht aktiviert
 msgid "not checked"
 msgstr "nincs bejelölve"
 
-#: menu.cpp:806 menu.cpp:1753
+#: menu.cpp:807 menu.cpp:1763
 # de: ausgewählt
 msgid "selected"
 msgstr "kiválasztva"
 
-#: menu.cpp:810
+#: menu.cpp:811
 # de: nicht verfügbar
 msgid "unavailable"
 msgstr "nem elérhető"
 
-#: menu.cpp:1445
+#: menu.cpp:1451
 # de: Leerzeichen
 msgid "space"
 msgstr "szóköz"
 
-#: menu.cpp:1502
+#: menu.cpp:1508
 # de: {} gelöscht
 msgid "{} deleted"
 msgstr "Törölve: {}"
 
-#: menu.cpp:1523
+#: menu.cpp:1529
 # de: Ende
 msgid "end"
 msgstr "vége"
 
-#: menu.cpp:1704
+#: menu.cpp:1714
 # de: Neue Taste drücken
 msgid "Press the new key"
 msgstr "Nyomd meg az új billentyűt"
 
-#: menu.cpp:1711
+#: menu.cpp:1721
 # de: Bearbeiten
 msgid "Editing"
 msgstr "Szerkesztés"
 
-#: menu.cpp:1815
+#: menu.cpp:1825
 # de: Kein Menü
 msgid "No menu"
 msgstr "Nincs menü"
@@ -2221,15 +2221,240 @@ msgstr[1] "{} társ"
 msgid "Order: {}, {}"
 msgstr "Parancs: {}, {}"
 
+#: modmenu.cpp:48 nearby.cpp:45 worldmap.cpp:105
+# de: Gegner
+msgid "Enemies"
+msgstr "Ellenfelek"
+
+#: modmenu.cpp:51
+# de: Ein Gegner bis 40 Meter entfernt, aus seiner Richtung; je näher, desto schneller.
+msgid "An enemy up to 40 metres away, from its direction; the nearer, the faster."
+msgstr "Egy ellenfél legfeljebb 40 méterre, az irányából; minél közelebb van, annál gyorsabb."
+
+#: modmenu.cpp:53
+# de: Gegner in Reichweite
+msgid "Enemy in range"
+msgstr "Ellenfél lőtávolságon belül"
+
+#: modmenu.cpp:54
+# de: Zwei aufsteigende Töne: ein Gegner, den die Fernwaffe des Helden von hier aus erreicht.
+msgid "Two rising notes: an enemy the hero's ranged weapon reaches from here."
+msgstr "Két emelkedő hang: egy ellenfél, akit a hős távolsági fegyvere innen elér."
+
+#: modmenu.cpp:57
+# de: Figuren und Orte
+msgid "Characters and places"
+msgstr "Szereplők és helyek"
+
+#: modmenu.cpp:59
+# de: Figur
+msgid "Character"
+msgstr "Szereplő"
+
+#: modmenu.cpp:60
+# de: Eine Figur, die man ansprechen kann, dazu der Trägersklave, Pferde und Reittiere.
+msgid "A character you can talk to, also the Carrier Imp, horses and mounts."
+msgstr "Egy szereplő, akivel beszélni lehet, továbbá a Carrier Imp, a lovak és a hátasok."
+
+#: modmenu.cpp:62
+# de: Figur mit Quest
+msgid "Character with a quest"
+msgstr "Szereplő küldetéssel"
+
+#: modmenu.cpp:63
+# de: Eine Figur, die jetzt eine Quest vergibt oder bei der eine Quest abzugeben ist.
+msgid "A character who gives a quest now, or to whom a quest is to be handed in."
+msgstr "Egy szereplő, aki most küldetést ad, vagy akinél egy küldetést le kell adni."
+
+#: modmenu.cpp:65
+# de: Truhen und Behälter
+msgid "Chests and containers"
+msgstr "Ládák és tárolók"
+
+#: modmenu.cpp:66
+# de: Eine noch nicht geöffnete Truhe, ein Fass, eine Kiste, ein Sarg, ein Korb oder ein Krug.
+msgid "A chest not yet opened, a barrel, a box, a coffin, a basket or a jug."
+msgstr "Egy még ki nem nyitott láda, hordó, doboz, koporsó, kosár vagy korsó."
+
+#: modmenu.cpp:68 prompt.cpp:91 prompt.cpp:202
+# de: Tür
+msgid "Door"
+msgstr "Ajtó"
+
+#: modmenu.cpp:69
+# de: Eine Haustür, die sich öffnen lässt.
+msgid "A house door that can be opened."
+msgstr "Egy házajtó, amely kinyitható."
+
+#: modmenu.cpp:70
+# de: Seelenstein
+msgid "Resurrection Monolith"
+msgstr "Resurrection Monolith"
+
+#: modmenu.cpp:71
+# de: Dauerklang: ein Seelenstein, aktiviert oder nicht.
+msgid "Continuous sound: a Resurrection Monolith, activated or not."
+msgstr "Folyamatos hang: egy Resurrection Monolith, aktiválva vagy sem."
+
+#: modmenu.cpp:74
+# de: Gegenstände am Boden
+msgid "Items on the ground"
+msgstr "Tárgyak a földön"
+
+#: modmenu.cpp:76 tooltip.cpp:203 worldsounds.cpp:155
+# de: Gold
+msgid "Gold"
+msgstr "Gold"
+
+#: modmenu.cpp:77
+# de: Dauerklang: Gold am Boden.
+msgid "Continuous sound: gold on the ground."
+msgstr "Folyamatos hang: arany a földön."
+
+#: modmenu.cpp:78 potions.cpp:153
+# de: Trank
+msgid "Potion"
+msgstr "Potion"
+
+#: modmenu.cpp:79
+# de: Dauerklang: ein Trank am Boden.
+msgid "Continuous sound: a potion on the ground."
+msgstr "Folyamatos hang: egy Potion a földön."
+
+#: modmenu.cpp:80
+# de: Gegenstand, gewöhnlich
+msgid "Item, common"
+msgstr "Tárgy, közönséges"
+
+#: modmenu.cpp:81
+# de: Dauerklang: ein gewöhnlicher Gegenstand am Boden (weißer Name).
+msgid "Continuous sound: a common item on the ground (white name)."
+msgstr "Folyamatos hang: egy közönséges tárgy a földön (fehér név)."
+
+#: modmenu.cpp:83
+# de: Gegenstand, magisch
+msgid "Item, magic"
+msgstr "Tárgy, mágikus"
+
+#: modmenu.cpp:84
+# de: Dauerklang: ein magischer Gegenstand am Boden (blauer Name).
+msgid "Continuous sound: a magic item on the ground (blue name)."
+msgstr "Folyamatos hang: egy mágikus tárgy a földön (kék név)."
+
+#: modmenu.cpp:86
+# de: Gegenstand, selten
+msgid "Item, rare"
+msgstr "Tárgy, ritka"
+
+#: modmenu.cpp:87
+# de: Dauerklang: ein seltener Gegenstand am Boden (gelber Name).
+msgid "Continuous sound: a rare item on the ground (yellow name)."
+msgstr "Folyamatos hang: egy ritka tárgy a földön (sárga név)."
+
+#: modmenu.cpp:89
+# de: Gegenstand, einzigartig oder Set
+msgid "Item, unique or set"
+msgstr "Tárgy, egyedi vagy szett"
+
+#: modmenu.cpp:90
+# de: Dauerklang: ein einzigartiger Gegenstand (oranger Name) oder Teil eines Sets (grüner Name) am Boden.
+msgid "Continuous sound: a unique item (orange name) or a set item (green name) on the ground."
+msgstr "Folyamatos hang: egy egyedi tárgy (narancssárga név) vagy egy szett része (zöld név) a földön."
+
+#: modmenu.cpp:93
+# de: Führung
+msgid "Guidance"
+msgstr "Vezetés"
+
+#: modmenu.cpp:95
+# de: Leitton
+msgid "Guide tone"
+msgstr "Vezetőhang"
+
+#: modmenu.cpp:96
+# de: Kurzer Ton aus der Richtung des Weges zum gesetzten Ziel; tiefer, wenn der Weg hinter dem Helden liegt, schneller, je näher das Ziel.
+msgid "A short tone from the direction of the way to the target; lower when the way lies behind the hero, faster the nearer the target."
+msgstr "Rövid hang a célhoz vezető út irányából; mélyebb, ha az út a hős mögött van, gyorsabb, minél közelebb a cél."
+
+#: modmenu.cpp:98
+# de: Angekommen
+msgid "Arrived"
+msgstr "Megérkeztél"
+
+#: modmenu.cpp:99
+# de: Dreiklang: das Ziel ist erreicht, oder näher geht es nicht.
+msgid "A chord: the target is reached, or it gets no nearer."
+msgstr "Akkord: a cél elérve, vagy közelebb nem lehet jutni."
+
+#: modmenu.cpp:101
+# de: Umkehr in der Höhle
+msgid "Turning back in a cave"
+msgstr "Visszafordulás a barlangban"
+
+#: modmenu.cpp:102
+# de: Beim Erkunden einer Höhle: dieser Gang ist fertig, der Weg kehrt um.
+msgid "Exploring a cave: this passage is done, the way turns back."
+msgstr "Barlang felfedezése: ez a járat kész, az út visszafordul."
+
+#: modmenu.cpp:104
+# de: Wände
+msgid "Walls"
+msgstr "Falak"
+
+#: modmenu.cpp:105
+# de: Leises Rauschen aus der Richtung naher Wände (etwa 2,5 Meter, im Haus 1 Meter), hinter dem Helden eine Oktave tiefer. Die Taste V schaltet es ebenfalls an und aus.
+msgid "A quiet wind from the direction of walls close by (about 2.5 metres, 1 metre in a house), an octave lower behind the hero. The key V turns it on and off as well."
+msgstr "Halk suhogás a közeli falak irányából (kb. 2,5 méter, házban 1 méter), a hős mögött egy oktávval mélyebben. A V billentyű is be- és kikapcsolja."
+
+#: modmenu.cpp:108
+# de: Kampf
+msgid "Combat"
+msgstr "Harc"
+
+#: modmenu.cpp:110
+# de: Kampfkunst bereit
+msgid "Combat art ready"
+msgstr "Combat Art: kész"
+
+#: modmenu.cpp:111
+# de: Glockenklang: eine Kampfkunst hat sich wieder aufgeladen.
+msgid "A chime: a combat art has recharged."
+msgstr "Csengés: egy Combat Art újra feltöltődött."
+
+#: modmenu.cpp:228
+# de: {} %
+msgid "{}%"
+msgstr "{}%"
+
+#: modmenu.cpp:248
+# de: Alle Klänge der Mod
+msgid "All of the mod's sounds"
+msgstr "A mod összes hangja"
+
+#: modmenu.cpp:249
+# de: Gesamtlautstärke der Mod
+msgid "Overall volume of the mod"
+msgstr "A mod teljes hangereje"
+
+#: modmenu.cpp:252
+# de: {}, Lautstärke
+msgid "{}, volume"
+msgstr "{}, hangerő"
+
+#: modmenu.cpp:300 modmenu.cpp:575
+# de: Barrierefreiheit
+msgid "Accessibility"
+msgstr "Akadálymentesség"
+
+#: modmenu.cpp:736
+# de: Enter spielt den Klang.
+msgid "Enter plays the sound."
+msgstr "Az Enter lejátssza a hangot."
+
 #: nearby.cpp:44 worldmap.cpp:101
 # de: Alles
 msgid "Everything"
 msgstr "Minden"
-
-#: nearby.cpp:45 worldmap.cpp:105
-# de: Gegner
-msgid "Enemies"
-msgstr "Ellenfelek"
 
 #: nearby.cpp:46
 # de: Begleiter
@@ -2341,11 +2566,6 @@ msgstr "Recovery Elixir"
 msgid "Concentration potion"
 msgstr "Concentration Potion"
 
-#: potions.cpp:153
-# de: Trank
-msgid "Potion"
-msgstr "Potion"
-
 #: potions.cpp:163 potions.cpp:215
 # de: {} genommen. Noch {}
 msgid "{} taken. Left: {}"
@@ -2374,11 +2594,6 @@ msgid "{}, still {} second"
 msgid_plural "{}, still {} seconds"
 msgstr[0] "{}, még {} másodperc"
 msgstr[1] "{}, még {} másodperc"
-
-#: prompt.cpp:91 prompt.cpp:202
-# de: Tür
-msgid "Door"
-msgstr "Ajtó"
 
 #: questguide.cpp:170 questguide.cpp:303 questguide.cpp:321 questguide.cpp:379
 # de: Abgabe
@@ -2794,11 +3009,6 @@ msgstr "Bronze"
 msgid "silver"
 msgstr "Silver"
 
-#: tooltip.cpp:203 worldsounds.cpp:155
-# de: Gold
-msgid "Gold"
-msgstr "Gold"
-
 #: tooltip.cpp:204
 # de: Schadenskanal
 msgid "damage channel"
@@ -2966,12 +3176,12 @@ msgstr "A játék most újraindul."
 msgid "Mod updated to version {}"
 msgstr "A mod frissítve erre a verzióra: {}"
 
-#: walls.cpp:136
+#: walls.cpp:132
 # de: Wände an
 msgid "Walls on"
 msgstr "Falak be"
 
-#: walls.cpp:136
+#: walls.cpp:132
 # de: Wände aus
 msgid "Walls off"
 msgstr "Falak ki"

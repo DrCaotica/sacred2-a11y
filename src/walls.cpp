@@ -7,6 +7,7 @@
 #include "lang.h"
 #include "log.h"
 #include "menu.h"
+#include "modmenu.h"
 #include "obstacles.h"
 #include "speech.h"
 #include "util.h"
@@ -37,8 +38,6 @@ namespace
     bool g_zipFailed = false;
     // Per sector and layer: its segments (empty when the sector has none or no file).
     std::map<std::tuple<int, int, int>, std::vector<Seg>> g_sectors;
-    bool g_on = true;
-    bool g_configRead = false;
 
     template <class T>
     T rd(const uint8_t* p)
@@ -121,19 +120,16 @@ void Walls::toggle()
 
 void Walls::frame()
 {
-    if (!g_configRead)
-    {
-        g_configRead = true;
-        g_on = Config::settings.wallSounds;
-    }
     static ULONGLONG last = 0;
     static bool sounding = false;
     if ((Keys::pressed('V') && Keys::gameHasFocus() && !Keys::ctrl() && !Keys::alt() && !Keys::shift() && !Menu::active() &&
         World::hero()) || g_toggle)
     {
         g_toggle = false;
-        g_on = !g_on;
-        Speech::say(g_on ? Lang::tr("Wände an", "Walls on") : Lang::tr("Wände aus", "Walls off"), true, "walls");
+        // The same switch as the menu's (Barrierefreiheit), kept in the ini.
+        const bool on = !Cues::enabled(Cues::Cue::Wall);
+        ModMenu::setEnabled(Cues::Cue::Wall, on);
+        Speech::say(on ? Lang::tr("Wände an", "Walls on") : Lang::tr("Wände aus", "Walls off"), true, "walls");
     }
     const ULONGLONG now = GetTickCount64();
     if (now - last < 100)
@@ -143,7 +139,7 @@ void Walls::frame()
     last = now;
     World::Pos hp;
     double c = 0, s = 0;
-    if (!g_on || Menu::active() || Hud::quiet() || !World::hero() || !World::heroPos(hp) || !World::camera(c, s))
+    if (Cues::effective(Cues::Cue::Wall) <= 0.0f || Menu::active() || Hud::quiet() || !World::hero() || !World::heroPos(hp) || !World::camera(c, s))
     {
         if (sounding)
         {
@@ -211,7 +207,7 @@ void Walls::frame()
         loops[k].pan = static_cast<float>(std::sin(a));
         loops[k].depth = static_cast<float>(std::cos(a));
         loops[k].ratio = std::cos(a) < -0.3 ? 0.5f : 1.0f;
-        loops[k].volume = closeness > 0 ? closeness * Config::settings.wallVolume : 0.0f;
+        loops[k].volume = closeness > 0 ? closeness : 0.0f;   // the walls' volume: Cues (the menu's)
         any |= closeness > 0;
     }
     Cues::setLoops(loops);
@@ -223,7 +219,7 @@ void Walls::frame()
         std::string dirs;
         for (const Cues::Loop& l : loops)
         {
-            dirs += static_cast<char>('0' + std::clamp(static_cast<int>(l.volume / std::max(Config::settings.wallVolume, 0.01f) * 9.99f), 0, 9));
+            dirs += static_cast<char>('0' + std::clamp(static_cast<int>(l.volume * 9.99f), 0, 9));
         }
         if (dirs != said)
         {

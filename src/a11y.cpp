@@ -8,6 +8,7 @@
 #include "updater.h"
 #include "log.h"
 #include "menu.h"
+#include "modmenu.h"
 #include "nearby.h"
 #include "rml.h"
 #include "speech.h"
@@ -87,7 +88,7 @@ namespace
             WorldMap::install();
             GameData::start();
             Cues::start(Util::gameDir() + L"\\Sacred2A11y\\Sounds", Config::settings.soundVolume);
-            Cues::setObjectGain(Config::settings.objectVolume);
+            ModMenu::load();     // the volumes (master, each sound's) from the ini
         }
         // Keys only count while the game has the focus (Keys reports none otherwise); what the game shows is said
         // either way.
@@ -113,6 +114,7 @@ namespace
         {
             Speech::silence();
         }
+        ModMenu::frame();    // before Menu: the button and panel it reads
         Menu::frame();
         Updater::frame();
         // After Menu::frame: the game's update of this frame may have rebuilt lists or closed documents, and the

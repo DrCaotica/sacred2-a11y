@@ -101,13 +101,20 @@ namespace Cues
     // The mod's own volume, all its sounds (0..1; the game's sound is not touched). Takes effect at once.
     void setMaster(float volume);
     float master();
-    // A cue's volume (0..1, 0: silent), times the master. The walls' own volume is Config's WallVolume (Terrain).
+    // All of the mod's sounds on or off (the menu's first switch); each cue keeps its own setting.
+    void setAllOn(bool on);
+    bool allOn();
+    // A cue's volume (0..2, 1 as it is, 0: silent), times the master. Takes effect at once.
     void setGain(Cue cue, float volume);
     float gain(Cue cue);
-    // One volume for all the objects' sounds together (people, chests, doors, items, gold, potions, portals, soul
-    // stones; 0..2, 1 as they are): not the enemies', the guide's or the walls'.
-    void setObjectGain(float volume);
+    // A cue on or off (its volume is kept).
+    void setEnabled(Cue cue, bool on);
+    bool enabled(Cue cue);
+    // What a cue sounds at now: master x its volume, 0 when it or all are off. For the sounds made elsewhere
+    // (Audio: the guide's tone, the arrival chord).
+    float effective(Cue cue);
 
-    // The cue once, centered, as it sounds now (a loop: its first 1.5 s, faded in and out); for the glossary.
+    // The cue once, centered, at its volume (also when it is off: the glossary lets it be heard; a loop: its first
+    // 1.5 s, faded in and out). Not for Guide and Arrive (Audio plays those).
     void preview(Cue cue);
 }

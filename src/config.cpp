@@ -37,15 +37,19 @@ namespace
         L"; chest to open (no mouse pointer needed, the target need not be on the screen); items on the screen are\r\n"
         L"; clicked with the mouse. 2 = items directly as well (not tried yet). 0 = always a click with the mouse.\r\n"
         L"DirectOrders=1\r\n"
-        L"; 1 = walls within about 2.5 m sound as a quiet wind from their direction (V turns it on and off)\r\n"
+        L"; 1 = walls within about 2.5 m sound as a quiet wind from their direction (V turns it on and off). Only the\r\n"
+        L"; starting value: the options' menu Accessibility keeps its own ([A11y.Volumes] Wall.On).\r\n"
         L"WallSounds=1\r\n"
-        L"; Volume of the walls, 0 to 100\r\n"
+        L"; Volume of the walls, 0 to 100 (starting value, as WallSounds; [A11y.Volumes] Wall)\r\n"
         L"WallVolume=60\r\n"
         L"; 1 = the exploration guide is on: in a cave, while no target is set, the guide's tone leads once through all\r\n"
         L"; of it, last to the boss or to the way out (Shift+G or R3 + D-pad left turns it on and off)\r\n"
         L"ExploreGuide=1\r\n"
         L"\r\n"
         L"[Sound]\r\n"
+        L"; The mod's sounds are set in the game's options, menu Accessibility (Barrierefreiheit): all and each sound on\r\n"
+        L"; or off, the overall volume and each sound's volume. It keeps them in [A11y.Volumes]. Volume and\r\n"
+        L"; ObjectVolume here are only the starting values, until the menu has values of its own.\r\n"
         L"; Volume of all of the mod's own sounds, 0 to 100 (the game's sound is not touched)\r\n"
         L"Volume=80\r\n"
         L"; Volume of the objects' sounds together (people, chests, doors, items, gold, potions, soul stones), 0 to 200;\r\n"
@@ -78,7 +82,7 @@ namespace
 
 void Config::load()
 {
-    const std::wstring ini = Util::gameDir() + L"\\Sacred2A11y.ini";
+    const std::wstring ini = iniPath();
     if (GetFileAttributesW(ini.c_str()) == INVALID_FILE_ATTRIBUTES)
     {
         HANDLE f = CreateFileW(ini.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -112,4 +116,28 @@ void Config::load()
     settings.objectVolume = std::clamp(static_cast<int>(GetPrivateProfileIntW(L"Sound", L"ObjectVolume", 100, ini.c_str())), 0, 200) / 100.0f;
     LOG("Config: backend={} language={} hover={} log={}", Util::utf8(backend), Util::utf8(lang), settings.hover,
         settings.logLevel);
+}
+
+std::wstring Config::iniPath()
+{
+    return Util::gameDir() + L"\\Sacred2A11y.ini";
+}
+
+int Config::readInt(const wchar_t* section, const wchar_t* key, int def)
+{
+    return static_cast<int>(GetPrivateProfileIntW(section, key, def, iniPath().c_str()));
+}
+
+bool Config::has(const wchar_t* section, const wchar_t* key)
+{
+    wchar_t buf[8];
+    return GetPrivateProfileStringW(section, key, L"", buf, 8, iniPath().c_str()) > 0;
+}
+
+void Config::writeInt(const wchar_t* section, const wchar_t* key, int value)
+{
+    if (!WritePrivateProfileStringW(section, key, std::to_wstring(value).c_str(), iniPath().c_str()))
+    {
+        LOG("Config: could not write [{}] {} ({})", Util::utf8(section), Util::utf8(key), GetLastError());
+    }
 }

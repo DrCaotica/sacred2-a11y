@@ -54,22 +54,44 @@ namespace
     Sound g_sounds[static_cast<int>(Cues::Kind::Count)];
     std::wstring g_dir;
     std::atomic<float> g_volume{0.8f};     // the mod's master volume
-    std::atomic<float> g_wallVolume{0.6f}; // the walls' own volume (0..1)
+    std::atomic<bool> g_allOn{true};        // all of the mod's sounds on
     struct Gains
     {
         std::atomic<float> v[static_cast<int>(Cues::Cue::Count)];
+        std::atomic<bool> on[static_cast<int>(Cues::Cue::Count)];
         Gains()
         {
             for (auto& g : v)
             {
                 g = 1.0f;
             }
+            for (auto& o : on)
+            {
+                o = true;
+            }
         }
-    } g_gains;                              // each cue's volume
+    } g_gains;                              // each cue's volume and switch
     std::atomic<int> g_preview{-1};         // a cue to preview (Cues::Cue), -1: none
 
-    // A cue's volume with the master's.
+    // A cue's own volume, 0 when it or all are off.
+    float switchedGain(Cues::Cue cue)
+    {
+        if (cue >= Cues::Cue::Count)
+        {
+            return g_allOn.load() ? 1.0f : 0.0f;
+        }
+        const int i = static_cast<int>(cue);
+        return g_allOn.load() && g_gains.on[i].load() ? g_gains.v[i].load() : 0.0f;
+    }
+
+    // A cue's volume with the master's (0 when off).
     float gainOf(Cues::Cue cue)
+    {
+        return switchedGain(cue) * g_volume.load();
+    }
+
+    // The same, whether on or off (the glossary's preview).
+    float levelOf(Cues::Cue cue)
     {
         return (cue < Cues::Cue::Count ? g_gains.v[static_cast<int>(cue)].load() : 1.0f) * g_volume.load();
     }
@@ -465,8 +487,10 @@ namespace
                 l.started = true;
             }
             l.volume += std::clamp(target - l.volume, -step, step);
-            // Squared: a fade that sounds even. The walls' own volume is in the targets (WallVolume); the master here.
-            const float volume = l.volume * l.volume * g_volume.load();
+            // Squared: a fade that sounds even; the walls' own volume (the menu's, at first WallVolume) and the
+            // master here.
+            const float wall = switchedGain(Cues::Cue::Wall);
+            const float volume = l.volume * l.volume * wall * wall * g_volume.load();
             if (volume != l.applied.volume)
             {
                 l.voice->SetVolume(volume);
@@ -609,11 +633,11 @@ namespace
     }
 
     // Plays `kind` on a free voice: panned (constant power), its volume by distance, lower below the hero (or at
-    // `ratio`, if above 0).
-    void playNow(Cues::Kind kind, float pan, float distance, float height, float ratio = 0.0f)
+    // `ratio`, if above 0). `preview`: at the cue's volume even when it is off (the glossary).
+    void playNow(Cues::Kind kind, float pan, float distance, float height, float ratio = 0.0f, bool preview = false)
     {
         const Sound& sound = g_sounds[static_cast<int>(kind)];
-        const float cueGain = gainOf(Cues::cueOf(kind));
+        const float cueGain = preview ? levelOf(Cues::cueOf(kind)) : gainOf(Cues::cueOf(kind));
         if (sound.samples.empty() || cueGain <= 0.0f)
         {
             return;
@@ -681,7 +705,7 @@ namespace
         {
             if (o.cue == cue)
             {
-                playNow(o.kind, 0.0f, 0.0f, 0.0f, o.ratio);
+                playNow(o.kind, 0.0f, 0.0f, 0.0f, o.ratio, true);
                 return;
             }
         }
@@ -690,7 +714,7 @@ namespace
         if (cue == C::Wall)
         {
             sound = &g_loopSound;
-            const float wall = g_wallVolume;
+            const float wall = g_gains.v[static_cast<int>(C::Wall)].load();
             volume = wall * wall * g_volume.load();
         }
         else
@@ -703,7 +727,7 @@ namespace
                 if (c == cue)
                 {
                     sound = &g_objectSounds[static_cast<int>(l)];
-                    volume = kObjectLoopGain * gainOf(cue);
+                    volume = kObjectLoopGain * levelOf(cue);
                 }
             }
         }
@@ -1032,13 +1056,32 @@ float Cues::gain(Cue cue)
     return cue < Cue::Count ? g_gains.v[static_cast<int>(cue)].load() : 0.0f;
 }
 
-void Cues::setObjectGain(float volume)
+void Cues::setAllOn(bool on)
 {
-    for (Cue cue : {Cue::Npc, Cue::QuestNpc, Cue::Companion, Cue::Container, Cue::Door, Cue::Gold, Cue::Potion, Cue::ItemNormal,
-             Cue::ItemMagic, Cue::ItemRare, Cue::ItemLegendary, Cue::Portal, Cue::Soulstone})
+    g_allOn = on;
+}
+
+bool Cues::allOn()
+{
+    return g_allOn.load();
+}
+
+void Cues::setEnabled(Cue cue, bool on)
+{
+    if (cue < Cue::Count)
     {
-        setGain(cue, volume);
+        g_gains.on[static_cast<int>(cue)] = on;
     }
+}
+
+bool Cues::enabled(Cue cue)
+{
+    return cue < Cue::Count && g_gains.on[static_cast<int>(cue)].load();
+}
+
+float Cues::effective(Cue cue)
+{
+    return gainOf(cue);
 }
 
 void Cues::preview(Cue cue)

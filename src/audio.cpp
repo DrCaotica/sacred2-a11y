@@ -177,13 +177,16 @@ namespace
 
 void Audio::ping(float pan, float depth, float ratio, float volume)
 {
-    play(g_ping, pan, depth, ratio, volume);
+    if (volume > 0.0f)
+    {
+        play(g_ping, pan, depth, ratio, volume);
+    }
 }
 
-void Audio::arrive()
+void Audio::arrive(float volume)
 {
-    if (init())
+    if (volume > 0.0f && init())
     {
-        play(g_chord, 0.0f, 0.0f, 1.0f, 0.8f);
+        play(g_chord, 0.0f, 0.0f, 1.0f, volume);
     }
 }

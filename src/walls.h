@@ -3,7 +3,7 @@
 // Walls around the hero, heard: the obstacle outlines of the game's navigation mesh (pak\navidata.zip, the Mesh
 // section's IObs / OObs: line segments in world coordinates) within about 2.5 m sound as a quiet wind
 // (Sounds\Nav\Wall.wav, looped) from their direction relative to the camera, louder the nearer, an octave lower behind.
-// V turns it on and off ([World] WallSounds in the ini).
+// V turns it on and off, as does the menu Barrierefreiheit (kept in the ini, [A11y.Volumes] Wall.On).
 namespace Walls
 {
     // Once per frame on the game's thread.

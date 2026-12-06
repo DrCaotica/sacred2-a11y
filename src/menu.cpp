@@ -1,4 +1,5 @@
 #include "menu.h"
+#include "modmenu.h"
 #include "smith.h"
 #include "worldmap.h"
 #include "inventory.h"
@@ -818,6 +819,11 @@ namespace
         if (!detail.empty())
         {
             s += ". " + detail;
+        }
+        // The menu Barrierefreiheit: what the sound means.
+        if (const std::string words = ModMenu::glossary(item.el); !words.empty())
+        {
+            s += ". " + words;
         }
         if (isGod(item.el) && isSelected(item.el) && !g_godJustClicked)
         {
@@ -1690,7 +1696,11 @@ namespace
         if ((enter || space) && cur >= 0)
         {
             const Item& item = g.items[static_cast<size_t>(cur)];
-            if (item.kind == Kind::Choice)
+            if (item.kind == Kind::Choice && ModMenu::preview(item.el))
+            {
+                // A sound's row in the menu Barrierefreiheit: Enter plays it (the arrows change it).
+            }
+            else if (item.kind == Kind::Choice)
             {
                 adjust(item, true);
             }

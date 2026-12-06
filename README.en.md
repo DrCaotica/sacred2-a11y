@@ -85,6 +85,24 @@ Customization the mod gives a colour name for the game's numbers (hair, skin, an
 creature that carries the player chest) and describes the hairstyles (Seraphim, Dryad, High Elf; the other classes
 have none).
 
+## Accessibility menu (the mod's sounds)
+
+In the game's options (main menu → Options, and in the game Escape → Options) there is a fifth entry
+**"Accessibility"** below Display, Gameplay, Sound and Controls. Switch to the categories with Tab, choose
+"Accessibility" and press Enter; the mod moves straight to the first row. There you set all of the mod's sounds:
+
+- **All of the mod's sounds:** on / off (all together; each sound keeps its own switch).
+- **Overall volume of the mod:** 0 to 100% in steps of ten; the arrival chord plays as a sample.
+- Two rows for **each sound**: "Chests and containers: on" and "Chests and containers, volume: 100%" (0 to 200%).
+  The sounds are grouped: Enemies, Characters and places, Items on the ground, Guidance, Combat.
+
+Left / right arrow changes the value; when you change a volume or switch a sound on, you hear it at once. The
+**glossary** is in the rows: on a sound's on/off row the mod says what it means, and **Enter** (on either row) plays it
+once, even when it is off. The settings apply at once and are kept in the ini (`[A11y.Volumes]`); "Apply Changes" is
+not needed for them. The guide tone and the arrival chord now follow the overall volume too (at 80% they sound as
+before). **V** still turns the walls on and off and is the same switch as "Walls" in the menu. **Shift+V** still turns
+all surrounding sounds off for a while (until the game is restarted).
+
 ## In the game world: surroundings
 
 The game's own keys: W / S walk forward / back in the direction the camera faces, U / O sideways, A / D turn the
@@ -316,8 +334,7 @@ The sounds:
 The sound files of the objects (characters, doors, items, gold, potions, Resurrection Monoliths) were recorded at
 different volumes; the mod raises them to a common level when loading (single sounds as loud as `Enemy.wav`,
 continuous sounds a little below). `Chest.wav` and `NPC-Quest.wav` are exempt on request: they play at their original
-volume. `[Sound] ObjectVolume` (0 to 200, default 100) makes all object sounds louder or quieter together; enemy,
-guidance and wall sounds are not affected.
+volume. Each sound can be made louder or quieter on its own in the Accessibility menu (see above).
 
 When you pick something up, the mod says what it was ("Picked up: Throw star"). Shift+V turns all these sounds on and
 off (`[Sound] WorldSounds`).
@@ -911,11 +928,14 @@ considers selectable.
 - `[World] CrossKey` = 1 | 0: J works like Cross on the gamepad (0: J works the old way of Shift+J)
 - `[World] CrossHint` = 1 | 0: the interaction hint as on the gamepad (0: for what the mouse pointer is on)
 - `[World] DirectOrders` = 1 | 2 | 0: Shift+J gives direct orders (2: items too; 0: always a mouse click)
-- `[World] WallSounds` = 1 | 0: walls audible (V toggles); `[World] WallVolume` = 0 to 100 (default 60)
+- `[World] WallSounds` = 1 | 0, `[World] WallVolume` = 0 to 100 (default 60): starting values for the walls, until
+  the Accessibility menu has its own
 - `[World] ExploreGuide` = 1 | 0: cave exploration on at the start (Shift+G or R3 + D-pad left toggles)
-- `[Sound] Volume` = 0 to 100: all of the mod's sounds (default 80)
+- `[A11y.Volumes]`: written by the Accessibility menu (`Master`, `All`, per sound e.g. `Container=100` and
+  `Container.On=1`)
+- `[Sound] Volume` = 0 to 100 (default 80): starting value of the overall volume, until the menu has its own
 - `[Sound] WorldSounds` = 1 | 0: characters, enemies, chests, items audible (Shift+V toggles)
-- `[Sound] ObjectVolume` = 0 to 200 (default 100): volume of all object sounds together
+- `[Sound] ObjectVolume` = 0 to 200 (default 100): starting value for the object sounds' volume
 - `[Gamepad] Modifier` = 1 | 0: the R3 combinations of the mod
 - `[Update] Check` = 1 | 0: look for a new version of the mod at each game start
 - `[Debug] Log` = 0 | 1 | 2 (2 = detailed)

@@ -22,7 +22,9 @@ namespace Config
         // [World] ExploreGuide = 1: in a cave, with no target set, the guide leads once through all of it (Shift+G,
         // R3 + D-pad left toggle)
         bool exploreGuide = true;
-        float soundVolume = 0.8f;           // [Sound] Volume = 0..100: all of the mod's sounds
+        // [Sound] Volume = 0..100: all of the mod's sounds. Like ObjectVolume, WallVolume and WallSounds only the
+        // starting value of the menu Barrierefreiheit ([A11y.Volumes]), as long as it has none of its own.
+        float soundVolume = 0.8f;
         float objectVolume = 1.0f;          // [Sound] ObjectVolume = 0..200 (percent): the objects' sounds together
         // [World] CrossKey = 1: J in the world is the gamepad's Cross (the game's own code and choice of target);
         // Shift+J is the mod's own order (DirectOrders) | 0: J is the mod's own order, as it was
@@ -38,4 +40,13 @@ namespace Config
 
     extern Settings settings;
     void load();
+
+    // Sacred2A11y.ini (full path).
+    std::wstring iniPath();
+    // A number from the ini; `def` when the key is missing.
+    int readInt(const wchar_t* section, const wchar_t* key, int def);
+    // True when the ini has the key.
+    bool has(const wchar_t* section, const wchar_t* key);
+    // Writes one key into the ini (the menu's settings); the rest of the file stays as it is.
+    void writeInt(const wchar_t* section, const wchar_t* key, int value);
 }

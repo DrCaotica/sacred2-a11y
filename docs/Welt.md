@@ -1111,3 +1111,34 @@ am Schluss zum Boss, sonst zum Ausgang (bei mehreren zum anderen als dem Eingang
   `dr_hu_projektilfocus` (fokus), `dm_form_drng_feuerball` (drgn). `dm_mount_reiseform` steht in spells.txt, hat
   aber weder Bild noch Text. Als letzte Rückfallebene gilt der im Fenster gesehene Name
   (Sacred2A11y-skills.txt, `<sprache>|ca|<bild>`), dann das Bildwort.
+
+## Menü Barrierefreiheit: eigene Kategorie in den Optionen (6.12.2026)
+
+Gemessen im Hauptmenü und im Pausemenü (Tastatur, Test-Pad), `src/modmenu.cpp`.
+
+- Die Kategorie-Knöpfe stehen in `#settings-buttons` von `mainMenu_main` bzw. `ingame_Options` (beide Dokumente
+  haben dieselben Ids `graphics-button`, `gameplay-button`, `sound-button`, `controls-button`, `exit-settings-button`;
+  im Hauptmenü steht vor „Zurück“ ein `div.vertical-spacer`). Die Einstellungen stehen in `shared_gameSettings`
+  (`mainMenu_options.rml`), `panel#options-panel` mit vier `div.options-sub-panel`.
+- **Das Spiel schaltet die Panels über das eigene `display`** (inline): das gezeigte hat `display: flex`, die
+  anderen `display: none`; `visibility` benutzt es nicht. Die Mod lässt `display` der Spielpanels deshalb unberührt
+  und setzt, solange ihr Panel gezeigt wird, auf alle vier `visibility: hidden` (danach `RemoveProperty`). Ihr Panel
+  `#options-panel-a11y` liegt `position: absolute` über der Fläche (`#options-panel` bekommt `position: relative`).
+- `shared_gameSettings` wird bei jedem Öffnen der Optionen neu geladen, `mainMenu_main` beim Zurückkehren ins
+  Hauptmenü ebenfalls: Knopf und Panel werden jedes Bild geprüft und bei Bedarf neu eingefügt (Klick-Listener mit).
+- Klicks: ein eigener `Rml::EventListener` (Klasse in der Mod, `AddEventListener("click")`) auf dem eigenen Knopf,
+  den vier Kategorie-Knöpfen und „Zurück“ (dort: eigenes Panel weg) sowie auf den Zeilen und ihren Pfeilen. Die
+  Pfeile klickt `Menu` wie bei den Zeilen des Spiels (`Element::Click`), der Listener ändert Wert, ini und Text.
+- Zeilen im Markup des Spiels (`li.option-container` mit `label.option-caption`, `button.button-previous`,
+  `label.value-label`, `button.button-next`; Gruppen als `li.sub-category-caption` mit `div.ornament-left`,
+  `label.option-sub-element`, `div.ornament-right` – ohne das Label zeigt das Spiel die Überschrift nicht an).
+- Gamepad: Wechselt man ins Gamepad, schließt das Spiel die offenen Einstellungen. Im Gamepad-Betrieb liegt der Fokus
+  nach dem Öffnen auf der ersten Zeile des gezeigten Panels; Steuerkreuz hoch auf der ersten Zeile, L2/R2, Dreieck,
+  Viereck wechseln die Kategorie nicht, L1/R1 wechseln die Reiter oben, Kreis schließt die Einstellungen. Einen Weg
+  zu den Kategorie-Knöpfen mit dem Gamepad habe ich (Test-Pad) nicht gefunden; „Steuerung“ blendet das Spiel dort aus.
+- Lautstärken: `Cues` hat je Klang Lautstärke (0–2) und Schalter, dazu Gesamtlautstärke und „alle an“;
+  `Cues::effective` liefert den Wert auch für den Leitton und den Ankunfts-Akkord (`Audio`, `guide.cpp`), mit
+  `Audio::kPingLevel` 0,875 und `kArriveLevel` 1, damit sie bei 80 % so laut sind wie vorher (0,7 / 0,8). Wände:
+  `walls.cpp` liefert nur noch die Nähe, die Lautstärke (Startwert `WallVolume`) rechnet `Cues` quadratisch wie bisher.
+- Nicht im Menü, weil sie nie klingen: `Companion`, `Junction` (Nav1.wav), `Portal` (Datei fehlt), Nav3.wav (der
+  Leitton ist der Ton aus `Audio`). `Lootable_Object.wav` lädt die Mod nicht.

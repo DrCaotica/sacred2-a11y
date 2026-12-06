@@ -3,6 +3,7 @@
 #include "walls.h"
 #include "audio.h"
 #include "config.h"
+#include "cues.h"
 #include "directions.h"
 #include "explore.h"
 #include "gamedata.h"
@@ -726,7 +727,7 @@ void Guide::frame()
         {
             g_arrived = true;
             g_rearm = kRearm;
-            Audio::arrive();
+            Audio::arrive(Audio::kArriveLevel * Cues::effective(Cues::Cue::Arrive));
             say(Lang::format(Lang::tr("Angekommen: {}", "Arrived: {}"), g_target.name), true);
         }
         return;
@@ -737,7 +738,7 @@ void Guide::frame()
     {
         g_arrived = true;
         g_rearm = std::max(kRearm, straight + 200);
-        Audio::arrive();
+        Audio::arrive(Audio::kArriveLevel * Cues::effective(Cues::Cue::Arrive));
         say(Lang::format(Lang::tr("Näher geht es nicht: {}, {}", "As near as it gets: {}, {}"), g_target.name,
                 Directions::place(g_target.at.x - hero.x, g_target.at.y - hero.y)), true);
         return;
@@ -855,6 +856,6 @@ void Guide::frame()
     const float ratio = static_cast<float>(0.875 + 0.125 * (forward / len));
     if (!Hud::quiet())
     {
-        Audio::ping(pan, static_cast<float>(forward / len), ratio, 0.7f);   // not during cut scenes
+        Audio::ping(pan, static_cast<float>(forward / len), ratio, Audio::kPingLevel * Cues::effective(Cues::Cue::Guide));   // not during cut scenes
     }
 }
