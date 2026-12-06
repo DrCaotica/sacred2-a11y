@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 # The mod's version: here only (src/version.h and the DLL's version resource are made from it; the updater compares
 # it with the releases on GitHub, tag v<version>).
-project(Sacred2A11y VERSION 0.3.0 LANGUAGES CXX RC)
+project(Sacred2A11y VERSION 0.3.1 LANGUAGES CXX RC)
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "Sacred 2 Remaster is a 64-bit process: build for x64.")
