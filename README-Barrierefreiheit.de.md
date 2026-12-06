@@ -92,6 +92,13 @@ Ankunfts-Akkord folgen jetzt ebenfalls der Gesamtlautstärke (bei 80 % klingen s
 Wände wie bisher und ist derselbe Schalter wie „Wände“ im Menü. **Umschalt+V** schaltet weiterhin alle Klänge der
 Umgebung vorübergehend ab (bis zum Neustart).
 
+**Optionen am Gamepad:** Das Spiel selbst lässt sich in den Optionen am Gamepad nicht bedienen; die Mod übernimmt
+dort Steuerkreuz, Kreuz, Kreis und L1/R1 (L2/R2 gehen auch). Steuerkreuz hoch / runter geht von Zeile zu Zeile (auch
+zu „Einstellungen zurücksetzen“ und „Änderungen übernehmen“ am Ende der Liste), links / rechts ändert den Wert,
+**Kreuz** wirkt wie Enter (schaltet weiter, drückt Knöpfe, spielt in „Barrierefreiheit“ den Klang vor), **L1 / R1**
+wechseln die Kategorie (Grafik, Gameplay, Sound, Steuerung, Barrierefreiheit), **Kreis** schließt die Optionen.
+Änderungen des Spiels gelten erst nach „Änderungen übernehmen“ (Kreuz darauf); Tasten belegt man mit der Tastatur.
+
 ## In der Spielwelt: Umgebung
 
 Das Spiel: W/S laufen vor/zurück in Blickrichtung, U/O seitwärts, A/D drehen die Kamera. Die Mod nennt Richtungen

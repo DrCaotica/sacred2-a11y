@@ -43,5 +43,10 @@ namespace Pad
     bool chordRepeated(Button b);
     // The button went down without the modifier (the game got it as well).
     bool pressedAlone(Button b);
+    // The same, and again while it stays down (after 450 ms every 110 ms, as a key).
+    bool repeatedAlone(Button b);
     bool modifierDown();
+    // While true, presses of the D-pad, Cross, Circle, L1 / R1 and L2 / R2 are the mod's alone (pressedAlone, repeatedAlone
+    // still see them): for a menu the mod drives itself (the game's settings). A press keeps going where it began.
+    void keepForMenu(bool keep);
 }

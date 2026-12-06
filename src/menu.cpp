@@ -1,5 +1,7 @@
 #include "menu.h"
 #include "modmenu.h"
+#include "pad.h"
+#include "world.h"
 #include "smith.h"
 #include "worldmap.h"
 #include "inventory.h"
@@ -1536,6 +1538,44 @@ namespace
         }
     }
 
+    // Enter (and the gamepad's Cross in the settings) on a control.
+    void activate(size_t index, bool edit)
+    {
+        const Item& item = g.items[index];
+        if (item.kind == Kind::Choice && ModMenu::preview(item.el))
+        {
+            // A sound's row in the menu Barrierefreiheit: Enter plays it (the arrows change it).
+        }
+        else if (item.kind == Kind::Choice)
+        {
+            adjust(item, true);
+        }
+        else if (item.kind == Kind::Binding)
+        {
+            g.pendingItem = item.el;
+            g.pendingBefore = valueOf(item);
+            g.pendingFrames = 60 * 30;
+            g_waitingBinding = true;
+            click(item.el);
+            Speech::say(Lang::tr("Neue Taste drücken", "Press the new key"), true, "binding");
+        }
+        else if (item.kind == Kind::Input)
+        {
+            if (!edit)
+            {
+                item.el->Focus(true);
+                Speech::say(Lang::tr("Bearbeiten", "Editing"), true, "edit");
+            }
+        }
+        else
+        {
+            g.pendingItem = item.el;
+            g.pendingBefore = describe(index);
+            g.pendingFrames = 20;
+            click(item.el);
+        }
+    }
+
     void handleKeys()
     {
         // The game waits for the key to bind: every key is its.
@@ -1695,39 +1735,71 @@ namespace
         const bool space = Keys::pressed(VK_SPACE) && !edit;
         if ((enter || space) && cur >= 0)
         {
-            const Item& item = g.items[static_cast<size_t>(cur)];
-            if (item.kind == Kind::Choice && ModMenu::preview(item.el))
+            activate(static_cast<size_t>(cur), edit);
+        }
+    }
+
+    // The gamepad in the game's settings: the game moves nothing there (its focus stays on the first row, the
+    // category buttons are hidden; measured 6.12.2026), so the mod does: D-pad up / down from row to row, left /
+    // right change the value, Cross as Enter, L1 / R1 (or L2 / R2) the category (Barrierefreiheit among them). The
+    // game does not get those buttons there: with them it moved a selection of its own over the hidden category
+    // buttons, and Cross opened that category; after that the game's Circle only went back to those buttons. Circle
+    // is "Zurück" (what the game's Circle clicks) at once.
+    bool padSettings()
+    {
+        return World::inputDevice() == 1 && g.docTitle == "shared_gameSettings" && !g_waitingBinding && !editing();
+    }
+
+    std::string g_categoryPrefix;   // said before the first row of the category just shown
+
+    void handlePad()
+    {
+        const bool own = padSettings();
+        Pad::keepForMenu(own);
+        if (!own)
+        {
+            return;
+        }
+        struct PadDir { Pad::Button b; int dir; };
+        static const PadDir dirs[] = {{Pad::DpadUp, 1}, {Pad::DpadDown, 2}, {Pad::DpadLeft, 3}, {Pad::DpadRight, 4}};
+        for (const PadDir& d : dirs)
+        {
+            if (Pad::repeatedAlone(d.b))
             {
-                // A sound's row in the menu Barrierefreiheit: Enter plays it (the arrows change it).
+                LOG("Menu: gamepad direction {} in the settings", d.dir);
+                navigate(d.dir);
+                return;
             }
-            else if (item.kind == Kind::Choice)
+        }
+        const bool next = Pad::pressedAlone(Pad::R1) || Pad::pressedAlone(Pad::R2);
+        if (next || Pad::pressedAlone(Pad::L1) || Pad::pressedAlone(Pad::L2))
+        {
+            const std::string name = ModMenu::switchCategory(next ? 1 : -1);
+            if (!name.empty())
             {
-                adjust(item, true);
+                // The rows change with the next frames; the cursor starts over there, with the category's name.
+                g_categoryPrefix = name;
+                g.cursor = nullptr;
             }
-            else if (item.kind == Kind::Binding)
+            return;
+        }
+        if (Pad::pressedAlone(Pad::Circle))
+        {
+            ModMenu::exitSettings();
+            return;
+        }
+        const int cur = indexOf(g.cursor);
+        if (Pad::pressedAlone(Pad::Cross) && cur >= 0)
+        {
+            LOG("Menu: gamepad Cross in the settings on {}", Rmlx::path(g.cursor));
+            if (g.items[static_cast<size_t>(cur)].kind == Kind::Binding)
             {
-                g.pendingItem = item.el;
-                g.pendingBefore = valueOf(item);
-                g.pendingFrames = 60 * 30;
-                g_waitingBinding = true;
-                click(item.el);
-                Speech::say(Lang::tr("Neue Taste drücken", "Press the new key"), true, "binding");
+                // The game then waits for a key of the keyboard (and showed the binding as "not bound" meanwhile).
+                Speech::say(Lang::tr("Tasten werden mit der Tastatur belegt: Enter auf der Zeile, dann die neue Taste.",
+                                     "Keys are bound with the keyboard: Enter on the row, then the new key."), true, "binding");
+                return;
             }
-            else if (item.kind == Kind::Input)
-            {
-                if (!edit)
-                {
-                    item.el->Focus(true);
-                    Speech::say(Lang::tr("Bearbeiten", "Editing"), true, "edit");
-                }
-            }
-            else
-            {
-                g.pendingItem = item.el;
-                g.pendingBefore = describe(static_cast<size_t>(cur));
-                g.pendingFrames = 20;
-                click(item.el);
-            }
+            activate(static_cast<size_t>(cur), false);
         }
     }
 
@@ -1834,6 +1906,7 @@ void Menu::frame()
     if (!ctx)
     {
         g_active = false;
+        Pad::keepForMenu(false);
         return;
     }
     g.context = ctx;
@@ -1844,6 +1917,7 @@ void Menu::frame()
     g_active = doc != nullptr;
     if (!doc)
     {
+        Pad::keepForMenu(false);
         if (g.doc)
         {
             LOG("Menu: no menu document");
@@ -1958,6 +2032,10 @@ void Menu::frame()
             {
                 announce(static_cast<size_t>(i), false, "screen");
             }
+            if (padSettings())
+            {
+                Speech::say(Lang::tr("L1 und R1 wechseln die Kategorie.", "L1 and R1 switch the category."), false, "hint");
+            }
         }
         else if (g.docTitle == "ingame_Attributes")
         {
@@ -1965,6 +2043,12 @@ void Menu::frame()
         }
         else
         {
+            if (!g_categoryPrefix.empty())
+            {
+                g_prefix = std::move(g_categoryPrefix);
+                g_categoryPrefix.clear();
+                g_lastHeading = nullptr;
+            }
             moveTo(i, "reset");
         }
     }
@@ -1974,6 +2058,7 @@ void Menu::frame()
     watchLive(!newScreen);
     echoTyping();
     handleKeys();
+    handlePad();
     if (!g_prefix.empty())
     {
         // A tab changed and the cursor stayed (on the tab itself).

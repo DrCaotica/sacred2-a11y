@@ -28,6 +28,13 @@ namespace ModMenu
     // A cue on or off, kept in the ini (also for the key V: the walls).
     void setEnabled(Cues::Cue cue, bool on);
 
+    // The gamepad in the settings (L2 / R2): shows the previous or next category, Barrierefreiheit among them,
+    // through its button. Returns the category's name ("" when the settings are not shown).
+    std::string switchCategory(int delta);
+    // The gamepad's Circle in the settings: "Zurück" (as the game's Circle does, but at once: after a category
+    // was shown the game's first Circle only went back to its hidden category buttons). False: not found.
+    bool exitSettings();
+
     // What a row of the panel means (the glossary), "" for other elements; said after the row.
     std::string glossary(Rml::Element* e);
     // Enter on a sound's row: plays the sound and returns true; false for every other element.

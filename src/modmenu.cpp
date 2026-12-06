@@ -5,6 +5,7 @@
 #include "log.h"
 #include "rml.h"
 #include "util.h"
+#include "world.h"
 
 #include <RmlUi/Core.h>
 
@@ -724,6 +725,93 @@ void ModMenu::frame()
     }
 }
 
+namespace
+{
+    // The document with the category buttons beside the settings (main menu or pause menu).
+    Rml::ElementDocument* sideDocument()
+    {
+        for (const char* title : {"mainMenu_main", "ingame_Options"})
+        {
+            for (Rml::ElementDocument* d : Rmlx::visibleDocuments(title))
+            {
+                if (d->GetElementById("settings-buttons"))
+                {
+                    return d;
+                }
+            }
+        }
+        return nullptr;
+    }
+}
+
+bool ModMenu::exitSettings()
+{
+    Rml::ElementDocument* side = settingsDocument() ? sideDocument() : nullptr;
+    Rml::Element* exit = side ? side->GetElementById("exit-settings-button") : nullptr;
+    if (!exit)
+    {
+        return false;
+    }
+    LOG("ModMenu: the settings closed by the gamepad's Circle");
+    exit->Click();
+    return true;
+}
+
+std::string ModMenu::switchCategory(int delta)
+{
+    Rml::ElementDocument* settings = settingsDocument();
+    if (!settings)
+    {
+        return {};
+    }
+    // The category buttons beside the settings (the game hides their panel when the gamepad drives, and the
+    // buttons it does not offer then with display: none of their own).
+    Rml::ElementDocument* side = sideDocument();
+    if (!side)
+    {
+        return {};
+    }
+    struct Category
+    {
+        Rml::Element* button;
+        Rml::Element* panel;   // null: ours
+    };
+    std::vector<Category> list;
+    int at = -1;
+    for (size_t i = 0; i < std::size(kGameButtons); ++i)
+    {
+        Rml::Element* b = side->GetElementById(kGameButtons[i]);
+        Rml::Element* p = settings->GetElementById(kGamePanels[i]);
+        if (!b || !p || prop(b, "display", true) == "none")
+        {
+            continue;
+        }
+        if (!g_active && displayed(p))
+        {
+            at = static_cast<int>(list.size());
+        }
+        list.push_back({b, p});
+    }
+    if (Rml::Element* b = side->GetElementById(kButtonId))
+    {
+        if (g_active)
+        {
+            at = static_cast<int>(list.size());
+        }
+        list.push_back({b, nullptr});
+    }
+    if (list.empty())
+    {
+        return {};
+    }
+    const int n = static_cast<int>(list.size());
+    const int to = at < 0 ? 0 : ((at + delta) % n + n) % n;
+    Rml::Element* button = list[static_cast<size_t>(to)].button;
+    LOG("ModMenu: category {} -> {}", at, button->GetId());
+    button->Click();
+    return Rmlx::text(button, false);   // the buttons are hidden when the gamepad drives
+}
+
 std::string ModMenu::glossary(Rml::Element* e)
 {
     Row r;
@@ -733,8 +821,13 @@ std::string ModMenu::glossary(Rml::Element* e)
         return {};
     }
     const Sound* s = soundOf(r.cue);
-    return s ? std::string(Lang::tr(s->deText, s->enText)) + " " + Lang::tr("Enter spielt den Klang.", "Enter plays the sound.")
-             : std::string();
+    if (!s)
+    {
+        return {};
+    }
+    const char* how = World::inputDevice() == 1 ? Lang::tr("Kreuz spielt den Klang.", "Cross plays the sound.")
+                                               : Lang::tr("Enter spielt den Klang.", "Enter plays the sound.");
+    return std::string(Lang::tr(s->deText, s->enText)) + " " + how;
 }
 
 bool ModMenu::preview(Rml::Element* e)

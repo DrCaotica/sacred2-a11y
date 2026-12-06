@@ -103,6 +103,13 @@ not needed for them. The guide tone and the arrival chord now follow the overall
 before). **V** still turns the walls on and off and is the same switch as "Walls" in the menu. **Shift+V** still turns
 all surrounding sounds off for a while (until the game is restarted).
 
+**Options with the gamepad:** the game itself cannot be driven by the gamepad in its options; there the mod takes
+the D-pad, Cross, Circle and L1/R1 (L2/R2 work too). D-pad up / down goes from row to row (also to "Reset Settings"
+and "Apply Changes" at the end of the list), left / right changes the value, **Cross** works like Enter (switches,
+presses buttons, plays the sound in "Accessibility"), **L1 / R1** switch the category (Display, Gameplay, Sound,
+Controls, Accessibility), **Circle** closes the options. The game's own settings only apply after "Apply Changes"
+(Cross on it); keys are bound with the keyboard.
+
 ## In the game world: surroundings
 
 The game's own keys: W / S walk forward / back in the direction the camera faces, U / O sideways, A / D turn the

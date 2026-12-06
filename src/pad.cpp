@@ -8,6 +8,7 @@
 #include <windows.h>
 #include <detours/detours.h>
 
+#include <atomic>
 #include <cstring>
 #include <deque>
 #include <mutex>
@@ -89,6 +90,7 @@ namespace
     {
         bool down = false;          // held (whoever gets it)
         bool chord = false;         // went down while the modifier was held: the mod's until it is up
+        bool kept = false;          // went down while a menu of the mod's had the buttons (Pad::keepForMenu)
         int chordPresses = 0;       // presses with the modifier since the last frame
         int plainPresses = 0;       // presses that went to the game since the last frame
         ULONGLONG since = 0;
@@ -100,8 +102,16 @@ namespace
     bool g_framePressed[kButtons] = {};
     bool g_frameRepeated[kButtons] = {};
     bool g_framePlain[kButtons] = {};
+    bool g_framePlainRepeated[kButtons] = {};
     bool g_frameDown[kButtons] = {};
     bool g_frameModifier = false;
+    std::atomic<bool> g_menuKeeps{false};
+    // The buttons a menu that the mod drives keeps from the game (Pad::keepForMenu).
+    bool keptForMenu(int b)
+    {
+        return b == Pad::DpadUp || b == Pad::DpadDown || b == Pad::DpadLeft || b == Pad::DpadRight || b == Pad::Cross ||
+               b == Pad::Circle || b == Pad::L1 || b == Pad::R1 || b == Pad::L2 || b == Pad::R2;
+    }
 
     // Keys the mod uses together with Shift whose own action the game must not get then: G (Shift+G turns the
     // exploration guide on and off; G alone is the Divine Gift).
@@ -229,6 +239,7 @@ namespace
                         s.since = GetTickCount64();
                         s.lastRepeat = s.since;
                         s.chord = Config::settings.padModifier && g_modifierDown;
+                        s.kept = !s.chord && g_menuKeeps.load() && keptForMenu(button);
                         if (s.chord)
                         {
                             g_chordUsed = true;
@@ -243,7 +254,7 @@ namespace
                     {
                         s.down = true;
                     }
-                    swallow = s.chord;
+                    swallow = s.chord || s.kept;
                     if (up)
                     {
                         // Several registrations of one button each get the release: the chord ends with the frame.
@@ -460,11 +471,12 @@ void Pad::frame()
         g_framePressed[i] = s.chordPresses > 0;
         g_framePlain[i] = s.plainPresses > 0;
         g_frameRepeated[i] = g_framePressed[i];
+        g_framePlainRepeated[i] = g_framePlain[i];
         g_frameDown[i] = s.down;
-        if (!g_framePressed[i] && s.down && s.chord && now - s.since >= kRepeatDelay && now - s.lastRepeat >= kRepeatEvery)
+        if (!g_framePressed[i] && !g_framePlain[i] && s.down && now - s.since >= kRepeatDelay && now - s.lastRepeat >= kRepeatEvery)
         {
             s.lastRepeat = now;
-            g_frameRepeated[i] = true;
+            (s.chord ? g_frameRepeated : g_framePlainRepeated)[i] = true;
         }
         s.chordPresses = 0;
         s.plainPresses = 0;
@@ -488,6 +500,16 @@ bool Pad::chordRepeated(Button b)
 bool Pad::pressedAlone(Button b)
 {
     return b >= kFirstButton && b < kFirstButton + kButtons && g_framePlain[b - kFirstButton];
+}
+
+bool Pad::repeatedAlone(Button b)
+{
+    return b >= kFirstButton && b < kFirstButton + kButtons && g_framePlainRepeated[b - kFirstButton];
+}
+
+void Pad::keepForMenu(bool keep)
+{
+    g_menuKeeps = keep;
 }
 
 bool Pad::modifierDown()

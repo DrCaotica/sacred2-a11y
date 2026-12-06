@@ -1132,10 +1132,20 @@ Gemessen im Hauptmenü und im Pausemenü (Tastatur, Test-Pad), `src/modmenu.cpp`
 - Zeilen im Markup des Spiels (`li.option-container` mit `label.option-caption`, `button.button-previous`,
   `label.value-label`, `button.button-next`; Gruppen als `li.sub-category-caption` mit `div.ornament-left`,
   `label.option-sub-element`, `div.ornament-right` – ohne das Label zeigt das Spiel die Überschrift nicht an).
-- Gamepad: Wechselt man ins Gamepad, schließt das Spiel die offenen Einstellungen. Im Gamepad-Betrieb liegt der Fokus
-  nach dem Öffnen auf der ersten Zeile des gezeigten Panels; Steuerkreuz hoch auf der ersten Zeile, L2/R2, Dreieck,
-  Viereck wechseln die Kategorie nicht, L1/R1 wechseln die Reiter oben, Kreis schließt die Einstellungen. Einen Weg
-  zu den Kategorie-Knöpfen mit dem Gamepad habe ich (Test-Pad) nicht gefunden; „Steuerung“ blendet das Spiel dort aus.
+- Gamepad (6.12.2026 mit Test-Pad gemessen, Haupt- und Pausemenü): Wechselt man ins Gamepad, schließt das Spiel die
+  offenen Einstellungen. Im Gamepad-Betrieb liegt der Fokus nach dem Öffnen auf der ersten Zeile des gezeigten Panels
+  und bleibt dort: Steuerkreuz bewegt **unsichtbar eine eigene Auswahl des Spiels über die Kategorie-Knöpfe**
+  (`#settings-buttons`, im Pausemenü `display: none`), Kreuz öffnet dann diese Kategorie, und danach geht der erste
+  Kreis nur dorthin zurück (erst der zweite klickt `#exit-settings-button`). Keine Taste kommt dabei als
+  `ProcessKeyDown` bei RmlUi an. L2/R2, Dreieck, Viereck, Start, Select tun nichts (auch nicht „Änderungen
+  übernehmen“, trotz `#apply-button-prompt.nav-button`); L1/R1 wechseln im Pausemenü die Reiter oben.
+  Mod: `Pad::keepForMenu` hält Steuerkreuz, Kreuz, Kreis, L1/R1, L2/R2 vom Spiel fern, solange `shared_gameSettings`
+  im Gamepad-Betrieb vorne ist (ein Druck bleibt, wo er begann); `Menu::handlePad` geht mit dem Steuerkreuz durch die
+  Liste (`Pad::repeatedAlone` wiederholt wie Pfeiltasten), Kreuz = Enter (`activate`; auf Tastenbelegungen nur ein
+  Hinweis, sonst wartete das Spiel auf eine Tastaturtaste), L1/R1 = `ModMenu::switchCategory` (Klick auf den
+  versteckten Kategorie-Knopf, „Steuerung“ nur ohne eigenes `display: none`), Kreis = `ModMenu::exitSettings` (Klick
+  auf „Zurück“, wie das Kreis des Spiels). Ein Klick auf den ausgeblendeten Knopf wirkt (`OnClick_*`); verworfene
+  Änderungen ohne „Übernehmen“ wie bei der Tastatur.
 - Lautstärken: `Cues` hat je Klang Lautstärke (0–2) und Schalter, dazu Gesamtlautstärke und „alle an“;
   `Cues::effective` liefert den Wert auch für den Leitton und den Ankunfts-Akkord (`Audio`, `guide.cpp`), mit
   `Audio::kPingLevel` 0,875 und `kArriveLevel` 1, damit sie bei 80 % so laut sind wie vorher (0,7 / 0,8). Wände:
